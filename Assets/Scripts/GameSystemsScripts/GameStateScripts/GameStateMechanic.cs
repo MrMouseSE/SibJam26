@@ -1,5 +1,6 @@
 using GameScripts;
 using ScenesOperatingScripts;
+using UnityEngine;
 
 namespace GameSystemsScripts.GameStateScripts
 {
@@ -21,6 +22,7 @@ namespace GameSystemsScripts.GameStateScripts
         {
             Component.PreviousGameState = Component.CurrentGameState;
             Component.CurrentGameState = newState;
+            Debug.Log($"[GameState] {Component.PreviousGameState} -> {newState} (frame {Time.frameCount})");
         }
 
         public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)

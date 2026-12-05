@@ -1,37 +1,26 @@
-using AnimationDescriptionsScripts;
-using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRecipeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using GameSystemsScripts.GameStateScripts;
-using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts
 {
-    public class CalculateResultMechanic : IGameMechanic
+    public class CalculateResultMechanic
     {
         public CalculateResultComponent Component;
         private readonly FillRecipeComponent _fillRecipe;
         private readonly CompareRecipeComponent _compareRecipe;
         private readonly BoilingProcessComponent _boilingProcess;
-        private readonly InterfaceScoreMechanic _interfaceScore;
-        private readonly AnimationsDescription _animations;
-        private readonly GameStateMechanic _gameState;
 
         public CalculateResultMechanic(CalculateResultComponent component, FillRecipeComponent fillRecipe,
-            CompareRecipeComponent compareRecipe, BoilingProcessComponent boilingProcess,
-            InterfaceScoreMechanic interfaceScore, AnimationsDescription animations, GameStateMechanic gameState)
+            CompareRecipeComponent compareRecipe, BoilingProcessComponent boilingProcess)
         {
             Component = component;
             _fillRecipe = fillRecipe;
             _compareRecipe = compareRecipe;
             _boilingProcess = boilingProcess;
-            _interfaceScore = interfaceScore;
-            _animations = animations;
-            _gameState = gameState;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public float Calculate()
         {
             float vigorSumm = 0f;
             float vigorMult = 0f;
@@ -52,18 +41,13 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts
             Component.RecipeMultiplier = _compareRecipe.CurrentRecipe.RecipeMultiplier;
             Component.BoilMultiplier = _boilingProcess.BoilMultiplier;
             Component.ResultValue = CalculateCoffeeValue();
-            _interfaceScore.UpdateScore(Component.ResultValue, _animations.ScoreAnimationDuration);
-            _gameState.ChangeState(GameStates.ApproveRecipe);
+            return Component.ResultValue;
         }
 
         private float CalculateCoffeeValue()
         {
             return (Component.VigorSumm * Component.VigorMultiplierSumm + Component.TasteSumm * Component.TasteMultiplierSumm + Component.RecipeCostSumm)
                    * Component.RecipeMultiplier * Component.BoilMultiplier;
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

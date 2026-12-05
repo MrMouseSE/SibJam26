@@ -121,7 +121,7 @@ namespace GameStartupScripts
 
             // Recipe
             FillRecipeMechanic = new FillRecipeMechanic(FillRecipe, ElementSelection);
-            CompareRecipeMechanic = new CompareRecipeMechanic(CompareRecipe, FillRecipe, coffee, GameStateMechanic);
+            CompareRecipeMechanic = new CompareRecipeMechanic(CompareRecipe, FillRecipe, coffee);
 
             // Boiling
             CompleteBoilingMechanic = new CompleteBoilingMechanic(CompleteBoiling, animations, GameStateMechanic);
@@ -131,17 +131,16 @@ namespace GameStartupScripts
 
             // Score and result
             CalculateResultMechanic = new CalculateResultMechanic(CalculateResult, FillRecipe, CompareRecipe,
-                BoilingProcess, InterfaceScoreMechanic, animations, GameStateMechanic);
-            ApproveRecipeMechanic = new ApproveRecipeMechanic(ApproveRecipe, FillRecipe, GameStateMechanic);
+                BoilingProcess);
+            ApproveRecipeMechanic = new ApproveRecipeMechanic(ApproveRecipe, FillRecipe);
             ShowCoffeeMechanic = new ShowCoffeeMechanic(ShowCoffee, CompareRecipe, CalculateResult, animations,
                 GameStateMechanic);
 
             // Levels
-            LevelCompleteMechanic = new LevelCompleteMechanic(LevelComplete, CalculateResult, LevelHandler, GameStateMechanic);
-            LevelHandlerMechanic = new LevelHandlerMechanic(LevelHandler, LevelComplete, GameComplete, GameStateMechanic);
-            RewardElementsMechanic = new RewardElementsMechanic(RewardElements, LevelComplete, LevelHandler, Hand,
-                GameStateMechanic);
-            LevelViewMechanic = new LevelViewMechanic(LevelView, LevelHandler, InterfaceScoreMechanic, GameStateMechanic);
+            LevelCompleteMechanic = new LevelCompleteMechanic(LevelComplete, CalculateResult, LevelHandler);
+            LevelHandlerMechanic = new LevelHandlerMechanic(LevelHandler, LevelComplete, GameComplete);
+            RewardElementsMechanic = new RewardElementsMechanic(RewardElements, LevelHandler, Hand);
+            LevelViewMechanic = new LevelViewMechanic(LevelView, LevelHandler, InterfaceScoreMechanic);
             GameCompleteMechanic = new GameCompleteMechanic(GameComplete);
         }
     }

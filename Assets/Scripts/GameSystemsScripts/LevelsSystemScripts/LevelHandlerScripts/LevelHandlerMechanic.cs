@@ -1,25 +1,21 @@
-using GameScripts;
-using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
 using SoundsComponentsScripts;
 
 namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
 {
-    public class LevelHandlerMechanic : IGameMechanic
+    public class LevelHandlerMechanic
     {
         public LevelHandlerComponent Component;
         private readonly LevelCompleteComponent _levelComplete;
         private readonly GameCompleteComponent _gameComplete;
-        private readonly GameStateMechanic _gameState;
 
         public LevelHandlerMechanic(LevelHandlerComponent component, LevelCompleteComponent levelComplete,
-            GameCompleteComponent gameComplete, GameStateMechanic gameState)
+            GameCompleteComponent gameComplete)
         {
             Component = component;
             _levelComplete = levelComplete;
             _gameComplete = gameComplete;
-            _gameState = gameState;
         }
 
         public void SetSoundContainer(SoundContainer soundContainer)
@@ -29,7 +25,7 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
             Component.AudioContainer.DeathClips = new SoundPair[1] { Component.DaysDescription.LoseClip };
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void Advance()
         {
             if (_levelComplete.IsLevelCompleted)
             {
@@ -57,11 +53,6 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
                 Component.Level = 0;
                 Component.Day = 0;
             }
-            _gameState.ChangeState(GameStates.UpdateLevelView);
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

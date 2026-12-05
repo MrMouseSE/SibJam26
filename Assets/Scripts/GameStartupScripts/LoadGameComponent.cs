@@ -92,9 +92,9 @@ namespace GameStartupScripts
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
             StaticElementFactory.CoffeeDescription = CoffeeDescription;
             _context = new GameContext(AnimationsDescription, CoffeeDescription, DaysAchievementsDescription, CameraContainer);
-            _flow = new CoffeeGameFlow(_context.GameStateMechanic); // must exist before InitializeSystems: StartGame happens there
+            _flow = new CoffeeGameFlow(_context); // must exist before InitializeSystems: StartGame happens there
             _gameSystemsHandler = new GameSystemsHandler();
-            GameCrashHandler.ContextProvider = () => $"{_gameSystemsHandler.StateSystem.Mechanic.Describe()} Flow stage: {_flow.CurrentStage}.";
+            GameCrashHandler.ContextProvider = () => $"{_gameSystemsHandler.StateSystem.Mechanic.Describe()} Flow stage: {_flow.Stages.CurrentStage}.";
 
             _gameSystemsHandler.AddStateSystem(new GameStateSystem(_context.GameStateMechanic));
             _gameSystemsHandler.AddGameSystem(new GameCameraSystem(_context.CameraMechanic));
@@ -109,20 +109,13 @@ namespace GameStartupScripts
             _gameSystemsHandler.AddGameSystem(new CompleteSelectionSystem(_context.CompleteSelectionMechanic));
 
             _gameSystemsHandler.AddGameSystem(new FillRecipeSystem(_context.FillRecipeMechanic, _context.Input));
-            _gameSystemsHandler.AddGameSystem(new CompareRecipeSystem(_context.CompareRecipeMechanic));
 
             _gameSystemsHandler.AddGameSystem(new StartBoilingSystem(_context.StartBoilingMechanic));
             _gameSystemsHandler.AddGameSystem(new BoilingProcessSystem(_context.BoilingProcessMechanic));
             _gameSystemsHandler.AddGameSystem(new CompleteBoilingSystem(_context.CompleteBoilingMechanic));
 
-            _gameSystemsHandler.AddGameSystem(new CalculateResultSystem(_context.CalculateResultMechanic));
-            _gameSystemsHandler.AddGameSystem(new ApproveRecipeSystem(_context.ApproveRecipeMechanic));
             _gameSystemsHandler.AddGameSystem(new ShowCoffeeSystem(_context.ShowCoffeeMechanic));
 
-            _gameSystemsHandler.AddGameSystem(new LevelCompleteSystem(_context.LevelCompleteMechanic));
-            _gameSystemsHandler.AddGameSystem(new LevelHandlerSystem(_context.LevelHandlerMechanic));
-            _gameSystemsHandler.AddGameSystem(new RewardElementsSystem(_context.RewardElementsMechanic));
-            _gameSystemsHandler.AddGameSystem(new LevelViewSystem(_context.LevelViewMechanic));
             _gameSystemsHandler.AddGameSystem(new GameCompleteSystem(_context.GameCompleteMechanic));
             
             _audioMixerHandler = new AudioMixerHandler(GameAudioMixer);

@@ -31,7 +31,8 @@ LoadGameComponent (точка входа): Awake → GameCrashHandler.Install + 
                                   Update → GameSystemsHandler.UpdateSystems (try → Crash)
  ├─ Addressables: сцены, пул звуков
  ├─ GameContext: все *Component и *Mechanic, зависимости через конструктор (граф в одном месте)
- ├─ CoffeeGameFlow (зеркало): линейный Run() ждёт каждую стадию от старых систем, при расхождении — исключение
+ ├─ CoffeeGameFlow: линейный Run(); StageTracker.Stage(x) — стадию ведёт сам flow (прямые вызовы механик),
+ │                 Mirror(x) — стадию пока ведёт старая *System; расхождение с порядком — исключение
  └─ GameSystemsHandler: системы обновляются строго в порядке регистрации (List)
      └─ ~25 систем, каждая = *System (тонкая обёртка: условие запуска по GameState)
                              + *Component (данные)
@@ -97,6 +98,7 @@ while (true) {
    (`GameFlowScripts/CoffeeGameFlow`, лог `[Flow]`, подписка на `GameStateMechanic.StateChanged`).
 4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
    логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.
+   Логические стадии **сделаны** (4a); дальше варка, выбор, async-стадии.
 5. Удалить `GameStateSystem`, `ChangeState`, `IGameSystem`, `IGameMechanic`, `GameSystemsHandler`;
    обновить этот раздел.
 
@@ -124,7 +126,10 @@ while (true) {
   `unity command console get`); смоук — `unity command editor.playmode start` + лог `[GameState]`.
   Сцены/префабы/ассеты без явной просьбы не трогать (YAML Unity легко сломать).
 - Ограничение CLI: `runtime simulate_pointer` не доходит до игрового опроса `Mouse.current` (выбор
-  ингредиентов); кнопка «Новая игра» (`OnMouse*`) нажимается. Полный проход раунда — вручную владельцем.
+  ингредиентов); кнопка «Новая игра» (`OnMouse*`) нажимается. Полный раунд прогоняется через
+  `script eval`: выбор — добавить контейнер руки в `FillRecipe.RecipeContainers` + `CompleteSelection.IsButtonPressedThisFrame`,
+  варка — `CompleteBoiling.IsBoilingComplete` (контекст — приватное поле `_context` у `LoadGameComponent`).
+  Лог `[GameState]`/`[Flow]` сравнивается с эталонным раундом до изменений.
 - Не менять `.meta` файлы и GUID. Новые скрипты — без .meta (Unity создаст сам).
 - Каждый фикс бага — отдельный коммит + EditMode-тест, воспроизводящий баг, + пункт в чек-листе аудита.
 - Editor-тулы — в `Assets/Tools/<ToolName>/` с собственным `.asmdef` (Editor-only платформа),

@@ -24,6 +24,8 @@
 
 ## Архитектура
 
+### Сейчас (до миграции)
+
 ```
 LoadGameComponent.Awake (точка входа, async void)
  ├─ Addressables: сцены, пул звуков
@@ -46,6 +48,52 @@ LoadGameComponent.Awake (точка входа, async void)
 - Анимации: своя библиотека `TweenScripts/*`, запуск через `UniTaskAnimationLazyObject`.
 - Подсчёт: `(бодрость×мн + вкус×мн + цена рецепта) × мн. рецепта × мн. варки`
   (`CalculateResultMechanic`).
+- Скрытая зависимость от порядка вставки в `Dictionary`: `Input` → `ElementSelection` → `FillRecipe`
+  (передают `CurrentTouchedContainer` в одном кадре) и `BoilingProcess` → `CompleteBoiling`
+  (иначе `CalculateValue` возьмёт старый `BoilMultiplier`).
+
+### Цель миграции: линейный `CoffeeGameFlow` вместо `*System`
+
+Игра линейная, поэтому весь проход логики записан **последовательным async-кодом в одном классе** —
+человек читает игру сверху вниз, как список функций. Это сознательное упрощение ради когнитивной
+нагрузки: никаких таблиц «состояние → механики» и переходов, размазанных по механикам.
+
+```csharp
+// CoffeeGameFlow.Run(ct) — эскиз
+Stage(GameStates.StartGame);       await _menu.WaitStartPressed(ct);
+while (true) {
+    Stage(GameStates.DrawElements);   await _draw.DrawHand(ct);
+    Stage(GameStates.SelectElements); var selected = await _selection.WaitForSelection(ct);
+    Stage(GameStates.CompareRecipe);  var recipe   = _recipes.Match(selected);
+    Stage(GameStates.BoilingCoffee);  var boilMult = await _boiling.Boil(ct);
+    Stage(GameStates.CalculateValue); var score    = _score.Calculate(selected, recipe, boilMult);
+    Stage(GameStates.ApproveRecipe);  _inventory.Consume(selected);
+    Stage(GameStates.CoffeeShow);     await _coffeeShow.Show(recipe, score, ct);
+    Stage(GameStates.CompareLevelComplete); bool won = _levels.IsCompleted(score);
+    if (won) _rewards.Grant(_levels.Current);
+    Stage(GameStates.ChangeLevel);    var result = _levels.Advance(won);
+    if (result == LevelResult.GameComplete) { Stage(GameStates.GameOver); await _gameOver.Show(ct); return; }
+    Stage(GameStates.UpdateLevelView); await _levelView.Show(_levels.Current, ct);
+}
+```
+
+- Механики **возвращают данные, а не следующее состояние**; `ChangeState` из механик уходит.
+  Данные между шагами — локальные переменные; долгоживущее (рука, инвентарь, уровни) — в `GameContext`.
+- Зависимости — через конструктор (`GameContext`), `GetGameSystem(typeof(X))` удаляется.
+- `GameStates` — только метка стадии: `Stage()` пишет историю и время в стадии (источник для
+  State Machine Debugger). `AwaitAnimation` и проверки `if (state != X) return` удаляются.
+- Покадровое (Input, Camera, InterfaceScore) — явный короткий список в `Update()` раннера.
+- Анимации ждутся через `await PlayAsync(ct)`, а не подписку на `AnimationCompleted` после `Forget()`.
+- `LoadGameComponent` — только сборка объектов (composition root).
+
+Шаги миграции (после каждого игра рабочая, каждый — отдельный коммит):
+1. Раннер: `Update()` вместо цикла через `Forget()`, крэш-обработчик, отказ от `async void`.
+2. `GameContext` + внедрение через конструктор.
+3. `CoffeeGameFlow` в режиме «зеркала»: на каждой стадии ждёт ухода старых систем из состояния, пишет лог.
+4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
+   логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.
+5. Удалить `GameStateSystem`, `ChangeState`, `IGameSystem`, `IGameMechanic`, `GameSystemsHandler`;
+   обновить этот раздел.
 
 ## Известные баги (подтверждены 2026-12-05, не исправлены)
 
@@ -53,14 +101,16 @@ LoadGameComponent.Awake (точка входа, async void)
 |---|---|---|---|
 | 1 | `LevelCompleteMechanic.cs` | `IsLevelCompleted` ставится в `true` и никогда не сбрасывается → после первой победы проиграть нельзя | Сброс состояния |
 | 2 | `LevelHandlerMechanic.cs` | `Level++` доходит до `Count`, сравнение `== Count` и `Day < Count` вместо `Count - 1` → IndexOutOfRange в `LevelViewMechanic`, `IsGameComplete` недостижим | Граничные условия |
-| 3 | `GameSystemsHandler.UpdateSystems` | Цикл запущен через `.Forget()` без try/catch → любое исключение навсегда останавливает игру | Проглоченные исключения в главном цикле |
-| 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → `Random.Range(0,0)` → `list[0]` → исключение (→ №3) | Пустые коллекции |
+| 3 | `GameSystemsHandler.UpdateSystems` | Цикл запущен через `.Forget()` → исключение молча убивает цикл, игра висит без явной ошибки. Фикс — не try/catch, а крэш-обработчик (см. «Fail-fast») | Проглоченные исключения |
+| 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → `Random.Range(0,0)` → `list[0]` → исключение (→ №3). Рантайм не трогаем, фикс — правило в Data Validator | Пустые коллекции (данные) |
 | 5 | Набор в руку + `ApproveRecipeMechanic` | Набор игнорирует количество, дубли в руке, счётчик уходит в минус | Инварианты данных |
 | 6 | `ElementsRedrawMechanic` | Нажатие «Заменить» без выбора оставляет флаг `true`, замена срабатывает позже сама | Залипшие флаги ввода |
 | 7 | `UniTaskAnimationLazyObject` + вызовы | `Play().Forget(); obj.AnimationCompleted += …` — при длительности 0 событие уходит до подписки; отмена не вызывает Completed → вечный `AwaitAnimation` | Порядок подписки / async |
 | 8 | `LoadGameComponent.Awake`, `ElementsStaticInventory` | Стартовые ингредиенты перезаписываются в PlayerPrefs на каждом запуске, сохранение не вызывается | Персистентность |
+| 9 | `ElementSelectionSystem` + `FillRecipeMechanic` | Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |
+| 10 | `CompleteBoilingSystem` | Нет проверки состояния → нажатие кнопки варки (или залипший флаг) в любом состоянии переводит игру в `CalculateValue` | Залипшие флаги ввода |
 
-Также: `async void Awake` в точке входа (исключения теряются).
+Также: `async void Awake` в точке входа и `SceneLoadingHandler.LoadScenes` (исключения теряются).
 
 ## Правила работы с кодом
 
@@ -70,26 +120,49 @@ LoadGameComponent.Awake (точка входа, async void)
 - Каждый фикс бага — отдельный коммит + EditMode-тест, воспроизводящий баг, + пункт в чек-листе аудита.
 - Editor-тулы — в `Assets/Tools/<ToolName>/` с собственным `.asmdef` (Editor-only платформа),
   без ссылок из рантайм-сборок. Потом выносим в `Packages/`.
-- Стиль: существующий нейминг (`*System/*Component/*Mechanic`), namespace по папке.
+- Стиль: нейминг `*Component` (данные) / `*Mechanic` (логика), namespace по папке. Новых `*System`
+  не создаём — весь проход игры только в `CoffeeGameFlow` (см. «Архитектура»).
+
+### Fail-fast: игра падает на ошибках
+
+Игра останавливается на первом исключении, а не пишет лог и продолжает — так баг виден в месте
+возникновения, это упрощает ручное тестирование.
+
+- **Не писать защитный код в рантайме:** никаких проверок на null/пустые списки, подстановок
+  значений по умолчанию, `try/catch` вокруг механик ради продолжения работы.
+- Единственный `catch` — крэш-обработчик верхнего уровня: `Debug.LogException` с текущей стадией и
+  историей переходов → `Debug.Break()` в редакторе / выход в билде. К нему же подключён
+  `UniTaskScheduler.UnobservedTaskException`, чтобы падали и задачи из `Forget()`.
+- Глотать можно только `OperationCanceledException` при штатном выходе/смене сцены.
+- Никаких `async void` — исключение из них не доходит до обработчика.
+- Плохие данные ScriptableObject ловит Editor-only Data Validator до запуска, а не рантайм.
+- Фикс бага чинит логику, а не прячет симптом проверкой. Тест на сам fail-fast: исключение в механике
+  и в задаче из `Forget()` доходит до обработчика.
 
 ## Дорожная карта (черновик)
 
 **Этап 0 (1–2 нед.) — стабилизация и тестовый контур**
-- asmdef для рантайма + EditMode-тесты; фиксы багов 1–4, 7 с тестами.
-- try/catch + лог в главном цикле, отказ от `async void`.
+- asmdef для рантайма (+ отдельный для `TweenScripts/Editor`) + EditMode-тесты; лог переходов
+  и эталонная запись прохождения для сравнения после каждого шага миграции.
+- Крэш-обработчик (fail-fast), отказ от `async void`.
+- Миграция на `CoffeeGameFlow` (шаги в «Архитектура»); фиксы багов 1, 2, 5–10 — отдельными коммитами
+  с тестами, удобнее после перевода логических стадий в чистые классы.
 
 **Этап 1 (3–4 нед.) — первые тулы**
 - *Data Validator*: проверка всех ScriptableObject (пустые списки, рецепты с несуществующими
-  ингредиентами, недостижимые пороги, дубли имён) — меню + кнопка + CI-режим.
-- *Score / Balance Simulator*: прогон N забегов без сцены (чистая логика подсчёта и набора) → таблица
-  распределения очков по уровням, поиск недостижимых порогов.
-- *State Machine Debugger*: окно редактора, показывающее текущий `GameState`, историю переходов,
-  какая система ждёт/зависла.
+  ингредиентами, недостижимые пороги, дубли имён) — меню + кнопка + CI-режим. Единственное место
+  проверки данных (рантайм не защищается, см. «Fail-fast»); закрывает баг №4.
+- *Score / Balance Simulator*: прогон N забегов без сцены → таблица распределения очков по уровням,
+  поиск недостижимых порогов. Цель — гонять настоящий `CoffeeGameFlow` с ботом вместо игрока и
+  мгновенными анимациями (view-зависимости за интерфейсами), а не копию логики.
+- *State Machine Debugger*: окно редактора — текущая стадия `CoffeeGameFlow`, история переходов,
+  сколько времени висит в стадии (по данным `Stage()`).
 
 **Этап 2 (3–4 нед.) — аудит как продукт**
 - Чек-лист аудита из таблицы багов выше + общие пункты (асинхронность, PlayerPrefs, Addressables).
-- Roslyn-анализаторы для 2–3 самых частых классов (подписка после `Forget()`, `async void`,
-  `Forget()` без обработки ошибок).
+- Roslyn-анализаторы для 2–3 самых частых классов. Главный — проглоченные исключения: `catch` без
+  повторного `throw`, `async void`, `Forget()` без подключённого крэш-обработчика; плюс подписка
+  после `Forget()`.
 - Прогнать чек-лист на старом проекте SGJNOV2025 → сравнение «до/после» для девлога.
 
 **Параллельно:** девлог по каждой закрытой задаче; геймдизайн (инструменты бариста, магазин, колода)

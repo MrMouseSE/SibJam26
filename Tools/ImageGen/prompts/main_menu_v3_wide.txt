@@ -1,0 +1,10 @@
+The attached illustration is the main menu background of a cozy card roguelike about brewing coffee. Redraw it as a WIDESCREEN 16:9 image, keeping exactly the same hand-drawn style (dark ink outlines, soft painterly coloring, warm coffee palette), the same lighting and the same objects - just recomposed for a wide frame.
+
+Layout for the wide frame:
+- RIGHT part: the angled cafe window with the orange-and-cream striped awning, the tree and the street outside with houses, a lamp post and far rooftops fading in the haze. Keep the window large.
+- CENTER-RIGHT foreground on the wooden counter: the big steaming mug, the slice of cake with a teaspoon, the A-frame chalkboard sign, the jars, the milk pitcher, the hand coffee grinder, the vase with flowers, the stack of saucers, the potted succulent and the coffee bags. Gather all these counter objects together in the right two thirds of the frame, overlapping, so the scene still feels rich and lived-in.
+- LEFT third: a large calm, uncluttered warm plaster wall - this is where the menu buttons will be placed. Between roughly 25% and 80% of the image height in the left third there must be NO objects at all: no shelf, no jars, no plant, no lamp cord crossing it - only soft wall texture and gentle warm light. A pendant lamp and a short shelf with a few cups may stay only in the very top-left corner, above that zone. The counter top may run along the very bottom of the left third, with just a few scattered coffee beans and a softly out-of-focus folded napkin in the near foreground.
+
+Keep the depth: blurred foreground edge of the counter at the very bottom, sharp mid-ground objects with cast shadows and warm rim light, background street in atmospheric perspective.
+
+The chalkboard sign contains NO real language: its heading and list are only invented, non-existent loopy chalk glyphs that look like handwriting but belong to no real script - no Latin, no Cyrillic, no digits, nothing readable. A tiny doodle of a coffee cup is fine. No readable text anywhere in the image, no title, no watermark, no buttons.

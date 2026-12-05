@@ -39,8 +39,8 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
         public void Tick()
         {
             if (!Component.IsRedrawButtonPressed) return;
+            Component.IsRedrawButtonPressed = false; // a press with nothing selected is consumed, not postponed (bug #6)
             if (_fillRecipe.RecipeContainers.Count == 0) return;
-            Component.IsRedrawButtonPressed = false;
             _hand.UnusedSwaps ++;
             if (_hand.UnusedSwaps == _hand.CurrentSwapCount)
             {

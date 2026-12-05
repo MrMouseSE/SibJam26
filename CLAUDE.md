@@ -75,7 +75,7 @@ LoadGameComponent (раннер, composition root):
 | 3 | бывш. `GameSystemsHandler.UpdateSystems` | **Исправлен:** цикл в `LoadGameComponent.Update()`, `GameCrashHandler` останавливает игру на первом исключении (см. «Fail-fast»), `async void` убраны | Проглоченные исключения |
 | 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → `Random.Range(0,0)` → `list[0]` → исключение (→ №3). Рантайм не трогаем, фикс — правило в Data Validator | Пустые коллекции (данные) |
 | 5 | Набор в руку + `ApproveRecipeMechanic` | Набор игнорирует количество, дубли в руке, счётчик уходит в минус | Инварианты данных |
-| 6 | `ElementsRedrawMechanic` | Нажатие «Заменить» без выбора оставляет флаг `true`, замена срабатывает позже сама | Залипшие флаги ввода |
+| 6 | `ElementsRedrawMechanic` | **Исправлен.** Нажатие «Заменить» без выбора оставляет флаг `true`, замена срабатывает позже сама | Залипшие флаги ввода |
 | 7 | `UniTaskAnimationLazyObject` + вызовы | `Play().Forget(); obj.AnimationCompleted += …` — при длительности 0 событие уходит до подписки; отмена не вызывает Completed → вечное ожидание. Стадии игры переведены на `await PlayAsync()`, остались кнопки меню и настройки | Порядок подписки / async |
 | 8 | `LoadGameComponent.Awake`, `ElementsStaticInventory` | Стартовые ингредиенты перезаписываются в PlayerPrefs на каждом запуске, сохранение не вызывается | Персистентность |
 | 9 | `ElementSelectionMechanic.Tick` + `FillRecipeMechanic.Tick` | Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |

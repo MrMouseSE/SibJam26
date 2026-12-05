@@ -11,7 +11,8 @@
     <BuildType Name="StandaloneWindows64+Tests" />
   </Configurations>
   <Folder Name="/Packages/" />
-  <Project Path="Assets/Assembly-CSharp-Editor.gen.csproj" />
-  <Project Path="Assets/Assembly-CSharp.gen.csproj" />
+  <Project Path="Assets/Scripts/SibJam26.Runtime.gen.csproj" />
+  <Project Path="Assets/Scripts/TweenScripts/Editor/SibJam26.Editor.gen.csproj" />
+  <Project Path="Assets/Tests/EditMode/SibJam26.Tests.EditMode.gen.csproj" />
   <Project Path="Main.EntryPoint.csproj" />
 </Solution>

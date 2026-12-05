@@ -89,7 +89,7 @@ def generate(key: str, model: str, prompt: str, refs: list, aspect: str, size: s
 
 def main() -> None:
     p = argparse.ArgumentParser(description="Generate images with Gemini (Nano Banana).")
-    p.add_argument("prompt", help="text prompt, or @file.txt to read it from a file")
+    p.add_argument("prompt", help="text prompt, or @file.md to read it from a file")
     p.add_argument("-n", type=int, default=1, help="number of images (one request each)")
     p.add_argument("--model", default="flash", help=f"alias {list(MODELS)} or full model id")
     p.add_argument("--ref", action="append", default=[], help="reference image (repeatable)")

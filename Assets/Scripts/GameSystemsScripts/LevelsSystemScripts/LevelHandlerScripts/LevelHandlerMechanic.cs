@@ -29,10 +29,10 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
         {
             if (_levelComplete.IsLevelCompleted)
             {
-                if (Component.Level == Component.DaysDescription.DaysAchievementsDescriptions[Component.Day].LevelsAchievements.Count)
+                if (Component.Level == Component.DaysDescription.DaysAchievementsDescriptions[Component.Day].LevelsAchievements.Count - 1)
                 {
                     Component.Level = 0;
-                    if (Component.Day < Component.DaysDescription.DaysAchievementsDescriptions.Count)
+                    if (Component.Day < Component.DaysDescription.DaysAchievementsDescriptions.Count - 1)
                     {
                         Component.Day++;
                     }

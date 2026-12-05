@@ -44,7 +44,7 @@ LoadGameComponent (раннер, composition root):
 
 - Ход игры (`GameScripts/GameStates` — только метка стадии): `StartGame → (DrawElements → SelectElements →
   CompareRecipe → StartBoil → BoilingCoffee → CalculateValue → ApproveRecipe → CoffeeShow →
-  CompareLevelComplete → RewardElements → ChangeLevel → UpdateLevelView)*`. `GameOver` недостижим (баг №2).
+  CompareLevelComplete → RewardElements → ChangeLevel → UpdateLevelView)*`. в конце последнего дня — `GameOver`, `Run` завершается (экрана конца игры пока нет).
 - Механики не меняют состояние игры; логические стадии — синхронные методы, ожидание — `async UniTask`
   (`await Draw()`, `await Boil(ct)`, `await Show()`); анимации ждутся через `await PlayAsync()`.
 - Покадровые детали стадии (порядок вызовов внутри кадра) — в приватных хелперах `CoffeeGameFlow`
@@ -71,7 +71,7 @@ LoadGameComponent (раннер, composition root):
 | # | Где | Суть | Класс для аудита |
 |---|---|---|---|
 | 1 | `LevelCompleteMechanic.cs` | **Исправлен:** `IsLevelCompleted` ставился в `true` и никогда не сбрасывался → после первой победы проиграть было нельзя; теперь флаг = результат сравнения на каждом уровне | Сброс состояния |
-| 2 | `LevelHandlerMechanic.cs` | `Level++` доходит до `Count`, сравнение `== Count` и `Day < Count` вместо `Count - 1` → IndexOutOfRange в `LevelViewMechanic`, `IsGameComplete` недостижим | Граничные условия |
+| 2 | `LevelHandlerMechanic.cs` | **Исправлен:** `Level++` доходил до `Count` (сравнение с `Count` вместо `Count - 1`) → IndexOutOfRange после последнего уровня первого дня, `IsGameComplete` был недостижим; теперь переход на следующий день, в конце игры flow уходит в `GameOver` (экрана пока нет) | Граничные условия |
 | 3 | бывш. `GameSystemsHandler.UpdateSystems` | **Исправлен:** цикл в `LoadGameComponent.Update()`, `GameCrashHandler` останавливает игру на первом исключении (см. «Fail-fast»), `async void` убраны | Проглоченные исключения |
 | 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → `Random.Range(0,0)` → `list[0]` → исключение (→ №3). Рантайм не трогаем, фикс — правило в Data Validator | Пустые коллекции (данные) |
 | 5 | Набор в руку + `ApproveRecipeMechanic` | Набор игнорирует количество, дубли в руке, счётчик уходит в минус | Инварианты данных |

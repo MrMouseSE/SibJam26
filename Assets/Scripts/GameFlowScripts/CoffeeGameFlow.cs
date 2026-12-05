@@ -26,8 +26,6 @@ namespace GameFlowScripts
             Stages.Stage(GameStates.StartGame);
             await _game.StartGameMechanic.WaitStartPressed(ct);   // main menu, "New Game"
             _game.StartGameMechanic.EnterGame();
-            // GameOver is unreachable for now (bug #2: level index overflows before IsGameComplete)
-            // TODO: GAME COMPLETE HERE (restart or something)
             while (true)
             {
                 Stages.Stage(GameStates.DrawElements);
@@ -65,6 +63,12 @@ namespace GameFlowScripts
 
                 Stages.Stage(GameStates.ChangeLevel);
                 _game.LevelHandlerMechanic.Advance();
+                if (_game.GameComplete.IsGameComplete)
+                {
+                    Stages.Stage(GameStates.GameOver);
+                    // TODO: GAME COMPLETE HERE (restart or something) — there is no game-over screen yet
+                    return;
+                }
 
                 Stages.Stage(GameStates.UpdateLevelView);
                 _game.LevelViewMechanic.Show();

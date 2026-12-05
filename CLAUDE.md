@@ -70,7 +70,7 @@ LoadGameComponent (раннер, composition root):
 
 | # | Где | Суть | Класс для аудита |
 |---|---|---|---|
-| 1 | `LevelCompleteMechanic.cs` | `IsLevelCompleted` ставится в `true` и никогда не сбрасывается → после первой победы проиграть нельзя | Сброс состояния |
+| 1 | `LevelCompleteMechanic.cs` | **Исправлен:** `IsLevelCompleted` ставился в `true` и никогда не сбрасывался → после первой победы проиграть было нельзя; теперь флаг = результат сравнения на каждом уровне | Сброс состояния |
 | 2 | `LevelHandlerMechanic.cs` | `Level++` доходит до `Count`, сравнение `== Count` и `Day < Count` вместо `Count - 1` → IndexOutOfRange в `LevelViewMechanic`, `IsGameComplete` недостижим | Граничные условия |
 | 3 | бывш. `GameSystemsHandler.UpdateSystems` | **Исправлен:** цикл в `LoadGameComponent.Update()`, `GameCrashHandler` останавливает игру на первом исключении (см. «Fail-fast»), `async void` убраны | Проглоченные исключения |
 | 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → `Random.Range(0,0)` → `list[0]` → исключение (→ №3). Рантайм не трогаем, фикс — правило в Data Validator | Пустые коллекции (данные) |

@@ -107,5 +107,18 @@ namespace Tests.EditMode
 
             Assert.IsFalse(_game.LevelCompleteMechanic.IsCompleted());
         }
+
+        [Test]
+        public void LevelComplete_LostAfterWin_IsNotCompleted()
+        {
+            // Bug #1: the flag used to stay true after the first win.
+            SetThreshold(10f);
+            _game.CalculateResult.ResultValue = 10.5f;
+            Assert.IsTrue(_game.LevelCompleteMechanic.IsCompleted());
+
+            _game.CalculateResult.ResultValue = 5f;
+
+            Assert.IsFalse(_game.LevelCompleteMechanic.IsCompleted());
+        }
     }
 }

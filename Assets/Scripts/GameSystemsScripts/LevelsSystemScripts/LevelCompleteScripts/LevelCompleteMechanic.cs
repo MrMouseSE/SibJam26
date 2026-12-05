@@ -19,13 +19,9 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts
 
         public bool IsCompleted()
         {
-            if (_calculateResult.ResultValue >
+            Component.IsLevelCompleted = _calculateResult.ResultValue >
                 Component.DaysDescription.DaysAchievementsDescriptions[_levelHandler.Day].
-                    LevelsAchievements[_levelHandler.Level].LevelScoreToAchieve)
-            {
-                Component.IsLevelCompleted = true;
-            }
-            //TODO: not complete restart levels
+                    LevelsAchievements[_levelHandler.Level].LevelScoreToAchieve;
             return Component.IsLevelCompleted;
         }
     }

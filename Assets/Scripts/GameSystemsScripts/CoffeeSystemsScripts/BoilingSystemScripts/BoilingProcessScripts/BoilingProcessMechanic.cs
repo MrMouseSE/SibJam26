@@ -39,6 +39,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
         /// </summary>
         public async UniTask Boil(CancellationToken ct)
         {
+            _completeBoiling.IsBoilingComplete = false; // presses before the boiling started don't count (bug #10)
             while (true)
             {
                 var deltaTime = await _clock.NextFrame(ct);

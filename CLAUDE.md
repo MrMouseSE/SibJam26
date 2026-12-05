@@ -98,7 +98,8 @@ while (true) {
    (`GameFlowScripts/CoffeeGameFlow`, лог `[Flow]`, подписка на `GameStateMechanic.StateChanged`).
 4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
    логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.
-   Логические стадии **сделаны** (4a); дальше варка, выбор, async-стадии.
+   Логические стадии **сделаны** (4a); дальше выбор, async-стадии. Варка **сделана** (4b): кадры flow получает
+   от `FrameClock.Tick` в конце `LoadGameComponent.Update` (после покадровых систем).
 5. Удалить `GameStateSystem`, `ChangeState`, `IGameSystem`, `IGameMechanic`, `GameSystemsHandler`;
    обновить этот раздел.
 
@@ -115,7 +116,7 @@ while (true) {
 | 7 | `UniTaskAnimationLazyObject` + вызовы | `Play().Forget(); obj.AnimationCompleted += …` — при длительности 0 событие уходит до подписки; отмена не вызывает Completed → вечный `AwaitAnimation` | Порядок подписки / async |
 | 8 | `LoadGameComponent.Awake`, `ElementsStaticInventory` | Стартовые ингредиенты перезаписываются в PlayerPrefs на каждом запуске, сохранение не вызывается | Персистентность |
 | 9 | `ElementSelectionSystem` + `FillRecipeMechanic` | Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |
-| 10 | `CompleteBoilingSystem` | Нет проверки состояния → нажатие кнопки варки (или залипший флаг) в любом состоянии переводит игру в `CalculateValue` | Залипшие флаги ввода |
+| 10 | `CompleteBoilingMechanic` | Было: без проверки состояния кнопка варки в любом состоянии переводила игру в `CalculateValue`. После 4b переход ведёт flow, но флаг `IsBoilingComplete` от нажатия вне варки залипает → следующая варка завершается на первом кадре | Залипшие флаги ввода |
 
 Чек-лист аудита по этим классам — `Docs/AuditChecklist.md`.
 

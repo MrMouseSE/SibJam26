@@ -1,6 +1,7 @@
 using System.Threading;
 using AnimationDescriptionsScripts;
 using Cysharp.Threading.Tasks;
+using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
 using SoundsComponentsScripts;
@@ -8,20 +9,22 @@ using UnityEngine;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts
 {
-    public class BoilingProcessMechanic : IGameMechanic
+    public class BoilingProcessMechanic
     {
         public BoilingProcessComponent Component;
         private readonly CompleteBoilingComponent _completeBoiling;
         private readonly GameCameraMechanic _camera;
         private readonly AnimationsDescription _animations;
+        private readonly FrameClock _clock;
 
         public BoilingProcessMechanic(BoilingProcessComponent component, CompleteBoilingComponent completeBoiling,
-            GameCameraMechanic camera, AnimationsDescription animations)
+            GameCameraMechanic camera, AnimationsDescription animations, FrameClock clock)
         {
             Component = component;
             _completeBoiling = completeBoiling;
             _camera = camera;
             _animations = animations;
+            _clock = clock;
         }
 
         public void SetButtonContainer(BoilCoffeeContainer container)
@@ -30,7 +33,20 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
             Component.Container.ProcessBoilTweenGroup.Duration = Component.BoilDescription.BoilProcessAnimationDuration;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        /// <summary>
+        /// Runs the boiling minigame until the button is pressed or the coffee overboils;
+        /// result is in Component.BoilMultiplier.
+        /// </summary>
+        public async UniTask Boil(CancellationToken ct)
+        {
+            while (true)
+            {
+                var deltaTime = await _clock.NextFrame(ct);
+                if (Tick(deltaTime)) return;
+            }
+        }
+
+        private bool Tick(float deltaTime)
         {
             var boilingDescription = _animations.Boil;
             var container = Component.Container;
@@ -53,7 +69,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
                 var normalizeBoilValue = Component.BoilValue/ boilingDescription.BoilExtreemeValue;
                 Component.BoilMultiplier = (boilingDescription.BoilMultiplyerCurve.Evaluate(normalizeBoilValue) + 1) * boilingDescription.MultValue;
                 Component.BoilValue = 0f;
-                return;
+                return true;
             }
             if (!container.SoundContainer.IsPlaing)
             {
@@ -63,6 +79,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
             Component.BoilingTime += deltaTime;
             Component.BoilValue += deltaTime * Random.Range(boilingDescription.BoilAddRangeMultiplier.x, boilingDescription.BoilAddRangeMultiplier.y);
             SetIndicatorValues(boilingDescription, _completeBoiling.CompleteBoilingButtonContainer.ExtremeButtonSprite);
+            return false;
         }
 
         private async UniTaskVoid PlayActionSound(SoundContainer container)
@@ -86,10 +103,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
             var currentAngle = Vector3.Lerp(Vector3.zero, description.ArrowExtreemeAngle, normalizeBoilValue);
             container.IndicatorArrowTransform.localRotation = Quaternion.Euler(currentAngle);
             extremeButtonSprite.color = new Color(1f, 1f, 1f, normalizeBoilValue);
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

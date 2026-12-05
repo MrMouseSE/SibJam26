@@ -6,9 +6,6 @@ using CoffeeScripts;
 using CoffeeScripts.ElementsInventoryScripts;
 using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoilingScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsDrawScripts;
@@ -73,6 +70,7 @@ namespace GameStartupScripts
             try
             {
                 _gameSystemsHandler.UpdateSystems(Time.deltaTime);
+                _context.Clock.Tick(Time.deltaTime); // the flow's frame runs after the per-frame systems
             }
             catch (Exception exception)
             {
@@ -109,10 +107,6 @@ namespace GameStartupScripts
             _gameSystemsHandler.AddGameSystem(new CompleteSelectionSystem(_context.CompleteSelectionMechanic));
 
             _gameSystemsHandler.AddGameSystem(new FillRecipeSystem(_context.FillRecipeMechanic, _context.Input));
-
-            _gameSystemsHandler.AddGameSystem(new StartBoilingSystem(_context.StartBoilingMechanic));
-            _gameSystemsHandler.AddGameSystem(new BoilingProcessSystem(_context.BoilingProcessMechanic));
-            _gameSystemsHandler.AddGameSystem(new CompleteBoilingSystem(_context.CompleteBoilingMechanic));
 
             _gameSystemsHandler.AddGameSystem(new ShowCoffeeSystem(_context.ShowCoffeeMechanic));
 

@@ -1,6 +1,7 @@
 using AnimationDescriptionsScripts;
 using CameraScripts;
 using CoffeeScripts;
+using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
@@ -39,6 +40,9 @@ namespace GameStartupScripts
         public readonly AnimationsDescription Animations;
         public readonly CoffeeDescription Coffee;
         public readonly DaysAchievementsDescription Days;
+
+        // ── Infrastructure ────────────────────────────────────────────────────────────
+        public readonly FrameClock Clock = new();
 
         // ── Game state ────────────────────────────────────────────────────────────────
         public readonly GameStateComponent GameState = new();
@@ -124,10 +128,11 @@ namespace GameStartupScripts
             CompareRecipeMechanic = new CompareRecipeMechanic(CompareRecipe, FillRecipe, coffee);
 
             // Boiling
-            CompleteBoilingMechanic = new CompleteBoilingMechanic(CompleteBoiling, animations, GameStateMechanic);
+            CompleteBoilingMechanic = new CompleteBoilingMechanic(CompleteBoiling, animations);
             StartBoilingMechanic = new StartBoilingMechanic(StartBoiling, CompleteBoilingMechanic, BoilingProcess,
-                CameraMechanic, animations, GameStateMechanic);
-            BoilingProcessMechanic = new BoilingProcessMechanic(BoilingProcess, CompleteBoiling, CameraMechanic, animations);
+                CameraMechanic, animations);
+            BoilingProcessMechanic = new BoilingProcessMechanic(BoilingProcess, CompleteBoiling, CameraMechanic, animations,
+                Clock);
 
             // Score and result
             CalculateResultMechanic = new CalculateResultMechanic(CalculateResult, FillRecipe, CompareRecipe,

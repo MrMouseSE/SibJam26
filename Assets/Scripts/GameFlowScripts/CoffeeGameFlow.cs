@@ -35,8 +35,12 @@ namespace GameFlowScripts
                 await Stages.Stage(GameStates.CompareRecipe, ct);
                 _game.CompareRecipeMechanic.Match();
 
-                await Stages.Mirror(GameStates.StartBoil, ct);        // boil intro — StartBoilingSystem
-                await Stages.Mirror(GameStates.BoilingCoffee, ct);    // boil minigame — BoilingProcessSystem + CompleteBoilingSystem
+                await Stages.Stage(GameStates.StartBoil, ct);
+                _game.StartBoilingMechanic.Begin();
+
+                await Stages.Stage(GameStates.BoilingCoffee, ct);
+                await _game.BoilingProcessMechanic.Boil(ct);   // until the button is pressed or the coffee overboils
+                _game.CompleteBoilingMechanic.Complete();
 
                 await Stages.Stage(GameStates.CalculateValue, ct);
                 var score = _game.CalculateResultMechanic.Calculate();

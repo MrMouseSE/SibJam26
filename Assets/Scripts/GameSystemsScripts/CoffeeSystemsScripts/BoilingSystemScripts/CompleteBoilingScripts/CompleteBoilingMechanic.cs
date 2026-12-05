@@ -1,22 +1,18 @@
-using AnimationDescriptionsScripts;
-using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
-using GameSystemsScripts.GameStateScripts;
+using AnimationDescriptionsScripts;
 using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts
 {
-    public class CompleteBoilingMechanic : IGameMechanic
+    public class CompleteBoilingMechanic
     {
         public CompleteBoilingComponent Component;
         private readonly AnimationsDescription _animations;
-        private readonly GameStateMechanic _gameState;
 
-        public CompleteBoilingMechanic(CompleteBoilingComponent component, AnimationsDescription animations, GameStateMechanic gameState)
+        public CompleteBoilingMechanic(CompleteBoilingComponent component, AnimationsDescription animations)
         {
             Component = component;
             _animations = animations;
-            _gameState = gameState;
         }
 
         public void SetButtonContainer(BoilButtonContainer buttonContainer)
@@ -35,13 +31,11 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteB
             animObj.Play().Forget();
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void Complete()
         {
-            if (!Component.IsBoilingComplete) return;
             Component.IsBoilingComplete = false;
             float duration = _animations.ClickAnimationsDuration;
             Component.CompleteBoilingButtonContainer.SetActive(false, duration);
-            _gameState.ChangeState(GameStates.CalculateValue);
         }
 
         private void OnButtonClicked()
@@ -49,7 +43,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteB
             Component.IsBoilingComplete = true;
         }
 
-        public void DisposeMechanic()
+        public void Dispose()
         {
             Component.CompleteBoilingButtonContainer.OnButtonPressed -= OnButtonClicked;
         }

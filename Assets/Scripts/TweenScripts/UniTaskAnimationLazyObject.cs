@@ -24,7 +24,15 @@ namespace TweenScripts
             _isForward = isForward;
         }
         
-        public async UniTaskVoid Play(bool isForwardOverride = false)
+        /// <summary>Starts the animation without waiting. Prefer <c>await PlayAsync()</c> over subscribing to
+        /// AnimationCompleted after Play().Forget(): with duration 0 the event fires before the subscription (bug #7).</summary>
+        public UniTaskVoid Play(bool isForwardOverride = false)
+        {
+            PlayAsync(isForwardOverride).Forget();
+            return default;
+        }
+
+        public async UniTask PlayAsync(bool isForwardOverride = false)
         {
             float animationTime = _time;
             isForwardOverride = !isForwardOverride && _isForward;

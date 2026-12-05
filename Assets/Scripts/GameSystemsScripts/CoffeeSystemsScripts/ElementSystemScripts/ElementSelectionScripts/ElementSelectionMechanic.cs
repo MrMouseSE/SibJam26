@@ -1,22 +1,30 @@
 using AnimationDescriptionsScripts;
+using CoffeeScripts;
+using GameSystemsScripts.GameInputScripts;
 using SoundsComponentsScripts;
 using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSelectionScripts
 {
-    public class ElementSelectionMechanic : IGameMechanic
+    public class ElementSelectionMechanic
     {
         public ElementSelectionComponent Component;
         private readonly AnimationsDescription _animations;
+        private readonly GameInputComponent _input;
 
-        public ElementSelectionMechanic(ElementSelectionComponent component, AnimationsDescription animations)
+        public ElementSelectionMechanic(ElementSelectionComponent component, AnimationsDescription animations,
+            GameInputComponent input)
         {
             Component = component;
             _animations = animations;
+            _input = input;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void Tick()
         {
+            if (!_input.MouseWasPressedThisFrame) return;
+            if (_input.MousePressedHitColliders.Count == 0) return;
+            Component.CurrentTouchedContainer = _input.MousePressedHitColliders[0].GetComponent<ElementContainer>();
             if (Component.CurrentTouchedContainer == null) return;
             var container = Component.CurrentTouchedContainer;
             container.SoundContainer.Play(SoundType.ActionSound);
@@ -25,10 +33,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSe
                 ref container.CancelToken, duration, !container.IsSelected);
             animObj.Play().Forget();
             container.IsSelected = !container.IsSelected;
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

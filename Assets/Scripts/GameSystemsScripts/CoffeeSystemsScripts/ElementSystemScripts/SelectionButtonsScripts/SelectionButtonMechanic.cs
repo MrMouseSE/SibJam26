@@ -3,7 +3,7 @@ using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelec
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButtonsScripts
 {
-    public class SelectionButtonMechanic : IGameMechanic
+    public class SelectionButtonMechanic
     {
         public SelectionButtonComponent Component;
         private readonly AnimationsDescription _animations;
@@ -26,16 +26,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.Selection
             Component.RedrawButton.ClickAnimationDuration = _animations.ClickAnimationsDuration;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void ShowButtons()
         {
-            if (!Component.IsSelectionStateStartedThisFrame) return;
-            Component.IsSelectionStateStartedThisFrame = false;
             Component.CompleteButton.SetActive(true, _animations.ActivateAnimationDuration);
             Component.RedrawButton.SetActive(true, _animations.ActivateAnimationDuration);
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

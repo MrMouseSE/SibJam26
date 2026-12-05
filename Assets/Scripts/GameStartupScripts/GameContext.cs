@@ -116,15 +116,15 @@ namespace GameStartupScripts
 
             // Hand and ingredient selection
             HandMechanic = new ElementsHandMechanic(Hand);
-            DrawMechanic = new ElementsDrawMechanic(Draw, Hand, SelectionButtons, animations, GameStateMechanic);
+            DrawMechanic = new ElementsDrawMechanic(Draw, Hand, animations);
             SelectionButtonsMechanic = new SelectionButtonMechanic(SelectionButtons, animations);
             RedrawMechanic = new ElementsRedrawMechanic(Redraw, Hand, FillRecipe, animations);
-            ElementSelectionMechanic = new ElementSelectionMechanic(ElementSelection, animations);
+            ElementSelectionMechanic = new ElementSelectionMechanic(ElementSelection, animations, Input);
             CompleteSelectionMechanic = new CompleteSelectionMechanic(CompleteSelection, FillRecipe, Hand,
-                SelectionButtons, Draw, animations, GameStateMechanic);
+                SelectionButtons, Draw, animations);
 
             // Recipe
-            FillRecipeMechanic = new FillRecipeMechanic(FillRecipe, ElementSelection);
+            FillRecipeMechanic = new FillRecipeMechanic(FillRecipe, ElementSelection, Input);
             CompareRecipeMechanic = new CompareRecipeMechanic(CompareRecipe, FillRecipe, coffee);
 
             // Boiling

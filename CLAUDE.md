@@ -98,7 +98,8 @@ while (true) {
    (`GameFlowScripts/CoffeeGameFlow`, лог `[Flow]`, подписка на `GameStateMechanic.StateChanged`).
 4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
    логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.
-   Логические стадии **сделаны** (4a); дальше выбор, async-стадии. Варка **сделана** (4b): кадры flow получает
+   Логические стадии **сделаны** (4a); дальше async-стадии (StartGame, CoffeeShow). Выбор **сделан** (4c, `await PlayAsync()`
+   вместо подписки на `AnimationCompleted`). Варка **сделана** (4b): кадры flow получает
    от `FrameClock.Tick` в конце `LoadGameComponent.Update` (после покадровых систем).
 5. Удалить `GameStateSystem`, `ChangeState`, `IGameSystem`, `IGameMechanic`, `GameSystemsHandler`;
    обновить этот раздел.

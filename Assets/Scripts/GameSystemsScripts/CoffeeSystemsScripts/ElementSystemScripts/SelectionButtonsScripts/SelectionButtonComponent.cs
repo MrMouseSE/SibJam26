@@ -4,8 +4,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.Selection
 {
     public class SelectionButtonComponent
     {
-        public bool IsSelectionStateStartedThisFrame;
-        
         public GameButtonContainer CompleteButton;
         public GameButtonContainer RedrawButton;
     }

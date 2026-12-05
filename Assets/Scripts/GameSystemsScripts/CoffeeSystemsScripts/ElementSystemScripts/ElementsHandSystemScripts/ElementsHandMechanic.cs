@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts
 {
-    public class ElementsHandMechanic : IGameMechanic
+    public class ElementsHandMechanic
     {
         public ElementsHandComponent Component;
 
@@ -26,7 +26,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsH
                 Component.ElementsHandDescription.MinMaxElementSwapCount.y);
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void ApplyPendingValues()
         {
             if (!Component.IsValuesUpdateNeed) return;
             Component.IsValuesUpdateNeed = false;
@@ -35,10 +35,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsH
             Component.CurrentSwapCount += Component.AddSwapCountValue;
             Component.AddSwapCountValue = 0;
             FixHandCounts();
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

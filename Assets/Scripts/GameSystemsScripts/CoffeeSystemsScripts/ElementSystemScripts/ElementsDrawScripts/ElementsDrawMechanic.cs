@@ -1,33 +1,27 @@
 using System.Threading;
+using Cysharp.Threading.Tasks;
 using AnimationDescriptionsScripts;
-using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButtonsScripts;
-using GameSystemsScripts.GameStateScripts;
 using SupportScripts;
 using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsDrawScripts
 {
-    public class ElementsDrawMechanic : IGameMechanic
+    public class ElementsDrawMechanic
     {
         public ElementsDrawComponent Component;
         private readonly ElementsHandComponent _hand;
-        private readonly SelectionButtonComponent _selectionButtons;
         private readonly AnimationsDescription _animations;
-        private readonly GameStateMechanic _gameState;
 
         public ElementsDrawMechanic(ElementsDrawComponent component, ElementsHandComponent hand,
-            SelectionButtonComponent selectionButtons, AnimationsDescription animations, GameStateMechanic gameState)
+            AnimationsDescription animations)
         {
             Component = component;
             _hand = hand;
-            _selectionButtons = selectionButtons;
             _animations = animations;
-            _gameState = gameState;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public async UniTask Draw()
         {
             int currentElementToDrawCount = _hand.CurrentHandSlotCapacity;
             Component.DrawedElements.Clear();
@@ -52,20 +46,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsD
             CancellationTokenSource cts = new CancellationTokenSource();
             UniTaskAnimationLazyObject animObj = new (Component.Container.AppearAnimation, ref cts,
                 _animations.ElementsAnimationDescription.ElementDrawAnimationDuration, true);
-            animObj.Play().Forget();
-            animObj.AnimationCompleted += OnDrawAnimationFinished;
-            _selectionButtons.IsSelectionStateStartedThisFrame = true;
-            _gameState.ChangeState(GameStates.AwaitAnimation);
-        }
-
-        public void OnDrawAnimationFinished(UniTaskAnimationLazyObject animationObject)
-        {
-            animationObject.AnimationCompleted -= OnDrawAnimationFinished;
-            _gameState.ChangeState(GameStates.SelectElements);
-        }
-
-        public void DisposeMechanic()
-        {
+            await animObj.PlayAsync();
         }
     }
 }

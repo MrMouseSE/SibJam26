@@ -99,15 +99,6 @@ namespace GameStartupScripts
             _gameSystemsHandler.AddGameSystem(new GameInputSystem(_context.InputMechanic));
             _gameSystemsHandler.AddGameSystem(new InterfaceScoreSystem(_context.InterfaceScoreMechanic));
 
-            _gameSystemsHandler.AddGameSystem(new ElementsHandSystem(_context.HandMechanic));
-            _gameSystemsHandler.AddGameSystem(new ElementsDrawSystem(_context.DrawMechanic));
-            _gameSystemsHandler.AddGameSystem(new SelectionButtonsSystem(_context.SelectionButtonsMechanic));
-            _gameSystemsHandler.AddGameSystem(new ElementsRedrawSystem(_context.RedrawMechanic));
-            _gameSystemsHandler.AddGameSystem(new ElementSelectionSystem(_context.ElementSelectionMechanic, _context.Input));
-            _gameSystemsHandler.AddGameSystem(new CompleteSelectionSystem(_context.CompleteSelectionMechanic));
-
-            _gameSystemsHandler.AddGameSystem(new FillRecipeSystem(_context.FillRecipeMechanic, _context.Input));
-
             _gameSystemsHandler.AddGameSystem(new ShowCoffeeSystem(_context.ShowCoffeeMechanic));
 
             _gameSystemsHandler.AddGameSystem(new GameCompleteSystem(_context.GameCompleteMechanic));
@@ -122,6 +113,8 @@ namespace GameStartupScripts
             }
 
             ElementsStaticInventory.LoadCurrentAvailableElements(CoffeeDescription);
+            _context.HandMechanic.InitializeHandValues(); // was ElementsHandSystem.Initialize
+            _context.HandMechanic.FixHandCounts();
             _gameSystemsHandler.InitializeSystems();
             enabled = true;
 
@@ -129,7 +122,16 @@ namespace GameStartupScripts
             SetMenuSceneActive();
 
             // Divergence exceptions propagate to Bootstrap (UniTaskVoid) and reach GameCrashHandler.
-            await _flow.Run(this.GetCancellationTokenOnDestroy());
+            var destroyToken = this.GetCancellationTokenOnDestroy();
+            try
+            {
+                await _flow.Run(destroyToken);
+            }
+            catch (OperationCanceledException exception) when (!destroyToken.IsCancellationRequested)
+            {
+                // Only leaving the scene may cancel the flow; anything else (e.g. a cancelled animation it awaited) is a bug.
+                throw new InvalidOperationException("CoffeeGameFlow was cancelled while the game is running", exception);
+            }
         }
 
         private void SetMenuSceneActive()

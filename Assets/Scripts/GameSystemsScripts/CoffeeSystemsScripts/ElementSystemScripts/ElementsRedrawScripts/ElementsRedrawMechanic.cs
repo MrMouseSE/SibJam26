@@ -7,7 +7,7 @@ using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsRedrawScripts
 {
-    public class ElementsRedrawMechanic : IGameMechanic
+    public class ElementsRedrawMechanic
     {
         public ElementsRedrawComponent Component;
         private readonly ElementsHandComponent _hand;
@@ -36,7 +36,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
             Component.IsRedrawButtonPressed = true;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void Tick()
         {
             if (!Component.IsRedrawButtonPressed) return;
             if (_fillRecipe.RecipeContainers.Count == 0) return;
@@ -60,10 +60,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
                 recipeContainer.IsSelected = false;
             }
             _fillRecipe.RecipeContainers.Clear();
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

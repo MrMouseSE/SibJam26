@@ -29,8 +29,12 @@ namespace GameFlowScripts
             // GameOver is unreachable for now (bug #2: level index overflows before IsGameComplete)
             while (true)
             {
-                await Stages.Mirror(GameStates.DrawElements, ct);     // draw hand — ElementsDrawSystem
-                await Stages.Mirror(GameStates.SelectElements, ct);   // player picks elements — CompleteSelectionSystem
+                await Stages.Stage(GameStates.DrawElements, ct);
+                _game.HandMechanic.ApplyPendingValues();   // rewards from the previous level
+                await _game.DrawMechanic.Draw();           // deal the hand, wait for the appear animation
+
+                await Stages.Stage(GameStates.SelectElements, ct);
+                await SelectElements(ct);                  // until "Confirm" with at least one ingredient
 
                 await Stages.Stage(GameStates.CompareRecipe, ct);
                 _game.CompareRecipeMechanic.Match();
@@ -63,6 +67,21 @@ namespace GameFlowScripts
                 await Stages.Stage(GameStates.UpdateLevelView, ct);
                 _game.LevelViewMechanic.Show();
             }
+        }
+
+        /// <summary>Per-frame ingredient selection, same order as the old systems: redraw, click, confirm, fill recipe.</summary>
+        private async UniTask SelectElements(CancellationToken ct)
+        {
+            _game.SelectionButtonsMechanic.ShowButtons();
+            while (true)
+            {
+                await _game.Clock.NextFrame(ct);
+                _game.RedrawMechanic.Tick();
+                _game.ElementSelectionMechanic.Tick();
+                if (_game.CompleteSelectionMechanic.TryConfirm()) break;   // the old FillRecipe did not run on the confirm frame
+                _game.FillRecipeMechanic.Tick();
+            }
+            await _game.CompleteSelectionMechanic.Complete();
         }
     }
 }

@@ -7,9 +7,8 @@ namespace GameFlowScripts
 {
     /// <summary>
     /// The single readable description of the game pass.
-    /// Stage = the stage is run by the flow itself (direct call to a mechanic).
-    /// Mirror = the stage is still run by an old System; the flow waits for it to enter the state and
-    /// throws if reality differs from this script. The migration replaces Mirror lines one by one.
+    /// All stages are run by the flow itself (direct calls to mechanics); GameStates is only a stage label
+    /// (Stage records history and time in the stage).
     /// </summary>
     public class CoffeeGameFlow
     {
@@ -25,7 +24,9 @@ namespace GameFlowScripts
 
         public async UniTask Run(CancellationToken ct)
         {
-            await Stages.Mirror(GameStates.StartGame, ct);        // menu, waits for "New Game" — StartGameSystem
+            await Stages.Stage(GameStates.StartGame, ct);
+            await _game.StartGameMechanic.WaitStartPressed(ct);   // main menu, "New Game"
+            _game.StartGameMechanic.EnterGame();
             // GameOver is unreachable for now (bug #2: level index overflows before IsGameComplete)
             while (true)
             {
@@ -53,7 +54,8 @@ namespace GameFlowScripts
                 await Stages.Stage(GameStates.ApproveRecipe, ct);
                 _game.ApproveRecipeMechanic.Consume();
 
-                await Stages.Mirror(GameStates.CoffeeShow, ct);       // show the coffee — ShowCoffeeSystem
+                await Stages.Stage(GameStates.CoffeeShow, ct);
+                await _game.ShowCoffeeMechanic.Show();                 // coffee card appears and hides
 
                 await Stages.Stage(GameStates.CompareLevelComplete, ct);
                 bool won = _game.LevelCompleteMechanic.IsCompleted();

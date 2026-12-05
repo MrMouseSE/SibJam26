@@ -99,8 +99,6 @@ namespace GameStartupScripts
             _gameSystemsHandler.AddGameSystem(new GameInputSystem(_context.InputMechanic));
             _gameSystemsHandler.AddGameSystem(new InterfaceScoreSystem(_context.InterfaceScoreMechanic));
 
-            _gameSystemsHandler.AddGameSystem(new ShowCoffeeSystem(_context.ShowCoffeeMechanic));
-
             _gameSystemsHandler.AddGameSystem(new GameCompleteSystem(_context.GameCompleteMechanic));
             
             _audioMixerHandler = new AudioMixerHandler(GameAudioMixer);

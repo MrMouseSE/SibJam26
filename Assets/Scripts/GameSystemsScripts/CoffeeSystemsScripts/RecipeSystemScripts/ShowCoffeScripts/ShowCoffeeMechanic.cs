@@ -1,3 +1,4 @@
+using Cysharp.Threading.Tasks;
 using AnimationDescriptionsScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts;
@@ -8,22 +9,20 @@ using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeScripts
 {
-    public class ShowCoffeeMechanic : IGameMechanic
+    public class ShowCoffeeMechanic
     {
         public ShowCoffeeComponent Component;
         private readonly CompareRecipeComponent _compareRecipe;
         private readonly CalculateResultComponent _calculateResult;
         private readonly AnimationsDescription _animations;
-        private readonly GameStateMechanic _gameState;
 
         public ShowCoffeeMechanic(ShowCoffeeComponent component, CompareRecipeComponent compareRecipe,
-            CalculateResultComponent calculateResult, AnimationsDescription animations, GameStateMechanic gameState)
+            CalculateResultComponent calculateResult, AnimationsDescription animations)
         {
             Component = component;
             _compareRecipe = compareRecipe;
             _calculateResult = calculateResult;
             _animations = animations;
-            _gameState = gameState;
         }
 
         public void SetContainer(ShowCoffeeContainer container)
@@ -32,10 +31,8 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
             Component.Container = container;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public async UniTask Show()
         {
-            if (Component.IsCoffeeShowing) return;
-            Component.IsCoffeeShowing = true;
             var result = _calculateResult;
             var container = Component.Container;
             var recipe = _compareRecipe.CurrentRecipe;
@@ -53,8 +50,8 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
             container.CoffeShowAudioContainer.Play(SoundType.AppearSound);
             UniTaskAnimationLazyObject animObj = new(container.CoffeShowAnimation, ref container.CancelToken,
                 _animations.ShowCoffeeDuration,true);
-            animObj.AnimationCompleted += OnShowEnd;
-            animObj.Play().Forget();
+            await animObj.PlayAsync();
+            await animObj.PlayAsync(true);
         }
 
         private void SetCounts(ShowCoffeeContainer container, CalculateResultComponent result)
@@ -83,24 +80,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
             container.Full.ToCount = result.ResultValue;
             container.Full.AnimateByUpdate = true;
             container.Full.Loop = false;
-        }
-
-        private void OnShowEnd(UniTaskAnimationLazyObject obj)
-        {
-            obj.AnimationCompleted -= OnShowEnd;
-            obj.AnimationCompleted += OnAnimationComplete;
-            obj.Play(true).Forget();
-        }
-
-        private void OnAnimationComplete(UniTaskAnimationLazyObject obj)
-        {
-            obj.AnimationCompleted -= OnAnimationComplete;
-            _gameState.ChangeState(GameStates.CompareLevelComplete);
-            Component.IsCoffeeShowing = false;
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

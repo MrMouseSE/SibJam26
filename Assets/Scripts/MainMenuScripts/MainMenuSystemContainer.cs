@@ -12,7 +12,7 @@ namespace MainMenuScripts
 
         public override void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context)
         {
-            systemsHandler.AddGameSystem(new StartGameSystem(new StartGameMechanic(new StartGameComponent(StartButtonContainer), context.Camera, context.GameStateMechanic)));
+            context.StartGameMechanic.SetButtonContainer(StartButtonContainer);
             systemsHandler.AddGameSystem(new ExitGameSystem(new ExitGameMechanic(new ExitGameComponent(ExitButtonContainer))));
         }
     }

@@ -31,10 +31,10 @@ LoadGameComponent (точка входа): Awake → GameCrashHandler.Install + 
                                   Update → GameSystemsHandler.UpdateSystems (try → Crash)
  ├─ Addressables: сцены, пул звуков
  ├─ GameContext: все *Component и *Mechanic, зависимости через конструктор (граф в одном месте)
- ├─ CoffeeGameFlow: линейный Run(); StageTracker.Stage(x) — стадию ведёт сам flow (прямые вызовы механик),
- │                 Mirror(x) — стадию пока ведёт старая *System; расхождение с порядком — исключение
+ ├─ CoffeeGameFlow: весь проход игры — линейный Run() с прямыми вызовами механик; StageTracker.Stage(x)
+ │                 пишет стадию/время/историю, кадры — FrameClock (тикает в конце Update раннера)
  └─ GameSystemsHandler: системы обновляются строго в порядке регистрации (List)
-     └─ ~25 систем, каждая = *System (тонкая обёртка: условие запуска по GameState)
+     └─ оставшиеся покадровые *System (GameState, Camera, Input, InterfaceScore, GameComplete, ExitGame) — убрать в шаге 5
                              + *Component (данные)
                              + *Mechanic (логика, IGameMechanic.UpdateMechanic(deltaTime))
 ```
@@ -98,7 +98,7 @@ while (true) {
    (`GameFlowScripts/CoffeeGameFlow`, лог `[Flow]`, подписка на `GameStateMechanic.StateChanged`).
 4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
    логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.
-   Логические стадии **сделаны** (4a); дальше async-стадии (StartGame, CoffeeShow). Выбор **сделан** (4c, `await PlayAsync()`
+   **Сделано** (4a логика, 4b варка, 4c выбор, 4d StartGame/CoffeeShow). Выбор **сделан** (4c, `await PlayAsync()`
    вместо подписки на `AnimationCompleted`). Варка **сделана** (4b): кадры flow получает
    от `FrameClock.Tick` в конце `LoadGameComponent.Update` (после покадровых систем).
 5. Удалить `GameStateSystem`, `ChangeState`, `IGameSystem`, `IGameMechanic`, `GameSystemsHandler`;

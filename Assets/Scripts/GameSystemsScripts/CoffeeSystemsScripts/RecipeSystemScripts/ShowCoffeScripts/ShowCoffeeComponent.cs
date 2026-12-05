@@ -2,7 +2,6 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
 {
     public class ShowCoffeeComponent
     {
-        public bool IsCoffeeShowing;
         public ShowCoffeeContainer Container;
     }
 }

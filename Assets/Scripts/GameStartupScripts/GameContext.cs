@@ -21,6 +21,7 @@ using GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts;
 using GameSystemsScripts.GameInputScripts;
 using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts;
+using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
 using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
@@ -47,6 +48,7 @@ namespace GameStartupScripts
         // ── Game state ────────────────────────────────────────────────────────────────
         public readonly GameStateComponent GameState = new();
         public readonly GameCameraComponent Camera;
+        public readonly StartGameComponent StartGame = new();
         public readonly GameInputComponent Input = new();
         public readonly InterfaceScoreComponent InterfaceScore = new();
         public readonly ElementsHandComponent Hand;
@@ -72,6 +74,7 @@ namespace GameStartupScripts
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameStateMechanic GameStateMechanic;
         public readonly GameCameraMechanic CameraMechanic;
+        public readonly StartGameMechanic StartGameMechanic;
         public readonly GameInputMechanic InputMechanic;
         public readonly InterfaceScoreMechanic InterfaceScoreMechanic;
         public readonly ElementsHandMechanic HandMechanic;
@@ -111,6 +114,7 @@ namespace GameStartupScripts
             // Infrastructure
             GameStateMechanic = new GameStateMechanic(GameState);
             CameraMechanic = new GameCameraMechanic(Camera);
+            StartGameMechanic = new StartGameMechanic(StartGame, Camera, Clock);
             InputMechanic = new GameInputMechanic(Input, Camera);
             InterfaceScoreMechanic = new InterfaceScoreMechanic(InterfaceScore, LevelHandler, coffee, animations);
 
@@ -138,8 +142,7 @@ namespace GameStartupScripts
             CalculateResultMechanic = new CalculateResultMechanic(CalculateResult, FillRecipe, CompareRecipe,
                 BoilingProcess);
             ApproveRecipeMechanic = new ApproveRecipeMechanic(ApproveRecipe, FillRecipe);
-            ShowCoffeeMechanic = new ShowCoffeeMechanic(ShowCoffee, CompareRecipe, CalculateResult, animations,
-                GameStateMechanic);
+            ShowCoffeeMechanic = new ShowCoffeeMechanic(ShowCoffee, CompareRecipe, CalculateResult, animations);
 
             // Levels
             LevelCompleteMechanic = new LevelCompleteMechanic(LevelComplete, CalculateResult, LevelHandler);

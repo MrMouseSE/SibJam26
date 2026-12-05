@@ -1,105 +1,43 @@
-using System;
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using GameFlowScripts;
 using GameScripts;
-using GameSystemsScripts.GameStateScripts;
 using NUnit.Framework;
 
 namespace Tests.EditMode
 {
     public class StageTrackerTests
     {
-        private static void Feed(GameStateMechanic mechanic, params GameStates[] states)
-        {
-            foreach (var state in states)
-            {
-                mechanic.ChangeState(state);
-            }
-        }
-
-        private static async UniTask MirrorScript(StageTracker tracker, CancellationToken ct)
-        {
-            await tracker.Mirror(GameStates.StartGame, ct);
-            await tracker.Mirror(GameStates.DrawElements, ct);
-            await tracker.Mirror(GameStates.SelectElements, ct);
-        }
-
         [Test]
-        public void Mirror_SkipsAwaitAnimation()
+        public void Stage_SetsCurrentStage()
         {
-            var mechanic = new GameStateMechanic(new GameStateComponent());
-            var tracker = new StageTracker(mechanic);
-            var script = MirrorScript(tracker, CancellationToken.None);
+            var tracker = new StageTracker();
 
-            Feed(mechanic, GameStates.StartGame, GameStates.DrawElements, GameStates.AwaitAnimation);
+            tracker.Stage(GameStates.StartGame);
+            tracker.Stage(GameStates.DrawElements);
 
             Assert.AreEqual(GameStates.DrawElements, tracker.CurrentStage);
-            Assert.AreEqual(UniTaskStatus.Pending, script.Status);
         }
 
         [Test]
-        public void Mirror_FollowsSequence_AndRecordsHistory()
+        public void History_RecordsFinishedStagesOnly()
         {
-            var mechanic = new GameStateMechanic(new GameStateComponent());
-            var tracker = new StageTracker(mechanic);
-            var script = MirrorScript(tracker, CancellationToken.None);
+            var tracker = new StageTracker();
 
-            Feed(mechanic, GameStates.StartGame, GameStates.DrawElements, GameStates.SelectElements);
+            tracker.Stage(GameStates.StartGame);
+            tracker.Stage(GameStates.DrawElements);
+            tracker.Stage(GameStates.SelectElements);
 
-            Assert.AreEqual(GameStates.SelectElements, tracker.CurrentStage);
-            Assert.AreEqual(UniTaskStatus.Succeeded, script.Status);
             Assert.AreEqual(2, tracker.History.Count);
+            Assert.That(new System.Collections.Generic.List<string>(tracker.History)[0], Does.StartWith(nameof(GameStates.StartGame)));
         }
 
         [Test]
-        public void Mirror_UnexpectedState_Throws()
+        public void Describe_ContainsCurrentStage()
         {
-            var mechanic = new GameStateMechanic(new GameStateComponent());
-            var tracker = new StageTracker(mechanic);
-            var script = MirrorScript(tracker, CancellationToken.None);
+            var tracker = new StageTracker();
 
-            Feed(mechanic, GameStates.StartGame, GameStates.SelectElements);
+            tracker.Stage(GameStates.CoffeeShow);
 
-            Assert.AreEqual(UniTaskStatus.Faulted, script.Status);
-            Assert.Throws<InvalidOperationException>(() => script.GetAwaiter().GetResult());
-        }
-
-        [Test]
-        public void Mirror_Cancelled_StopsWithOperationCanceled()
-        {
-            var mechanic = new GameStateMechanic(new GameStateComponent());
-            var tracker = new StageTracker(mechanic);
-            var cts = new CancellationTokenSource();
-            var script = MirrorScript(tracker, cts.Token);
-
-            Feed(mechanic, GameStates.StartGame);
-            cts.Cancel();
-
-            Assert.AreEqual(UniTaskStatus.Canceled, script.Status);
-        }
-
-        [Test]
-        public void Stage_FlowDriven_MovesGameToNextStageItself()
-        {
-            var component = new GameStateComponent();
-            var mechanic = new GameStateMechanic(component);
-            var tracker = new StageTracker(mechanic);
-
-            async UniTask Script()
-            {
-                await tracker.Mirror(GameStates.StartGame, CancellationToken.None);
-                await tracker.Stage(GameStates.CompareRecipe, CancellationToken.None);
-                await tracker.Mirror(GameStates.StartBoil, CancellationToken.None);
-                await tracker.Mirror(GameStates.BoilingCoffee, CancellationToken.None);
-            }
-
-            var script = Script();
-            Feed(mechanic, GameStates.StartGame, GameStates.CompareRecipe);
-
-            Assert.AreEqual(GameStates.StartBoil, component.CurrentGameState);
-            Assert.AreEqual(GameStates.StartBoil, tracker.CurrentStage);
-            Assert.AreEqual(UniTaskStatus.Pending, script.Status);
+            StringAssert.Contains(nameof(GameStates.CoffeeShow), tracker.Describe());
         }
     }
 }

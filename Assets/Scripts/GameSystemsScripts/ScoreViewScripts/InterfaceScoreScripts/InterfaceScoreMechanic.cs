@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts
 {
-    public class InterfaceScoreMechanic : IGameMechanic
+    public class InterfaceScoreMechanic
     {
         public InterfaceScoreComponent Component;
         private readonly LevelHandlerComponent _levelHandler;
@@ -62,7 +62,7 @@ namespace GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts
             animObj.Play().Forget();
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void Tick(float deltaTime)
         {
             int index = 0;
             foreach (var element in ElementsStaticInventory.CurrentAvailableElements)
@@ -78,10 +78,6 @@ namespace GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts
                 elementContainer.BackRenderer.color = emenetDesc.BackColor;
                 index++;
             }
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

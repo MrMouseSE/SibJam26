@@ -36,9 +36,9 @@ namespace ScenesOperatingScripts
             }
         }
 
-        public void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context)
+        public void InitializeSceneSystems(GameContext context)
         {
-            SceneSystemsContainer.InitializeSceneSystems(systemsHandler, context);
+            SceneSystemsContainer.InitializeSceneSystems(context);
         }
 
         public CameraHolder GetCameraHolder()

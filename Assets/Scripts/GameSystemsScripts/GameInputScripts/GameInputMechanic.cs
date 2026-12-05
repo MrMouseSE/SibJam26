@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 namespace GameSystemsScripts.GameInputScripts
 {
-    public class GameInputMechanic : IGameMechanic
+    public class GameInputMechanic
     {
         public GameInputComponent Component;
         private readonly GameCameraComponent _camera;
@@ -15,7 +15,7 @@ namespace GameSystemsScripts.GameInputScripts
             _camera = camera;
         }
 
-        public void UpdateMechanic(float deltaTime)
+        public void Tick(float deltaTime)
         {
             Component.MouseWasPressedThisFrame = Mouse.current.leftButton.wasPressedThisFrame;
             if (Component.MouseWasPressedThisFrame)
@@ -32,10 +32,6 @@ namespace GameSystemsScripts.GameInputScripts
                 Component.MousePressedHitColliders = StaticSupportMethods.GetAllCollidersFromMouseCast(
                     _camera.CurrentCamera.CameraObject, Component.MousePressedPosition);
             }
-        }
-
-        public void DisposeMechanic()
-        {
         }
     }
 }

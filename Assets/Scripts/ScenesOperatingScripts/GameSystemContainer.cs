@@ -30,7 +30,7 @@ namespace ScenesOperatingScripts
         public ElementsDrawHandlerContainer ElementsDrawHandlerContainer;
         public InterfaceScoreContainer InterfaceScoreContainer;
 
-        public override void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context)
+        public override void InitializeSceneSystems(GameContext context)
         {
             ElementsDrawHandlerContainer.AppearAnimation.SetForceState(true);
             context.Draw.Container = ElementsDrawHandlerContainer;

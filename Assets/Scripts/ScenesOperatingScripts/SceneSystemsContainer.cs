@@ -5,7 +5,7 @@ namespace ScenesOperatingScripts
 {
     public class SceneSystemsContainer : MonoBehaviour
     {
-        public virtual void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context)
+        public virtual void InitializeSceneSystems(GameContext context)
         {
         }
     }

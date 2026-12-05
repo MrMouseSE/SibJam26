@@ -19,8 +19,8 @@ using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScri
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts;
 using GameSystemsScripts.GameInputScripts;
-using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts;
+using GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts;
 using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
@@ -46,9 +46,9 @@ namespace GameStartupScripts
         public readonly FrameClock Clock = new();
 
         // ── Game state ────────────────────────────────────────────────────────────────
-        public readonly GameStateComponent GameState = new();
         public readonly GameCameraComponent Camera;
         public readonly StartGameComponent StartGame = new();
+        public readonly ExitGameComponent ExitGame = new();
         public readonly GameInputComponent Input = new();
         public readonly InterfaceScoreComponent InterfaceScore = new();
         public readonly ElementsHandComponent Hand;
@@ -72,9 +72,9 @@ namespace GameStartupScripts
         public readonly GameCompleteComponent GameComplete = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
-        public readonly GameStateMechanic GameStateMechanic;
         public readonly GameCameraMechanic CameraMechanic;
         public readonly StartGameMechanic StartGameMechanic;
+        public readonly ExitGameMechanic ExitGameMechanic;
         public readonly GameInputMechanic InputMechanic;
         public readonly InterfaceScoreMechanic InterfaceScoreMechanic;
         public readonly ElementsHandMechanic HandMechanic;
@@ -95,7 +95,6 @@ namespace GameStartupScripts
         public readonly LevelHandlerMechanic LevelHandlerMechanic;
         public readonly RewardElementsMechanic RewardElementsMechanic;
         public readonly LevelViewMechanic LevelViewMechanic;
-        public readonly GameCompleteMechanic GameCompleteMechanic;
 
         public GameContext(AnimationsDescription animations, CoffeeDescription coffee, DaysAchievementsDescription days,
             CameraContainer camera)
@@ -112,9 +111,9 @@ namespace GameStartupScripts
             RewardElements = new RewardElementsComponent(days);
 
             // Infrastructure
-            GameStateMechanic = new GameStateMechanic(GameState);
             CameraMechanic = new GameCameraMechanic(Camera);
             StartGameMechanic = new StartGameMechanic(StartGame, Camera, Clock);
+            ExitGameMechanic = new ExitGameMechanic(ExitGame);
             InputMechanic = new GameInputMechanic(Input, Camera);
             InterfaceScoreMechanic = new InterfaceScoreMechanic(InterfaceScore, LevelHandler, coffee, animations);
 
@@ -149,7 +148,6 @@ namespace GameStartupScripts
             LevelHandlerMechanic = new LevelHandlerMechanic(LevelHandler, LevelComplete, GameComplete);
             RewardElementsMechanic = new RewardElementsMechanic(RewardElements, LevelHandler, Hand);
             LevelViewMechanic = new LevelViewMechanic(LevelView, LevelHandler, InterfaceScoreMechanic);
-            GameCompleteMechanic = new GameCompleteMechanic(GameComplete);
         }
     }
 }

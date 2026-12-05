@@ -1,11 +1,10 @@
 using System;
-using System.Collections.Generic;
+using System.Threading;
 using System.Text.RegularExpressions;
 using Cysharp.Threading.Tasks;
 using GameStartupScripts;
-using GameSystemsScripts;
+using GameFlowScripts;
 using NUnit.Framework;
-using ScenesOperatingScripts;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -31,15 +30,6 @@ namespace Tests.EditMode
         {
             GameCrashHandler.Uninstall();
             GameCrashHandler.ContextProvider = null;
-        }
-
-        [Test]
-        public void UpdateSystems_ExceptionInSystem_IsNotSwallowed()
-        {
-            var handler = new GameSystemsHandler();
-            handler.AddGameSystem(new ThrowingSystem());
-
-            Assert.Throws<InvalidOperationException>(() => handler.UpdateSystems(0.016f));
         }
 
         [Test]
@@ -91,67 +81,24 @@ namespace Tests.EditMode
             throw new InvalidOperationException("from forget");
         }
 
-        private class ThrowingSystem : IGameSystem
-        {
-            public void Initialize(GameSystemsHandler gameSystemsHandler) { }
-            public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime) => throw new InvalidOperationException();
-            public void DisposeSystem() { }
-        }
-    }
-
-    public class GameSystemsHandlerTests
-    {
         [Test]
-        public void UpdateSystems_RunsInRegistrationOrder()
+        public void ExceptionAfterNextFrame_FaultsAwaitingTask_NotTick()
         {
-            var calls = new List<string>();
-            var handler = new GameSystemsHandler();
-            handler.AddGameSystem(new RecordingSystemA(calls));
-            handler.AddGameSystem(new RecordingSystemB(calls));
-            handler.AddGameSystem(new RecordingSystemC(calls));
+            // In the game that task is CoffeeGameFlow.Run, awaited by Bootstrap (UniTaskVoid) -> GameCrashHandler
+            // (covered by ForgottenUniTask_Exception_ReachesCrashHandler).
+            var clock = new FrameClock();
 
-            handler.UpdateSystems(0.016f);
-
-            CollectionAssert.AreEqual(new[] { "A", "B", "C" }, calls);
-        }
-
-        [Test]
-        public void UpdateSystems_AfterDispose_StopsImmediately()
-        {
-            var calls = new List<string>();
-            var handler = new GameSystemsHandler();
-            handler.AddGameSystem(new DisposingSystem(calls));
-            handler.AddGameSystem(new RecordingSystemB(calls));
-
-            handler.UpdateSystems(0.016f);
-
-            Assert.IsFalse(handler.IsRunning);
-            CollectionAssert.AreEqual(new[] { "dispose" }, calls);
-        }
-
-        private abstract class RecordingSystem : IGameSystem
-        {
-            private readonly List<string> _calls;
-            private readonly string _name;
-            protected RecordingSystem(List<string> calls, string name) { _calls = calls; _name = name; }
-            public void Initialize(GameSystemsHandler gameSystemsHandler) { }
-            public virtual void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime) => _calls.Add(_name);
-            public void DisposeSystem() { }
-        }
-
-        private class RecordingSystemA : RecordingSystem { public RecordingSystemA(List<string> c) : base(c, "A") { } }
-        private class RecordingSystemB : RecordingSystem { public RecordingSystemB(List<string> c) : base(c, "B") { } }
-        private class RecordingSystemC : RecordingSystem { public RecordingSystemC(List<string> c) : base(c, "C") { } }
-
-        private class DisposingSystem : RecordingSystem
-        {
-            private readonly List<string> _calls;
-            public DisposingSystem(List<string> calls) : base(calls, "dispose") { _calls = calls; }
-            public override void UpdateSystem(GameSystemsHandler handler, float deltaTime)
+            async UniTask Flow()
             {
-                _calls.Add("dispose");
-                handler.DisposeSystems();
+                await clock.NextFrame(CancellationToken.None);
+                throw new InvalidOperationException("from the flow");
             }
+
+            var task = Flow();
+
+            Assert.DoesNotThrow(() => clock.Tick(0.016f));
+            Assert.AreEqual(UniTaskStatus.Faulted, task.Status);
+            Assert.Throws<InvalidOperationException>(() => task.GetAwaiter().GetResult());
         }
     }
 }

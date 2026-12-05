@@ -1,6 +1,5 @@
 using AnimationDescriptionsScripts;
 using CoffeeScripts;
-using GameScripts;
 using GameStartupScripts;
 using LevelAchievementsScripts;
 using NUnit.Framework;
@@ -38,7 +37,6 @@ namespace Tests.EditMode
         {
             var context = Build();
 
-            Assert.IsNotNull(context.GameStateMechanic);
             Assert.IsNotNull(context.CameraMechanic);
             Assert.IsNotNull(context.InputMechanic);
             Assert.IsNotNull(context.InterfaceScoreMechanic);
@@ -60,26 +58,15 @@ namespace Tests.EditMode
             Assert.IsNotNull(context.LevelHandlerMechanic);
             Assert.IsNotNull(context.RewardElementsMechanic);
             Assert.IsNotNull(context.LevelViewMechanic);
-            Assert.IsNotNull(context.GameCompleteMechanic);
+            Assert.IsNotNull(context.StartGameMechanic);
+            Assert.IsNotNull(context.ExitGameMechanic);
 
             Assert.AreSame(context.FillRecipe, context.FillRecipeMechanic.Component);
-            Assert.AreSame(context.GameState, context.GameStateMechanic.Component);
             Assert.AreSame(context.Hand, context.HandMechanic.Component);
             Assert.AreSame(context.LevelHandler, context.LevelHandlerMechanic.Component);
             Assert.AreSame(context.LevelComplete, context.LevelCompleteMechanic.Component);
             Assert.AreSame(context.BoilingProcess, context.BoilingProcessMechanic.Component);
             Assert.AreSame(context.CompleteBoiling, context.CompleteBoilingMechanic.Component);
-        }
-
-        [Test]
-        public void ChangeState_ThroughContext_IsVisibleToAllMechanics()
-        {
-            var context = Build();
-
-            context.GameStateMechanic.ChangeState(GameStates.DrawElements);
-
-            Assert.AreEqual(GameStates.DrawElements, context.GameState.CurrentGameState);
-            Assert.AreEqual(GameStates.DrawElements, context.GameStateMechanic.Component.CurrentGameState);
         }
     }
 }

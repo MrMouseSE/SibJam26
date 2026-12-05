@@ -5,6 +5,7 @@ using CameraScripts;
 using CoffeeScripts;
 using CoffeeScripts.ElementsInventoryScripts;
 using GameFlowScripts;
+using GameScripts;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
@@ -19,8 +20,6 @@ using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScri
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts;
 using GameSystemsScripts.GameInputScripts;
-using GameSystemsScripts.GameStateScripts;
-using GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
 using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
@@ -47,7 +46,6 @@ namespace GameStartupScripts
         public CoffeeDescription CoffeeDescription;
         public DaysAchievementsDescription DaysAchievementsDescription;
         
-        private GameSystemsHandler _gameSystemsHandler;
         private AudioMixerHandler _audioMixerHandler;
         private GameContext _context;
         private CoffeeGameFlow _flow;
@@ -55,22 +53,32 @@ namespace GameStartupScripts
         private void Awake()
         {
             GameCrashHandler.Install();
-            enabled = false; // Update starts once the systems are initialized
+            enabled = false; // Update starts once the scene containers are wired (see Bootstrap)
             Bootstrap().Forget(); // an exception here reaches GameCrashHandler via UniTaskScheduler
         }
 
         private void Update()
         {
-            if (GameCrashHandler.HasCrashed || !_gameSystemsHandler.IsRunning)
+            if (GameCrashHandler.HasCrashed)
             {
                 enabled = false;
+                return;
+            }
+            if (_context.ExitGame.IsGameExitProcess)
+            {
+                enabled = false; // the game stops updating, the app quits after a short delay
+                _context.ExitGameMechanic.Exit();
                 return;
             }
 
             try
             {
-                _gameSystemsHandler.UpdateSystems(Time.deltaTime);
-                _context.Clock.Tick(Time.deltaTime); // the flow's frame runs after the per-frame systems
+                var deltaTime = Time.deltaTime;
+                // Per-frame work, in this order; then one frame of the game flow.
+                if (_context.Camera.IsCameraUpdating) _context.CameraMechanic.Tick(deltaTime);
+                if (!_context.Input.IsInputLocked) _context.InputMechanic.Tick(deltaTime);
+                if (_flow.Stages.CurrentStage != GameStates.StartGame) _context.InterfaceScoreMechanic.Tick(deltaTime); // inventory panel, game scene only
+                _context.Clock.Tick(deltaTime);
             }
             catch (Exception exception)
             {
@@ -90,17 +98,9 @@ namespace GameStartupScripts
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
             StaticElementFactory.CoffeeDescription = CoffeeDescription;
             _context = new GameContext(AnimationsDescription, CoffeeDescription, DaysAchievementsDescription, CameraContainer);
-            _flow = new CoffeeGameFlow(_context); // must exist before InitializeSystems: StartGame happens there
-            _gameSystemsHandler = new GameSystemsHandler();
-            GameCrashHandler.ContextProvider = () => $"{_gameSystemsHandler.StateSystem.Mechanic.Describe()} Flow stage: {_flow.Stages.CurrentStage}.";
+            _flow = new CoffeeGameFlow(_context);
+            GameCrashHandler.ContextProvider = () => _flow.Stages.Describe();
 
-            _gameSystemsHandler.AddStateSystem(new GameStateSystem(_context.GameStateMechanic));
-            _gameSystemsHandler.AddGameSystem(new GameCameraSystem(_context.CameraMechanic));
-            _gameSystemsHandler.AddGameSystem(new GameInputSystem(_context.InputMechanic));
-            _gameSystemsHandler.AddGameSystem(new InterfaceScoreSystem(_context.InterfaceScoreMechanic));
-
-            _gameSystemsHandler.AddGameSystem(new GameCompleteSystem(_context.GameCompleteMechanic));
-            
             _audioMixerHandler = new AudioMixerHandler(GameAudioMixer);
             SettingsHandler.Mixer = _audioMixerHandler;
             var scenesLoading = SceneLoadingHandler.LoadScenes(ScenesLoadAtStart);
@@ -113,13 +113,15 @@ namespace GameStartupScripts
             ElementsStaticInventory.LoadCurrentAvailableElements(CoffeeDescription);
             _context.HandMechanic.InitializeHandValues(); // was ElementsHandSystem.Initialize
             _context.HandMechanic.FixHandCounts();
-            _gameSystemsHandler.InitializeSystems();
-            enabled = true;
 
             await scenesLoading;
             SetMenuSceneActive();
 
-            // Divergence exceptions propagate to Bootstrap (UniTaskVoid) and reach GameCrashHandler.
+            // Run's first statement sets the StartGame stage synchronously, so the per-frame list never sees an
+            // uninitialized stage and the scene containers are wired.
+            enabled = true;
+
+            // Exceptions of the flow propagate to Bootstrap (UniTaskVoid) and reach GameCrashHandler.
             var destroyToken = this.GetCancellationTokenOnDestroy();
             try
             {
@@ -136,7 +138,7 @@ namespace GameStartupScripts
         {
             foreach (var sceneRoot in SceneLoadingHandler.SceneRoots)
             {
-                sceneRoot.Value.Item2.InitializeSceneSystems(_gameSystemsHandler, _context);
+                sceneRoot.Value.Item2.InitializeSceneSystems(_context);
             }
             SceneLoadingHandler.SetSceneActive(SceneNamesConst.MainMenuScene);
             _context.Camera.CurrentCameraHolder =

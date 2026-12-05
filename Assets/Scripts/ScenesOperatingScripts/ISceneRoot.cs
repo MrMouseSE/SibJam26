@@ -9,7 +9,7 @@ namespace ScenesOperatingScripts
         public bool TryRemoveObjectFromVisibility(GameObject go);
         public void AddObjectToSceneVisibility(GameObject go);
         public void SetSceneObjectsActive(bool active);
-        public void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context);
+        public void InitializeSceneSystems(GameContext context);
         public CameraHolder GetCameraHolder();
     }
 }

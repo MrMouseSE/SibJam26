@@ -2,7 +2,6 @@ namespace GameScripts
 {
     public enum GameStates
     {
-        AwaitAnimation,
         StartGame,
         DrawElements,
         SelectElements,

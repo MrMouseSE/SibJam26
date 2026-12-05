@@ -1,4 +1,5 @@
 using System.Threading;
+using Cysharp.Threading.Tasks;
 using SoundsComponentsScripts;
 using TweenScripts;
 using UnityEngine;
@@ -47,13 +48,12 @@ namespace MainMenuScripts.SettingsHanlderScripts
         private void StartUniTaskAnimationProcess(float time, bool isForward)
         {
             UniTaskAnimationLazyObject animObj = new (Animations, ref _animationCancellationToken, time, isForward);
-            animObj.Play().Forget();
-            animObj.AnimationCompleted += ResetState;
+            PlayAndResetStateAsync(animObj).Forget();
         }
 
-        private void ResetState(UniTaskAnimationLazyObject uniTaskAnimationObject)
+        private async UniTaskVoid PlayAndResetStateAsync(UniTaskAnimationLazyObject animObj)
         {
-            uniTaskAnimationObject.AnimationCompleted -= ResetState;
+            await animObj.PlayAsync();
             _animatingProcessState = 0;
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using Cysharp.Threading.Tasks;
 using SoundsComponentsScripts;
 using TweenScripts;
 using UnityEngine;
@@ -25,8 +26,8 @@ namespace MainMenuScripts
         {
             if (_isButtonPushed) return;
             ButtonSounds.Play(SoundType.ActionSound);
-            var animationObject = StartUniTaskAnimationProcess(AnimationIdleGroup, IdleAnimationTime, true);
-            animationObject.AnimationCompleted += LoopIdleAnimation;
+            var animationObject = CreateAnimation(AnimationIdleGroup, IdleAnimationTime, true);
+            LoopIdleAnimationAsync(animationObject).Forget();
         }
 
         private void OnMouseExit()
@@ -39,33 +40,34 @@ namespace MainMenuScripts
         {
             _isButtonPushed = true;
             ButtonSounds.Play(SoundType.AppearSound);
-            StartUniTaskAnimationProcess(AnimationPushGroup, PushAnimationTime, true);
+            CreateAnimation(AnimationPushGroup, PushAnimationTime, true).Play().Forget();
         }
 
         private void OnMouseUp()
         {
             _isButtonPushed = false;
             ButtonSounds.Play(SoundType.DeathSound);
-            var animationObject = StartUniTaskAnimationProcess(AnimationPushGroup, PushAnimationTime, false);
-            animationObject.AnimationCompleted += OnPushAnimationCompleted;
+            var animationObject = CreateAnimation(AnimationPushGroup, PushAnimationTime, false);
+            PlayPushReleaseAsync(animationObject).Forget();
         }
 
-        private void OnPushAnimationCompleted(UniTaskAnimationLazyObject obj)
+        private async UniTaskVoid PlayPushReleaseAsync(UniTaskAnimationLazyObject animationObject)
         {
-            obj.AnimationCompleted -= OnPushAnimationCompleted;
+            await animationObject.PlayAsync();
             OnButtonPushed?.Invoke();
         }
-        
-        private UniTaskAnimationLazyObject StartUniTaskAnimationProcess(TweenGroupAnimation animations, float time, bool isForward)
+
+        private UniTaskAnimationLazyObject CreateAnimation(TweenGroupAnimation animations, float time, bool isForward)
         {
-            UniTaskAnimationLazyObject animObj = new (animations, ref _animationCancellationToken, time, isForward);
-            animObj.Play().Forget();
-            return animObj;
+            return new UniTaskAnimationLazyObject(animations, ref _animationCancellationToken, time, isForward);
         }
 
-        private void LoopIdleAnimation(UniTaskAnimationLazyObject obj)
+        private async UniTaskVoid LoopIdleAnimationAsync(UniTaskAnimationLazyObject animationObject)
         {
-            _ = obj.Play();
+            while (true)
+            {
+                await animationObject.PlayAsync();
+            }
         }
     }
 }

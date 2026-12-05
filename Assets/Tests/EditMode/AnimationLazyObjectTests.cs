@@ -1,4 +1,5 @@
 using System.Threading;
+using Cysharp.Threading.Tasks;
 using NUnit.Framework;
 using TweenScripts;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace Tests.EditMode
     public class AnimationLazyObjectTests
     {
         [Test]
-        public void PlayAsync_WithZeroDuration_CompletesAndInvokesAnimationCompleted()
+        public void PlayAsync_WithZeroDuration_CompletesSynchronously()
         {
             var go = new GameObject("TweenAnimationTest");
             try
@@ -16,13 +17,11 @@ namespace Tests.EditMode
                 var tween = go.AddComponent<TweenAnimation>();
                 CancellationTokenSource cts = null;
                 var animation = new UniTaskAnimationLazyObject(tween, ref cts, 0f, true);
-                var completedCount = 0;
-                animation.AnimationCompleted += _ => completedCount++;
 
+                // Bug #7: completion is awaited, not subscribed to after Forget(), so a zero-length animation can't be missed.
                 var task = animation.PlayAsync();
 
-                Assert.IsTrue(task.Status == Cysharp.Threading.Tasks.UniTaskStatus.Succeeded, "Zero duration completes synchronously");
-                Assert.AreEqual(1, completedCount);
+                Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
             }
             finally
             {

@@ -1,4 +1,3 @@
-using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -7,8 +6,6 @@ namespace TweenScripts
 {
     public class UniTaskAnimationLazyObject
     {
-        public Action<UniTaskAnimationLazyObject> AnimationCompleted;
-        
         private readonly TweenAnimation _tweenAnimation;
         private readonly CancellationTokenSource _tokenSourceSource;
         private readonly float _time;
@@ -24,8 +21,8 @@ namespace TweenScripts
             _isForward = isForward;
         }
         
-        /// <summary>Starts the animation without waiting. Prefer <c>await PlayAsync()</c> over subscribing to
-        /// AnimationCompleted after Play().Forget(): with duration 0 the event fires before the subscription (bug #7).</summary>
+        /// <summary>Starts the animation without waiting. Completion is observed only by awaiting
+        /// <see cref="PlayAsync"/> (bug #7).</summary>
         public UniTaskVoid Play(bool isForwardOverride = false)
         {
             PlayAsync(isForwardOverride).Forget();
@@ -47,7 +44,6 @@ namespace TweenScripts
                 _tweenAnimation.Evaluate(evaluateTime);
                 await UniTask.Yield(cancellationToken: _tokenSourceSource.Token, true);
             }
-            AnimationCompleted?.Invoke(this);
         }
     }
 }

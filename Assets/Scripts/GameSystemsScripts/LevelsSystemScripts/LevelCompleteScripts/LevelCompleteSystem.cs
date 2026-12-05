@@ -9,10 +9,10 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts
         public LevelCompleteComponent Component;
         public LevelCompleteMechanic Mechanic;
 
-        public LevelCompleteSystem(DaysAchievementsDescription description)
+        public LevelCompleteSystem(LevelCompleteMechanic mechanic)
         {
-            Component = new LevelCompleteComponent(description);
-            Mechanic = new LevelCompleteMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.CompareLevelComplete) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.AproveReci
         public ApproveRecipeComponent Component;
         public ApproveRecipeMechanic Mechanic;
 
-        public ApproveRecipeSystem()
+        public ApproveRecipeSystem(ApproveRecipeMechanic mechanic)
         {
-            Component = new ApproveRecipeComponent();
-            Mechanic = new ApproveRecipeMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.AproveReci
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.ApproveRecipe) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

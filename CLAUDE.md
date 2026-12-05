@@ -30,10 +30,11 @@
 LoadGameComponent (точка входа): Awake → GameCrashHandler.Install + Bootstrap (UniTaskVoid),
                                   Update → GameSystemsHandler.UpdateSystems (try → Crash)
  ├─ Addressables: сцены, пул звуков
- └─ GameSystemsHandler: системы обновляются строго в порядке регистрации (List), поиск — Dictionary
-     └─ ~27 систем, каждая = *System (условие запуска по GameState)
+ ├─ GameContext: все *Component и *Mechanic, зависимости через конструктор (граф в одном месте)
+ └─ GameSystemsHandler: системы обновляются строго в порядке регистрации (List)
+     └─ ~25 систем, каждая = *System (тонкая обёртка: условие запуска по GameState)
                              + *Component (данные)
-                             + *Mechanic (логика, IGameMechanic.UpdateMechanic)
+                             + *Mechanic (логика, IGameMechanic.UpdateMechanic(deltaTime))
 ```
 
 - Ход игры — enum `GameScripts/GameStates`:
@@ -41,7 +42,8 @@ LoadGameComponent (точка входа): Awake → GameCrashHandler.Install + 
   CalculateValue → ApproveRecipe → CoffeeShow → CompareLevelComplete → RewardElements →
   ChangeLevel → UpdateLevelView → …`, плюс `AwaitAnimation`, `GameOver`.
 - Смена состояния: `gameSystemsHandler.StateSystem.Mechanic.ChangeState(...)`.
-- Зависимости между системами сейчас через `GetGameSystem(typeof(X))` + каст (план: конструктор).
+- Зависимости механик — через конструктор, собираются в `GameStartupScripts/GameContext`; сцены получают
+  контекст в `InitializeSceneSystems(handler, context)`. `GetGameSystem` больше не используется.
 - Баланс в ScriptableObject: `CoffeeDescription`, `CoffeeRecipeDescription`, `CoffeeElementDescription`,
   `DaysAchievementsDescription` → `DayAchievementsDescription` → `LevelAchievementDescription`,
   `AnimationsDescription`.
@@ -88,8 +90,8 @@ while (true) {
 - `LoadGameComponent` — только сборка объектов (composition root).
 
 Шаги миграции (после каждого игра рабочая, каждый — отдельный коммит):
-1. Раннер: `Update()` вместо цикла через `Forget()`, крэш-обработчик, отказ от `async void`.
-2. `GameContext` + внедрение через конструктор.
+1. Раннер: `Update()` вместо цикла через `Forget()`, крэш-обработчик, отказ от `async void`. **Сделано.**
+2. `GameContext` + внедрение через конструктор. **Сделано.**
 3. `CoffeeGameFlow` в режиме «зеркала»: на каждой стадии ждёт ухода старых систем из состояния, пишет лог.
 4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
    логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.

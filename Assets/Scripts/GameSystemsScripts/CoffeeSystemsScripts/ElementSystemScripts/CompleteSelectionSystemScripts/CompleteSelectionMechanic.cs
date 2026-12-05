@@ -1,12 +1,11 @@
 using System.Threading;
+using AnimationDescriptionsScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsDrawScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsRedrawScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButtonsScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
+using GameSystemsScripts.GameStateScripts;
 using SoundsComponentsScripts;
 using TweenScripts;
 
@@ -15,12 +14,24 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteS
     public class CompleteSelectionMechanic : IGameMechanic
     {
         public CompleteSelectionComponent Component;
-        
-        private GameSystemsHandler _gameSystemsHandler;
+        private readonly FillRecipeComponent _fillRecipe;
+        private readonly ElementsHandComponent _hand;
+        private readonly SelectionButtonComponent _selectionButtons;
+        private readonly ElementsDrawComponent _draw;
+        private readonly AnimationsDescription _animations;
+        private readonly GameStateMechanic _gameState;
 
-        public CompleteSelectionMechanic(CompleteSelectionComponent component)
+        public CompleteSelectionMechanic(CompleteSelectionComponent component, FillRecipeComponent fillRecipe,
+            ElementsHandComponent hand, SelectionButtonComponent selectionButtons, ElementsDrawComponent draw,
+            AnimationsDescription animations, GameStateMechanic gameState)
         {
             Component = component;
+            _fillRecipe = fillRecipe;
+            _hand = hand;
+            _selectionButtons = selectionButtons;
+            _draw = draw;
+            _animations = animations;
+            _gameState = gameState;
         }
 
         public void SetButtonContainer(GameButtonContainer buttonContainer)
@@ -29,62 +40,38 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteS
             Component.CompleteButtonContainer.OnButtonPressed += OnSelectionComplete;
         }
 
-        public void SetSystemHandler(GameSystemsHandler handler)
-        {
-            _gameSystemsHandler = handler;
-        }
-
         private void OnSelectionComplete()
         {
             Component.IsButtonPressedThisFrame = true;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            FillRecipeSystem fillSystem = (FillRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(FillRecipeSystem));
-            var speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            var handSystem = (ElementsHandSystem)gameSystemsHandler.GetGameSystem(typeof(ElementsHandSystem));
             if (!Component.IsButtonPressedThisFrame) return;
-            
-            if (fillSystem.Component.RecipeContainers.Count < 1)
+            if (_fillRecipe.RecipeContainers.Count < 1)
             {
                 var tooltipContainer = Component.CompleteButtonContainer.ButtonTooltipContainer;
                 UniTaskAnimationLazyObject animTooltipObj = new(tooltipContainer.AppearAnimation, ref tooltipContainer.CancelToken,
-                    speedSystem.Component.AnimationsDescription.ButtonTooltipAnimationDuration,true);
+                    _animations.ButtonTooltipAnimationDuration,true);
                 animTooltipObj.Play().Forget();
                 Component.IsButtonPressedThisFrame = false;
                 return;
             }
-
-            handSystem.Component.UnusedSwaps = 0;
-            var selectionSystem = (SelectionButtonsSystem)gameSystemsHandler.GetGameSystem(typeof(SelectionButtonsSystem));
-            selectionSystem.Component.CompleteButton.SetActive(false, speedSystem.Component.AnimationsDescription.ActivateAnimationDuration);
-            selectionSystem.Component.RedrawButton.SetActive(false, speedSystem.Component.AnimationsDescription.ActivateAnimationDuration);
-            
+            _hand.UnusedSwaps = 0;
+            _selectionButtons.CompleteButton.SetActive(false, _animations.ActivateAnimationDuration);
+            _selectionButtons.RedrawButton.SetActive(false, _animations.ActivateAnimationDuration);
             var cancelToken = new CancellationTokenSource();
-            var animationObject = new UniTaskAnimationLazyObject(Component.CompleteButtonContainer.ButtonActivateAnimations, 
-                ref cancelToken, speedSystem.Component.AnimationsDescription.ActivateAnimationDuration, false);
+            var animationObject = new UniTaskAnimationLazyObject(Component.CompleteButtonContainer.ButtonActivateAnimations,
+                ref cancelToken, _animations.ActivateAnimationDuration, false);
             animationObject.Play().Forget();
             animationObject.AnimationCompleted += OnCompleteButtonAnimationFinished;
-            
             Component.IsButtonPressedThisFrame = false;
-            
             //TODO: FillRecipeComponent to animate Selected containers ?????? mb same animation like disappear
-            /*var fillRecipeSystem = (FillRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(FillRecipeSystem));
-            foreach (var recipeContainer in fillRecipeSystem.Component.RecipeContainers)
-            {
-                recipeContainer.ElementAppearAnimation
-            }*/
-            //TODO: FillRecipeComponent to animate Selected containers
-            
-            
-            var drawSystem = (ElementsDrawSystem)gameSystemsHandler.GetGameSystem(typeof(ElementsDrawSystem));
-            foreach (var container in drawSystem.Component.Container.ElementContainers)
+            foreach (var container in _draw.Container.ElementContainers)
             {
                 float duration = container.IsSelected
-                    ? speedSystem.Component.AnimationsDescription.ElementsAnimationDescription.ElementSelectedDisappearDuration :
-                    speedSystem.Component.AnimationsDescription.ElementsAnimationDescription.ElementUnselectedDisappearDuration;
-                
+                    ? _animations.ElementsAnimationDescription.ElementSelectedDisappearDuration :
+                    _animations.ElementsAnimationDescription.ElementUnselectedDisappearDuration;
                 if (container.IsUsedInGame)
                 {
                     CancellationTokenSource cts = new CancellationTokenSource();
@@ -92,11 +79,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteS
                     animObj.Play().Forget();
                     container.SoundContainer.Play(SoundType.DeathSound);
                 }
-
                 container.ElementCollider.enabled = false;
                 container.IsUsedInGame = false;
             }
-            _gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.AwaitAnimation);
+            _gameState.ChangeState(GameStates.AwaitAnimation);
         }
 
         public void DisposeMechanic()
@@ -107,7 +93,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteS
         private void OnCompleteButtonAnimationFinished(UniTaskAnimationLazyObject uniTaskAnimationObject)
         {
             uniTaskAnimationObject.AnimationCompleted -= OnCompleteButtonAnimationFinished;
-            _gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.CompareRecipe);
+            _gameState.ChangeState(GameStates.CompareRecipe);
         }
     }
 }

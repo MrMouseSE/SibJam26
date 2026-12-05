@@ -9,10 +9,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
         public ElementsRedrawComponent Component;
         public ElementsRedrawMechanic Mechanic;
 
-        public ElementsRedrawSystem()
+        public ElementsRedrawSystem(ElementsRedrawMechanic mechanic)
         {
-            Component = new ElementsRedrawComponent();
-            Mechanic = new ElementsRedrawMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.SelectElements) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

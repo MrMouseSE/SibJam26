@@ -1,38 +1,37 @@
+using AnimationDescriptionsScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButtonsScripts
 {
     public class SelectionButtonMechanic : IGameMechanic
     {
         public SelectionButtonComponent Component;
+        private readonly AnimationsDescription _animations;
 
-        public SelectionButtonMechanic(SelectionButtonComponent component)
+        public SelectionButtonMechanic(SelectionButtonComponent component, AnimationsDescription animations)
         {
             Component = component;
+            _animations = animations;
         }
 
-        public void SetButtonsContainers(GameButtonContainer complete, GameButtonContainer redraw, GameSystemsHandler gameSystemsHandler)
+        public void SetButtonsContainers(GameButtonContainer complete, GameButtonContainer redraw)
         {
             complete.ButtonTooltipContainer.AppearAnimation.SetForceState(true);
             redraw.ButtonTooltipContainer.AppearAnimation.SetForceState(true);
             Component.CompleteButton = complete;
             Component.RedrawButton = redraw;
-            GameSpeedSystem speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            Component.CompleteButton.HoverAnimationDuration = speedSystem.Component.AnimationsDescription.HoverAnimationDuration;
-            Component.CompleteButton.ClickAnimationDuration = speedSystem.Component.AnimationsDescription.ClickAnimationsDuration;
-            Component.RedrawButton.HoverAnimationDuration = speedSystem.Component.AnimationsDescription.HoverAnimationDuration;
-            Component.RedrawButton.ClickAnimationDuration = speedSystem.Component.AnimationsDescription.ClickAnimationsDuration;
+            Component.CompleteButton.HoverAnimationDuration = _animations.HoverAnimationDuration;
+            Component.CompleteButton.ClickAnimationDuration = _animations.ClickAnimationsDuration;
+            Component.RedrawButton.HoverAnimationDuration = _animations.HoverAnimationDuration;
+            Component.RedrawButton.ClickAnimationDuration = _animations.ClickAnimationsDuration;
         }
-        
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+
+        public void UpdateMechanic(float deltaTime)
         {
             if (!Component.IsSelectionStateStartedThisFrame) return;
             Component.IsSelectionStateStartedThisFrame = false;
-            GameSpeedSystem speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            Component.CompleteButton.SetActive(true, speedSystem.Component.AnimationsDescription.ActivateAnimationDuration);
-            Component.RedrawButton.SetActive(true, speedSystem.Component.AnimationsDescription.ActivateAnimationDuration);
+            Component.CompleteButton.SetActive(true, _animations.ActivateAnimationDuration);
+            Component.RedrawButton.SetActive(true, _animations.ActivateAnimationDuration);
         }
 
         public void DisposeMechanic()

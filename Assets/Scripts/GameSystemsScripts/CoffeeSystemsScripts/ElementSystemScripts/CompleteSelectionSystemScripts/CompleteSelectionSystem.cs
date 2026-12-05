@@ -8,21 +8,20 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteS
         public CompleteSelectionComponent Component;
         public CompleteSelectionMechanic Mechanic;
 
-        public CompleteSelectionSystem()
+        public CompleteSelectionSystem(CompleteSelectionMechanic mechanic)
         {
-            Component = new CompleteSelectionComponent();
-            Mechanic = new CompleteSelectionMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
         {
-            Mechanic.SetSystemHandler(gameSystemsHandler);
         }
 
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.SelectElements) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

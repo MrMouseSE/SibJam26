@@ -7,10 +7,10 @@ namespace GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts
         public GameCompleteComponent Component;
         public GameCompleteMechanic Mechanic;
 
-        public GameCompleteSystem()
+        public GameCompleteSystem(GameCompleteMechanic mechanic)
         {
-            Component = new GameCompleteComponent();
-            Mechanic = new GameCompleteMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -19,7 +19,7 @@ namespace GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts
 
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

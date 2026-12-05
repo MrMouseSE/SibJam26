@@ -7,10 +7,10 @@ namespace GameSystemsScripts.GameStateScripts
         public GameStateComponent Component;
         public GameStateMechanic Mechanic;
 
-        public GameStateSystem()
+        public GameStateSystem(GameStateMechanic mechanic)
         {
-            Component = new GameStateComponent();
-            Mechanic = new GameStateMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -20,7 +20,7 @@ namespace GameSystemsScripts.GameStateScripts
 
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

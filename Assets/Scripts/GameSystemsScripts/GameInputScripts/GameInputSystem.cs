@@ -7,11 +7,10 @@ namespace GameSystemsScripts.GameInputScripts
         public GameInputMechanic Mechanic;
         public GameInputComponent Component;
 
-        public GameInputSystem()
+        public GameInputSystem(GameInputMechanic mechanic)
         {
-            Component = new GameInputComponent();
-            Mechanic = new GameInputMechanic(Component);
-            
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +20,7 @@ namespace GameSystemsScripts.GameInputScripts
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (Component.IsInputLocked) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

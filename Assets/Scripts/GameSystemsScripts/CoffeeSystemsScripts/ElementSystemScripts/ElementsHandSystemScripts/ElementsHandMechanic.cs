@@ -1,5 +1,4 @@
 using System;
-using ScenesOperatingScripts;
 using UnityEngine;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts
@@ -27,7 +26,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsH
                 Component.ElementsHandDescription.MinMaxElementSwapCount.y);
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             if (!Component.IsValuesUpdateNeed) return;
             Component.IsValuesUpdateNeed = false;

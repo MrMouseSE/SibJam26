@@ -1,32 +1,35 @@
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts;
+using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
-using ScenesOperatingScripts;
 
 namespace GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts
 {
     public class LevelCompleteMechanic : IGameMechanic
     {
         public LevelCompleteComponent Component;
+        private readonly CalculateResultComponent _calculateResult;
+        private readonly LevelHandlerComponent _levelHandler;
+        private readonly GameStateMechanic _gameState;
 
-        public LevelCompleteMechanic(LevelCompleteComponent component)
+        public LevelCompleteMechanic(LevelCompleteComponent component, CalculateResultComponent calculateResult,
+            LevelHandlerComponent levelHandler, GameStateMechanic gameState)
         {
             Component = component;
+            _calculateResult = calculateResult;
+            _levelHandler = levelHandler;
+            _gameState = gameState;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var resultSystem = (CalculateResultSystem)gameSystemsHandler.GetGameSystem(typeof(CalculateResultSystem));
-            var levelHandlerComponent = ((LevelHandlerSystem)gameSystemsHandler.GetGameSystem(typeof(LevelHandlerSystem))).Component;
-            
-            if (resultSystem.Component.ResultValue > 
-                Component.DaysDescription.DaysAchievementsDescriptions[levelHandlerComponent.Day].
-                    LevelsAchievements[levelHandlerComponent.Level].LevelScoreToAchieve)
+            if (_calculateResult.ResultValue >
+                Component.DaysDescription.DaysAchievementsDescriptions[_levelHandler.Day].
+                    LevelsAchievements[_levelHandler.Level].LevelScoreToAchieve)
             {
                 Component.IsLevelCompleted = true;
             }
-            
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.RewardElements);
+            _gameState.ChangeState(GameStates.RewardElements);
             //TODO: not complete restart levels
         }
 

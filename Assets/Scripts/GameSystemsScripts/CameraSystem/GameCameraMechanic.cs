@@ -1,6 +1,5 @@
 using System.Linq;
 using AnimationDescriptionsScripts;
-using ScenesOperatingScripts;
 using TweenScripts;
 using UnityEngine;
 
@@ -19,7 +18,6 @@ namespace GameSystemsScripts.CameraSystem
         {
             var tween = (TweenGroupAnimation)Component.CurrentCameraHolder.CameraMoverTween;
             tween.Duration = cameraAnimation.CameraAnimationDuration;
-            
             var positionTween = (PositionTweenAnimation)tween.Animations.ToList().Find(x => x.GetType() == typeof(PositionTweenAnimation));
             positionTween.FromPosition = from.position;
             positionTween.ToPosition = to.position;
@@ -28,18 +26,17 @@ namespace GameSystemsScripts.CameraSystem
             rotationTween.FromRotation = from.rotation.eulerAngles;
             rotationTween.ToRotation = to.rotation.eulerAngles;
             rotationTween.AnimationRule = cameraAnimation.CameraAnimationCurve;
-            
             UniTaskAnimationLazyObject animObj = new(tween, ref Component.CurrentCameraHolder.CameraMoverCancellationToken, 
                 cameraAnimation.CameraAnimationDuration, true);
             animObj.Play().Forget();
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             Component.CurrentCamera.CameraTransform.position = Component.CurrentCameraHolder.CameraRoot.position;
             Component.CurrentCamera.CameraTransform.rotation = Component.CurrentCameraHolder.CameraRoot.rotation;
         }
-        
+
         public void DisposeMechanic()
         {
         }

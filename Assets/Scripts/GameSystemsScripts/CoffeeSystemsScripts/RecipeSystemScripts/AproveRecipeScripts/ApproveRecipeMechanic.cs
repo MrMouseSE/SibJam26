@@ -1,30 +1,31 @@
 using CoffeeScripts.ElementsInventoryScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using ScenesOperatingScripts;
+using GameSystemsScripts.GameStateScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.AproveRecipeScripts
 {
     public class ApproveRecipeMechanic : IGameMechanic
     {
         public ApproveRecipeComponent Component;
+        private readonly FillRecipeComponent _fillRecipe;
+        private readonly GameStateMechanic _gameState;
 
-        public ApproveRecipeMechanic(ApproveRecipeComponent component)
+        public ApproveRecipeMechanic(ApproveRecipeComponent component, FillRecipeComponent fillRecipe, GameStateMechanic gameState)
         {
             Component = component;
+            _fillRecipe = fillRecipe;
+            _gameState = gameState;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var fillRecipeSystem = (FillRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(FillRecipeSystem));
-            
-            foreach (var recipeContainer in fillRecipeSystem.Component.RecipeContainers)
+            foreach (var recipeContainer in _fillRecipe.RecipeContainers)
             {
                 ElementsStaticInventory.RemoveElementInInventory(recipeContainer.ElementName);
             }
-            
-            fillRecipeSystem.Component.RecipeContainers.Clear();
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.CoffeeShow);
+            _fillRecipe.RecipeContainers.Clear();
+            _gameState.ChangeState(GameStates.CoffeeShow);
         }
 
         public void DisposeMechanic()

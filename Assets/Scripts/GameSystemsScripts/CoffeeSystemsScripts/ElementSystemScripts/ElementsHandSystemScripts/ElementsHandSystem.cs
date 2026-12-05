@@ -8,11 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsH
         public ElementsHandComponent Component;
         public ElementsHandMechanic Mechanic;
 
-        public ElementsHandSystem(ElementsHandDescription elementsHandDescription)
+        public ElementsHandSystem(ElementsHandMechanic mechanic)
         {
-            Component = new ElementsHandComponent(elementsHandDescription);
-            Mechanic = new ElementsHandMechanic(Component);
-            
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -23,7 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsH
 
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

@@ -1,6 +1,4 @@
-using System.Threading;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
+using AnimationDescriptionsScripts;
 using SoundsComponentsScripts;
 using TweenScripts;
 
@@ -9,23 +7,22 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSe
     public class ElementSelectionMechanic : IGameMechanic
     {
         public ElementSelectionComponent Component;
+        private readonly AnimationsDescription _animations;
 
-        public ElementSelectionMechanic(ElementSelectionComponent component)
+        public ElementSelectionMechanic(ElementSelectionComponent component, AnimationsDescription animations)
         {
             Component = component;
+            _animations = animations;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             if (Component.CurrentTouchedContainer == null) return;
             var container = Component.CurrentTouchedContainer;
             container.SoundContainer.Play(SoundType.ActionSound);
-            
-            var gameSpeedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            float duration = gameSpeedSystem.Component.AnimationsDescription.ElementsAnimationDescription.ElementSelectionAnimationDuration;
+            float duration = _animations.ElementsAnimationDescription.ElementSelectionAnimationDuration;
             UniTaskAnimationLazyObject animObj = new(container.ElementSelectAnimation,
                 ref container.CancelToken, duration, !container.IsSelected);
-            
             animObj.Play().Forget();
             container.IsSelected = !container.IsSelected;
         }

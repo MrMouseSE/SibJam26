@@ -1,8 +1,7 @@
+using AnimationDescriptionsScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
 using SupportScripts;
 using TweenScripts;
 
@@ -11,19 +10,25 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
     public class ElementsRedrawMechanic : IGameMechanic
     {
         public ElementsRedrawComponent Component;
+        private readonly ElementsHandComponent _hand;
+        private readonly FillRecipeComponent _fillRecipe;
+        private readonly AnimationsDescription _animations;
 
-        public ElementsRedrawMechanic(ElementsRedrawComponent component)
+        public ElementsRedrawMechanic(ElementsRedrawComponent component, ElementsHandComponent hand,
+            FillRecipeComponent fillRecipe, AnimationsDescription animations)
         {
             Component = component;
+            _hand = hand;
+            _fillRecipe = fillRecipe;
+            _animations = animations;
         }
 
-        public void SetButtonContainer(GameButtonContainer buttonContainer, GameSystemsHandler gameSystemsHandler)
+        public void SetButtonContainer(GameButtonContainer buttonContainer)
         {
             Component.RedrawButtonContainer = buttonContainer;
             Component.RedrawButtonContainer.OnButtonPressed += RedrawButtonPushed;
-            GameSpeedSystem speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            Component.RedrawButtonContainer.HoverAnimationDuration = speedSystem.Component.AnimationsDescription.HoverAnimationDuration;
-            Component.RedrawButtonContainer.ClickAnimationDuration = speedSystem.Component.AnimationsDescription.ClickAnimationsDuration;
+            Component.RedrawButtonContainer.HoverAnimationDuration = _animations.HoverAnimationDuration;
+            Component.RedrawButtonContainer.ClickAnimationDuration = _animations.ClickAnimationsDuration;
         }
 
         private void RedrawButtonPushed()
@@ -31,41 +36,30 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
             Component.IsRedrawButtonPressed = true;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             if (!Component.IsRedrawButtonPressed) return;
-            var handSystem = (ElementsHandSystem)gameSystemsHandler.GetGameSystem(typeof(ElementsHandSystem));
-            var selectionSystem = (FillRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(FillRecipeSystem));
-            var speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-
-            if (selectionSystem.Component.RecipeContainers.Count == 0) return;
-            
+            if (_fillRecipe.RecipeContainers.Count == 0) return;
             Component.IsRedrawButtonPressed = false;
-            
-            handSystem.Component.UnusedSwaps ++;
-            if (handSystem.Component.UnusedSwaps == handSystem.Component.CurrentSwapCount)
+            _hand.UnusedSwaps ++;
+            if (_hand.UnusedSwaps == _hand.CurrentSwapCount)
             {
                 var tooltipContainer = Component.RedrawButtonContainer.ButtonTooltipContainer;
                 UniTaskAnimationLazyObject animTooltipObj = new(tooltipContainer.AppearAnimation, ref tooltipContainer.CancelToken,
-                    speedSystem.Component.AnimationsDescription.ButtonTooltipAnimationDuration,true);
+                    _animations.ButtonTooltipAnimationDuration,true);
                 animTooltipObj.Play().Forget();
-                Component.RedrawButtonContainer.SetActive(false,
-                    speedSystem.Component.AnimationsDescription.ActivateAnimationDuration);
+                Component.RedrawButtonContainer.SetActive(false, _animations.ActivateAnimationDuration);
             }
-            
-            foreach (var recipeContainer in selectionSystem.Component.RecipeContainers)
+            foreach (var recipeContainer in _fillRecipe.RecipeContainers)
             {
                 StaticElementFactory.SetValuesToContainer(recipeContainer);
-                float duration =
-                    speedSystem.Component.AnimationsDescription.ElementsAnimationDescription.ElementSelectionAnimationDuration;
-                
+                float duration = _animations.ElementsAnimationDescription.ElementSelectionAnimationDuration;
                 UniTaskAnimationLazyObject animObj = new(recipeContainer.ElementSelectAnimation, ref recipeContainer.CancelToken,
                     duration, !recipeContainer.IsSelected);
-                
                 animObj.Play().Forget();
                 recipeContainer.IsSelected = false;
             }
-            selectionSystem.Component.RecipeContainers.Clear();
+            _fillRecipe.RecipeContainers.Clear();
         }
 
         public void DisposeMechanic()

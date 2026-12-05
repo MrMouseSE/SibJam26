@@ -9,10 +9,10 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
         public LevelHandlerComponent Component;
         public LevelHandlerMechanic Mechanic;
 
-        public LevelHandlerSystem(DaysAchievementsDescription description)
+        public LevelHandlerSystem(LevelHandlerMechanic mechanic)
         {
-            Component = new LevelHandlerComponent(description);
-            Mechanic = new LevelHandlerMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.ChangeLevel) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

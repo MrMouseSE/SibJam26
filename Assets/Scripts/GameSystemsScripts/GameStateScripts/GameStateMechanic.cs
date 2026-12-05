@@ -1,5 +1,4 @@
 using GameScripts;
-using ScenesOperatingScripts;
 using UnityEngine;
 
 namespace GameSystemsScripts.GameStateScripts
@@ -34,9 +33,8 @@ namespace GameSystemsScripts.GameStateScripts
             return $"State: {Component.CurrentGameState}. Recent transitions: {string.Join("; ", Component.History)}";
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            
         }
 
         public void DisposeMechanic()

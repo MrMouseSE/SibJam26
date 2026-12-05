@@ -9,10 +9,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts
         public RewardElementsComponent Component;
         public RewardElementsMechanic Mechanic;
 
-        public RewardElementsSystem(DaysAchievementsDescription dayAchievementsDescription)
+        public RewardElementsSystem(RewardElementsMechanic mechanic)
         {
-            Component = new RewardElementsComponent(dayAchievementsDescription);
-            Mechanic = new RewardElementsMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.RewardElements) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

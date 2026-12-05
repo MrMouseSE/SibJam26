@@ -1,5 +1,7 @@
 using GameScripts;
 using GameStartupScripts;
+using GameSystemsScripts.CameraSystem;
+using GameSystemsScripts.GameStateScripts;
 using ScenesOperatingScripts;
 
 namespace GameSystemsScripts.MainMenuSystems.StartGameSystemScripts
@@ -7,9 +9,14 @@ namespace GameSystemsScripts.MainMenuSystems.StartGameSystemScripts
     public class StartGameMechanic : IGameMechanic
     {
         public StartGameComponent Component;
-        public StartGameMechanic(StartGameComponent component)
+        private readonly GameCameraComponent _camera;
+        private readonly GameStateMechanic _gameState;
+
+        public StartGameMechanic(StartGameComponent component, GameCameraComponent camera, GameStateMechanic gameState)
         {
             Component = component;
+            _camera = camera;
+            _gameState = gameState;
             Component.ButtonContainer.OnButtonPushed += StartGameButtonPushed;
         }
 
@@ -18,13 +25,12 @@ namespace GameSystemsScripts.MainMenuSystems.StartGameSystemScripts
             Component.IsStartGameButtonPushed = true;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             var root = SceneLoadingHandler.SetSceneActive(SceneNamesConst.GameScene);
-            var cameraSystem = gameSystemsHandler.GetGameSystem((typeof(CameraSystem.GameCameraSystem))) as CameraSystem.GameCameraSystem;
-            cameraSystem.Component.CurrentCameraHolder = root.GetCameraHolder();
-            cameraSystem.Component.IsCameraUpdating = true;
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.DrawElements);
+            _camera.CurrentCameraHolder = root.GetCameraHolder();
+            _camera.IsCameraUpdating = true;
+            _gameState.ChangeState(GameStates.DrawElements);
         }
 
         public void DisposeMechanic()

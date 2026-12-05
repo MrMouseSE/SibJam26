@@ -1,3 +1,4 @@
+using GameStartupScripts;
 using GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts;
 using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
 using ScenesOperatingScripts;
@@ -9,10 +10,10 @@ namespace MainMenuScripts
         public MenuButtonContainer StartButtonContainer;
         public MenuButtonContainer ExitButtonContainer;
 
-        public override void InitializeSceneSystems(GameSystemsHandler systemsHandler)
+        public override void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context)
         {
-            systemsHandler.AddGameSystem(new StartGameSystem(StartButtonContainer));
-            systemsHandler.AddGameSystem(new ExitGameSystem(ExitButtonContainer));
+            systemsHandler.AddGameSystem(new StartGameSystem(new StartGameMechanic(new StartGameComponent(StartButtonContainer), context.Camera, context.GameStateMechanic)));
+            systemsHandler.AddGameSystem(new ExitGameSystem(new ExitGameMechanic(new ExitGameComponent(ExitButtonContainer))));
         }
     }
 }

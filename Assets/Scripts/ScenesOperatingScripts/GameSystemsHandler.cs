@@ -9,11 +9,10 @@ namespace ScenesOperatingScripts
     {
         public GameStateSystem StateSystem;
 
-        public Dictionary<Type, IGameSystem> GameSystems = new Dictionary<Type, IGameSystem>();
-
         // Systems update strictly in registration order: some of them pass data to each other
         // within one frame (Input -> ElementSelection -> FillRecipe, BoilingProcess -> CompleteBoiling).
         private readonly List<IGameSystem> _orderedSystems = new List<IGameSystem>();
+        private readonly HashSet<Type> _registeredTypes = new HashSet<Type>();
 
         public bool IsRunning { get; private set; } = true;
 
@@ -25,19 +24,15 @@ namespace ScenesOperatingScripts
 
         public void AddGameSystem(IGameSystem gameSystem)
         {
-            GameSystems.Add(gameSystem.GetType(), gameSystem);
+            if (!_registeredTypes.Add(gameSystem.GetType()))
+                throw new InvalidOperationException($"System {gameSystem.GetType().Name} is already registered");
             _orderedSystems.Add(gameSystem);
         }
 
         public void RemoveGameSystem(IGameSystem gameSystem)
         {
-            GameSystems.Remove(gameSystem.GetType());
+            _registeredTypes.Remove(gameSystem.GetType());
             _orderedSystems.Remove(gameSystem);
-        }
-
-        public IGameSystem GetGameSystem(Type type)
-        {
-            return GameSystems[type];
         }
 
         public void InitializeSystems()

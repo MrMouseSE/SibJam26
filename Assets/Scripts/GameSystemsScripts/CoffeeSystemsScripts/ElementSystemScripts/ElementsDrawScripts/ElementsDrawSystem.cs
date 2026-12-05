@@ -8,21 +8,20 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsD
         public ElementsDrawComponent Component;
         public ElementsDrawMechanic Mechanic;
 
-        public ElementsDrawSystem()
+        public ElementsDrawSystem(ElementsDrawMechanic mechanic)
         {
-            Component = new ElementsDrawComponent();
-            Mechanic = new ElementsDrawMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
         {
-            Mechanic.SetHandler(gameSystemsHandler);
         }
 
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.DrawElements) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

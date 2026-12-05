@@ -1,44 +1,44 @@
 using CoffeeScripts.ElementsInventoryScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
+using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
-using ScenesOperatingScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts
 {
     public class RewardElementsMechanic : IGameMechanic
     {
         public RewardElementsComponent Component;
+        private readonly LevelCompleteComponent _levelComplete;
+        private readonly LevelHandlerComponent _levelHandler;
+        private readonly ElementsHandComponent _hand;
+        private readonly GameStateMechanic _gameState;
 
-        public RewardElementsMechanic(RewardElementsComponent component)
+        public RewardElementsMechanic(RewardElementsComponent component, LevelCompleteComponent levelComplete,
+            LevelHandlerComponent levelHandler, ElementsHandComponent hand, GameStateMechanic gameState)
         {
             Component = component;
+            _levelComplete = levelComplete;
+            _levelHandler = levelHandler;
+            _hand = hand;
+            _gameState = gameState;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var levelCompleteSystem = (LevelCompleteSystem)gameSystemsHandler.GetGameSystem(typeof(LevelCompleteSystem));
-            var levelHandler = (LevelHandlerSystem)gameSystemsHandler.GetGameSystem(typeof(LevelHandlerSystem));
-            var handSystem = (ElementsHandSystem)gameSystemsHandler.GetGameSystem(typeof(ElementsHandSystem));
-            var handlerComponenet = levelHandler.Component;
-            
-            var completeComponent = levelCompleteSystem.Component;
-            if (completeComponent.IsLevelCompleted)
+            if (_levelComplete.IsLevelCompleted)
             {
-                var levelAchievementDescription = handlerComponenet.GetLevelAchievementDescription();
-                var levelAchive = levelAchievementDescription;
-                foreach (var bonus in levelAchive.BonusElementsForAchieved)
+                var levelAchievementDescription = _levelHandler.GetLevelAchievementDescription();
+                foreach (var bonus in levelAchievementDescription.BonusElementsForAchieved)
                 {
                     ElementsStaticInventory.AddElementToInventory(bonus.ElementName);
                 }
-
-                handSystem.Component.IsValuesUpdateNeed = true;
-                handSystem.Component.AddHandSlotCapacityValue = levelAchievementDescription.AdditionalHandSlot;
-                handSystem.Component.AddSwapCountValue = levelAchievementDescription.AdditionalSwap;
+                _hand.IsValuesUpdateNeed = true;
+                _hand.AddHandSlotCapacityValue = levelAchievementDescription.AdditionalHandSlot;
+                _hand.AddSwapCountValue = levelAchievementDescription.AdditionalSwap;
             }
-            
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.ChangeLevel);
+            _gameState.ChangeState(GameStates.ChangeLevel);
         }
 
         public void DisposeMechanic()

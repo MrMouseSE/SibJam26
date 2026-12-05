@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CameraScripts;
+using GameStartupScripts;
 using SoundsComponentsScripts;
 using UnityEngine;
 
@@ -35,9 +36,9 @@ namespace ScenesOperatingScripts
             }
         }
 
-        public void InitializeSceneSystems(GameSystemsHandler systemsHandler)
+        public void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context)
         {
-            SceneSystemsContainer.InitializeSceneSystems(systemsHandler);
+            SceneSystemsContainer.InitializeSceneSystems(systemsHandler, context);
         }
 
         public CameraHolder GetCameraHolder()

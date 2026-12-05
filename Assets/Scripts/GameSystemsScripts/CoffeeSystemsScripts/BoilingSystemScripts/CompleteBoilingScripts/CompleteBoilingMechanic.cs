@@ -1,8 +1,7 @@
+using AnimationDescriptionsScripts;
 using GameScripts;
-using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
+using GameSystemsScripts.GameStateScripts;
 using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts
@@ -10,12 +9,16 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteB
     public class CompleteBoilingMechanic : IGameMechanic
     {
         public CompleteBoilingComponent Component;
+        private readonly AnimationsDescription _animations;
+        private readonly GameStateMechanic _gameState;
 
-        public CompleteBoilingMechanic(CompleteBoilingComponent component)
+        public CompleteBoilingMechanic(CompleteBoilingComponent component, AnimationsDescription animations, GameStateMechanic gameState)
         {
             Component = component;
+            _animations = animations;
+            _gameState = gameState;
         }
-        
+
         public void SetButtonContainer(BoilButtonContainer buttonContainer)
         {
             buttonContainer.ButtonTooltipContainer.AppearAnimation.SetForceState(true);
@@ -24,22 +27,21 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteB
             Component.CompleteBoilingButtonContainer.ButtonActivateAnimations.SetForceState(true);
         }
 
-        public void PlayTooltip(GameSpeedSystem speedSystems)
+        public void PlayTooltip()
         {
             var cont = Component.CompleteBoilingButtonContainer.ButtonTooltipContainer;
-            float duration = speedSystems.Component.AnimationsDescription.ButtonTooltipAnimationDuration;
+            float duration = _animations.ButtonTooltipAnimationDuration;
             UniTaskAnimationLazyObject animObj = new(cont.AppearAnimation, ref cont.CancelToken, duration, true);
             animObj.Play().Forget();
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             if (!Component.IsBoilingComplete) return;
             Component.IsBoilingComplete = false;
-            GameSpeedSystem speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            float duration = speedSystem.Component.AnimationsDescription.ClickAnimationsDuration;
+            float duration = _animations.ClickAnimationsDuration;
             Component.CompleteBoilingButtonContainer.SetActive(false, duration);
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.CalculateValue);
+            _gameState.ChangeState(GameStates.CalculateValue);
         }
 
         private void OnButtonClicked()

@@ -10,10 +10,13 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSe
         public ElementSelectionComponent SelectionComponent;
         public ElementSelectionMechanic SelectionMechanic;
 
-        public ElementSelectionSystem()
+        private readonly GameInputComponent _input;
+
+        public ElementSelectionSystem(ElementSelectionMechanic mechanic, GameInputComponent input)
         {
-            SelectionComponent = new ElementSelectionComponent();
-            SelectionMechanic = new ElementSelectionMechanic(SelectionComponent);
+            SelectionMechanic = mechanic;
+            SelectionComponent = mechanic.Component;
+            _input = input;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -23,12 +26,11 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSe
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.SelectElements) return;
-            var inputSystem = (GameInputSystem)gameSystemsHandler.GetGameSystem(typeof(GameInputSystem));
-            if (!inputSystem.Component.MouseWasPressedThisFrame) return;
-            if (inputSystem.Component.MousePressedHitColliders.Count == 0) return;
+            if (!_input.MouseWasPressedThisFrame) return;
+            if (_input.MousePressedHitColliders.Count == 0) return;
             SelectionMechanic.Component.CurrentTouchedContainer =
-                inputSystem.Component.MousePressedHitColliders[0].GetComponent<ElementContainer>();
-            SelectionMechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+                _input.MousePressedHitColliders[0].GetComponent<ElementContainer>();
+            SelectionMechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

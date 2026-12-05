@@ -18,11 +18,9 @@ using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButt
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.AproveRecipeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRecipeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.RecipeHandlerScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts;
 using GameSystemsScripts.GameInputScripts;
-using GameSystemsScripts.GameSpeedScripts;
 using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
@@ -53,6 +51,7 @@ namespace GameStartupScripts
         
         private GameSystemsHandler _gameSystemsHandler;
         private AudioMixerHandler _audioMixerHandler;
+        private GameContext _context;
         
         private void Awake()
         {
@@ -90,39 +89,38 @@ namespace GameStartupScripts
         {
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
             StaticElementFactory.CoffeeDescription = CoffeeDescription;
+            _context = new GameContext(AnimationsDescription, CoffeeDescription, DaysAchievementsDescription, CameraContainer);
             _gameSystemsHandler = new GameSystemsHandler();
             GameCrashHandler.ContextProvider = () => _gameSystemsHandler.StateSystem.Mechanic.Describe();
 
-            _gameSystemsHandler.AddStateSystem(new GameStateSystem());
-            _gameSystemsHandler.AddGameSystem(new GameCameraSystem(CameraContainer));
-            _gameSystemsHandler.AddGameSystem(new GameInputSystem());
-            _gameSystemsHandler.AddGameSystem(new GameSpeedSystem(AnimationsDescription));
-            _gameSystemsHandler.AddGameSystem(new RecipeHandlerSystem(CoffeeDescription));
-            _gameSystemsHandler.AddGameSystem(new InterfaceScoreSystem());
-            
-            _gameSystemsHandler.AddGameSystem(new ElementsHandSystem(CoffeeDescription.ElementsHand));
-            _gameSystemsHandler.AddGameSystem(new ElementsDrawSystem());
-            _gameSystemsHandler.AddGameSystem(new SelectionButtonsSystem());
-            _gameSystemsHandler.AddGameSystem(new ElementsRedrawSystem());
-            _gameSystemsHandler.AddGameSystem(new ElementSelectionSystem());
-            _gameSystemsHandler.AddGameSystem(new CompleteSelectionSystem());
-                
-            _gameSystemsHandler.AddGameSystem(new FillRecipeSystem());
-            _gameSystemsHandler.AddGameSystem(new CompareRecipeSystem());
-            
-            _gameSystemsHandler.AddGameSystem(new StartBoilingSystem());
-            _gameSystemsHandler.AddGameSystem(new BoilingProcessSystem(AnimationsDescription.Boil));
-            _gameSystemsHandler.AddGameSystem(new CompleteBoilingSystem());
-            
-            _gameSystemsHandler.AddGameSystem(new CalculateResultSystem());
-            _gameSystemsHandler.AddGameSystem(new ApproveRecipeSystem());
-            _gameSystemsHandler.AddGameSystem(new ShowCoffeeSystem());
-            
-            _gameSystemsHandler.AddGameSystem(new LevelCompleteSystem(DaysAchievementsDescription));
-            _gameSystemsHandler.AddGameSystem(new LevelHandlerSystem(DaysAchievementsDescription));
-            _gameSystemsHandler.AddGameSystem(new RewardElementsSystem(DaysAchievementsDescription));
-            _gameSystemsHandler.AddGameSystem(new LevelViewSystem());
-            _gameSystemsHandler.AddGameSystem(new GameCompleteSystem());
+            _gameSystemsHandler.AddStateSystem(new GameStateSystem(_context.GameStateMechanic));
+            _gameSystemsHandler.AddGameSystem(new GameCameraSystem(_context.CameraMechanic));
+            _gameSystemsHandler.AddGameSystem(new GameInputSystem(_context.InputMechanic));
+            _gameSystemsHandler.AddGameSystem(new InterfaceScoreSystem(_context.InterfaceScoreMechanic));
+
+            _gameSystemsHandler.AddGameSystem(new ElementsHandSystem(_context.HandMechanic));
+            _gameSystemsHandler.AddGameSystem(new ElementsDrawSystem(_context.DrawMechanic));
+            _gameSystemsHandler.AddGameSystem(new SelectionButtonsSystem(_context.SelectionButtonsMechanic));
+            _gameSystemsHandler.AddGameSystem(new ElementsRedrawSystem(_context.RedrawMechanic));
+            _gameSystemsHandler.AddGameSystem(new ElementSelectionSystem(_context.ElementSelectionMechanic, _context.Input));
+            _gameSystemsHandler.AddGameSystem(new CompleteSelectionSystem(_context.CompleteSelectionMechanic));
+
+            _gameSystemsHandler.AddGameSystem(new FillRecipeSystem(_context.FillRecipeMechanic, _context.Input));
+            _gameSystemsHandler.AddGameSystem(new CompareRecipeSystem(_context.CompareRecipeMechanic));
+
+            _gameSystemsHandler.AddGameSystem(new StartBoilingSystem(_context.StartBoilingMechanic));
+            _gameSystemsHandler.AddGameSystem(new BoilingProcessSystem(_context.BoilingProcessMechanic));
+            _gameSystemsHandler.AddGameSystem(new CompleteBoilingSystem(_context.CompleteBoilingMechanic));
+
+            _gameSystemsHandler.AddGameSystem(new CalculateResultSystem(_context.CalculateResultMechanic));
+            _gameSystemsHandler.AddGameSystem(new ApproveRecipeSystem(_context.ApproveRecipeMechanic));
+            _gameSystemsHandler.AddGameSystem(new ShowCoffeeSystem(_context.ShowCoffeeMechanic));
+
+            _gameSystemsHandler.AddGameSystem(new LevelCompleteSystem(_context.LevelCompleteMechanic));
+            _gameSystemsHandler.AddGameSystem(new LevelHandlerSystem(_context.LevelHandlerMechanic));
+            _gameSystemsHandler.AddGameSystem(new RewardElementsSystem(_context.RewardElementsMechanic));
+            _gameSystemsHandler.AddGameSystem(new LevelViewSystem(_context.LevelViewMechanic));
+            _gameSystemsHandler.AddGameSystem(new GameCompleteSystem(_context.GameCompleteMechanic));
             
             _audioMixerHandler = new AudioMixerHandler(GameAudioMixer);
             SettingsHandler.Mixer = _audioMixerHandler;
@@ -145,13 +143,12 @@ namespace GameStartupScripts
         {
             foreach (var sceneRoot in SceneLoadingHandler.SceneRoots)
             {
-                sceneRoot.Value.Item2.InitializeSceneSystems(_gameSystemsHandler);
+                sceneRoot.Value.Item2.InitializeSceneSystems(_gameSystemsHandler, _context);
             }
             SceneLoadingHandler.SetSceneActive(SceneNamesConst.MainMenuScene);
-            var cameraSystem = _gameSystemsHandler.GetGameSystem(typeof(GameCameraSystem)) as GameCameraSystem;
-            cameraSystem.Component.CurrentCameraHolder = 
+            _context.Camera.CurrentCameraHolder =
                 SceneLoadingHandler.SceneRoots[SceneNamesConst.MainMenuScene].Item2.GetCameraHolder();
-            cameraSystem.Component.IsCameraUpdating = true;
+            _context.Camera.IsCameraUpdating = true;
         }
     }
 }

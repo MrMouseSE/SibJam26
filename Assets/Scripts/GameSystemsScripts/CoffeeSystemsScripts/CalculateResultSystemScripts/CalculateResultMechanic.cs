@@ -1,37 +1,43 @@
+using AnimationDescriptionsScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRecipeScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using GameSystemsScripts.GameSpeedScripts;
+using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
-using ScenesOperatingScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts
 {
     public class CalculateResultMechanic : IGameMechanic
     {
         public CalculateResultComponent Component;
+        private readonly FillRecipeComponent _fillRecipe;
+        private readonly CompareRecipeComponent _compareRecipe;
+        private readonly BoilingProcessComponent _boilingProcess;
+        private readonly InterfaceScoreMechanic _interfaceScore;
+        private readonly AnimationsDescription _animations;
+        private readonly GameStateMechanic _gameState;
 
-        public CalculateResultMechanic(CalculateResultComponent component)
+        public CalculateResultMechanic(CalculateResultComponent component, FillRecipeComponent fillRecipe,
+            CompareRecipeComponent compareRecipe, BoilingProcessComponent boilingProcess,
+            InterfaceScoreMechanic interfaceScore, AnimationsDescription animations, GameStateMechanic gameState)
         {
             Component = component;
+            _fillRecipe = fillRecipe;
+            _compareRecipe = compareRecipe;
+            _boilingProcess = boilingProcess;
+            _interfaceScore = interfaceScore;
+            _animations = animations;
+            _gameState = gameState;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var fillRecipeSystem = (FillRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(FillRecipeSystem));
-            var compareSystem = (CompareRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(CompareRecipeSystem));
-            var boilSystem = (BoilingProcessSystem)gameSystemsHandler.GetGameSystem(typeof(BoilingProcessSystem));
-            var scoreSystem = (InterfaceScoreSystem)gameSystemsHandler.GetGameSystem(typeof(InterfaceScoreSystem));
-            var speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            
             float vigorSumm = 0f;
             float vigorMult = 0f;
             float tasteSumm = 0f;
             float tasteMult = 0f;
-            
-            foreach (var container in fillRecipeSystem.Component.RecipeContainers)
+            foreach (var container in _fillRecipe.RecipeContainers)
             {
                 vigorSumm += container.ElementVigorValue;
                 vigorMult += container.ElementVigorMultiplier;
@@ -42,15 +48,12 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts
             Component.VigorMultiplierSumm = vigorMult;
             Component.TasteSumm = tasteSumm;
             Component.TasteMultiplierSumm = tasteMult;
-
-            Component.RecipeCostSumm = compareSystem.Component.CurrentRecipe.RecipeCost;
-            Component.RecipeMultiplier = compareSystem.Component.CurrentRecipe.RecipeMultiplier;
-            Component.BoilMultiplier = boilSystem.Component.BoilMultiplier;
-
+            Component.RecipeCostSumm = _compareRecipe.CurrentRecipe.RecipeCost;
+            Component.RecipeMultiplier = _compareRecipe.CurrentRecipe.RecipeMultiplier;
+            Component.BoilMultiplier = _boilingProcess.BoilMultiplier;
             Component.ResultValue = CalculateCoffeeValue();
-            scoreSystem.Mechanic.UpdateScore(Component.ResultValue, speedSystem.Component.AnimationsDescription.ScoreAnimationDuration);
-            
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.ApproveRecipe);
+            _interfaceScore.UpdateScore(Component.ResultValue, _animations.ScoreAnimationDuration);
+            _gameState.ChangeState(GameStates.ApproveRecipe);
         }
 
         private float CalculateCoffeeValue()

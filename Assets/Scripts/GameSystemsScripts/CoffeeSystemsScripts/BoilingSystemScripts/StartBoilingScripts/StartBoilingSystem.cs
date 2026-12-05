@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoil
         public StartBoilingComponent Component;
         public StartBoilingMechanic Mechanic;
 
-        public StartBoilingSystem()
+        public StartBoilingSystem(StartBoilingMechanic mechanic)
         {
-            Component = new StartBoilingComponent();
-            Mechanic = new StartBoilingMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
         
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoil
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.StartBoil) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

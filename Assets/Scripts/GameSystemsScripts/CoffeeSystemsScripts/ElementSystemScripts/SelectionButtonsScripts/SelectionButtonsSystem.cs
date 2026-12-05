@@ -9,10 +9,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.Selection
         public SelectionButtonComponent Component;
         public SelectionButtonMechanic Mechanic;
 
-        public SelectionButtonsSystem()
+        public SelectionButtonsSystem(SelectionButtonMechanic mechanic)
         {
-            Component = new SelectionButtonComponent();
-            Mechanic = new SelectionButtonMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.Selection
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.SelectElements) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

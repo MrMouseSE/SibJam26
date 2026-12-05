@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts
         public CalculateResultComponent Component;
         public CalculateResultMechanic Mechanic;
 
-        public CalculateResultSystem()
+        public CalculateResultSystem(CalculateResultMechanic mechanic)
         {
-            Component = new CalculateResultComponent();
-            Mechanic = new CalculateResultMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.CalculateValue) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

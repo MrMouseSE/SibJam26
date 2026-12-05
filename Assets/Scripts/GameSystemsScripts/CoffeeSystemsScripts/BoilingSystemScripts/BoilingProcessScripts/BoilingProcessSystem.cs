@@ -9,10 +9,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
         public BoilingProcessComponent Component;
         public BoilingProcessMechanic Mechanic;
 
-        public BoilingProcessSystem(BoilDescription description)
+        public BoilingProcessSystem(BoilingProcessMechanic mechanic)
         {
-            Component = new BoilingProcessComponent(description);
-            Mechanic = new BoilingProcessMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.BoilingCoffee) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

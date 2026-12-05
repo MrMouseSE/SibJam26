@@ -9,10 +9,13 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipe
         public FillRecipeComponent Component;
         public FillRecipeMechanic Mechanic;
 
-        public FillRecipeSystem()
+        private readonly GameInputComponent _input;
+
+        public FillRecipeSystem(FillRecipeMechanic mechanic, GameInputComponent input)
         {
-            Component = new FillRecipeComponent();
-            Mechanic = new FillRecipeMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
+            _input = input;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,9 +25,8 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipe
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.SelectElements) return;
-            var inputSystem = (GameInputSystem)gameSystemsHandler.GetGameSystem(typeof(GameInputSystem));
-            if (!inputSystem.Component.MouseWasPressedThisFrame) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            if (!_input.MouseWasPressedThisFrame) return;
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

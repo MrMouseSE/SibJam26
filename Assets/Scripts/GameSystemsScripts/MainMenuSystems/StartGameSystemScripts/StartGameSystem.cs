@@ -9,10 +9,10 @@ namespace GameSystemsScripts.MainMenuSystems.StartGameSystemScripts
         public StartGameMechanic Mechanic;
         public StartGameComponent Component;
 
-        public StartGameSystem(MenuButtonContainer container)
+        public StartGameSystem(StartGameMechanic mechanic)
         {
-            Component = new StartGameComponent(container);
-            Mechanic = new StartGameMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -23,7 +23,7 @@ namespace GameSystemsScripts.MainMenuSystems.StartGameSystemScripts
         {
             if (Component.IsActionLock) return;
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.StartGame) return;
-            if (Component.IsStartGameButtonPushed) Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            if (Component.IsStartGameButtonPushed) Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

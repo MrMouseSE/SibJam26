@@ -1,7 +1,7 @@
 using GameScripts;
+using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
-using ScenesOperatingScripts;
 using SoundsComponentsScripts;
 
 namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
@@ -9,10 +9,17 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
     public class LevelHandlerMechanic : IGameMechanic
     {
         public LevelHandlerComponent Component;
+        private readonly LevelCompleteComponent _levelComplete;
+        private readonly GameCompleteComponent _gameComplete;
+        private readonly GameStateMechanic _gameState;
 
-        public LevelHandlerMechanic(LevelHandlerComponent component)
+        public LevelHandlerMechanic(LevelHandlerComponent component, LevelCompleteComponent levelComplete,
+            GameCompleteComponent gameComplete, GameStateMechanic gameState)
         {
             Component = component;
+            _levelComplete = levelComplete;
+            _gameComplete = gameComplete;
+            _gameState = gameState;
         }
 
         public void SetSoundContainer(SoundContainer soundContainer)
@@ -22,10 +29,9 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
             Component.AudioContainer.DeathClips = new SoundPair[1] { Component.DaysDescription.LoseClip };
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var levelCompleteSystem = (LevelCompleteSystem)gameSystemsHandler.GetGameSystem(typeof(LevelCompleteSystem)); 
-            if (levelCompleteSystem.Component.IsLevelCompleted)
+            if (_levelComplete.IsLevelCompleted)
             {
                 if (Component.Level == Component.DaysDescription.DaysAchievementsDescriptions[Component.Day].LevelsAchievements.Count)
                 {
@@ -36,8 +42,7 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
                     }
                     else
                     {
-                        var completeSystem = (GameCompleteSystem)gameSystemsHandler.GetGameSystem(typeof(GameCompleteSystem));
-                        completeSystem.Component.IsGameComplete = true;
+                        _gameComplete.IsGameComplete = true;
                     }
                 }
                 else
@@ -52,8 +57,7 @@ namespace GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts
                 Component.Level = 0;
                 Component.Day = 0;
             }
-            
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.UpdateLevelView);
+            _gameState.ChangeState(GameStates.UpdateLevelView);
         }
 
         public void DisposeMechanic()

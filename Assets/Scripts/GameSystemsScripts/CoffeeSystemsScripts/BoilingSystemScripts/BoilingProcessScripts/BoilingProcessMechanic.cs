@@ -1,13 +1,8 @@
 using System.Threading;
 using AnimationDescriptionsScripts;
-using CoffeeScripts;
 using Cysharp.Threading.Tasks;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.RecipeHandlerScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
 using SoundsComponentsScripts;
 using UnityEngine;
 
@@ -16,10 +11,17 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
     public class BoilingProcessMechanic : IGameMechanic
     {
         public BoilingProcessComponent Component;
+        private readonly CompleteBoilingComponent _completeBoiling;
+        private readonly GameCameraMechanic _camera;
+        private readonly AnimationsDescription _animations;
 
-        public BoilingProcessMechanic(BoilingProcessComponent component)
+        public BoilingProcessMechanic(BoilingProcessComponent component, CompleteBoilingComponent completeBoiling,
+            GameCameraMechanic camera, AnimationsDescription animations)
         {
             Component = component;
+            _completeBoiling = completeBoiling;
+            _camera = camera;
+            _animations = animations;
         }
 
         public void SetButtonContainer(BoilCoffeeContainer container)
@@ -28,18 +30,16 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
             Component.Container.ProcessBoilTweenGroup.Duration = Component.BoilDescription.BoilProcessAnimationDuration;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            CompleteBoilingSystem compeleBoilingSystem = (CompleteBoilingSystem)gameSystemsHandler.GetGameSystem(typeof(CompleteBoilingSystem));
-            GameSpeedSystem speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            var boilingDescription = speedSystem.Component.AnimationsDescription.Boil;
+            var boilingDescription = _animations.Boil;
             var container = Component.Container;
             if (Component.BoilValue > boilingDescription.BoilExtreemeValue)
             {
-                compeleBoilingSystem.Component.IsBoilingComplete = true;
+                _completeBoiling.IsBoilingComplete = true;
                 Component.BoilValue = 0f;
             }
-            if (compeleBoilingSystem.Component.IsBoilingComplete)
+            if (_completeBoiling.IsBoilingComplete)
             {
                 container.ProcessCancellationToken.Cancel();
                 container.IndicatorDisplaySpriteRenderer.color = Color.white;
@@ -48,28 +48,21 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingPr
                 container.IndicatorShakeTweenGroup.AnimateByUpdate = false;
                 container.ProcessBoilTweenGroup.AnimateByUpdate = false;
                 container.SoundContainer.Play(SoundType.DeathSound);
-                compeleBoilingSystem.Component.CompleteBoilingButtonContainer.ExtremeButtonSprite.color = new Color(1f, 1f, 1f, 0f);
-            
-                GameCameraSystem cameraSystem = (GameCameraSystem)gameSystemsHandler.GetGameSystem(typeof(GameCameraSystem));
-                cameraSystem.Mechanic.AnimateCameraMovement(container.BoildFocusCameraPoint, container.NormalCameraPoint, 
-                    speedSystem.Component.AnimationsDescription.Camera);
+                _completeBoiling.CompleteBoilingButtonContainer.ExtremeButtonSprite.color = new Color(1f, 1f, 1f, 0f);
+                _camera.AnimateCameraMovement(container.BoildFocusCameraPoint, container.NormalCameraPoint, _animations.Camera);
                 var normalizeBoilValue = Component.BoilValue/ boilingDescription.BoilExtreemeValue;
                 Component.BoilMultiplier = (boilingDescription.BoilMultiplyerCurve.Evaluate(normalizeBoilValue) + 1) * boilingDescription.MultValue;
-                
                 Component.BoilValue = 0f;
                 return;
             }
-
             if (!container.SoundContainer.IsPlaing)
             {
                 container.SoundContainer.IsPlaing = true;
                 PlayActionSound(container.SoundContainer).Forget();
             }
-            
             Component.BoilingTime += deltaTime;
             Component.BoilValue += deltaTime * Random.Range(boilingDescription.BoilAddRangeMultiplier.x, boilingDescription.BoilAddRangeMultiplier.y);
-            
-            SetIndicatorValues(boilingDescription, compeleBoilingSystem.Component.CompleteBoilingButtonContainer.ExtremeButtonSprite);
+            SetIndicatorValues(boilingDescription, _completeBoiling.CompleteBoilingButtonContainer.ExtremeButtonSprite);
         }
 
         private async UniTaskVoid PlayActionSound(SoundContainer container)

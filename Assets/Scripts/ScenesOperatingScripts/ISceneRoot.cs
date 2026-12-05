@@ -1,4 +1,5 @@
 using CameraScripts;
+using GameStartupScripts;
 using UnityEngine;
 
 namespace ScenesOperatingScripts
@@ -8,7 +9,7 @@ namespace ScenesOperatingScripts
         public bool TryRemoveObjectFromVisibility(GameObject go);
         public void AddObjectToSceneVisibility(GameObject go);
         public void SetSceneObjectsActive(bool active);
-        public void InitializeSceneSystems(GameSystemsHandler systemsHandler);
+        public void InitializeSceneSystems(GameSystemsHandler systemsHandler, GameContext context);
         public CameraHolder GetCameraHolder();
     }
 }

@@ -1,5 +1,3 @@
-using ScenesOperatingScripts;
-
 namespace GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts
 {
     public class GameCompleteMechanic : IGameMechanic
@@ -11,11 +9,9 @@ namespace GameSystemsScripts.LevelsSystemScripts.GameCompleteSystemScripts
             Component = component;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             if (Component.IsGameComplete != true) return;
-            
-            
             //TODO: GAME COMPLETE HERE (restart or something)
         }
 

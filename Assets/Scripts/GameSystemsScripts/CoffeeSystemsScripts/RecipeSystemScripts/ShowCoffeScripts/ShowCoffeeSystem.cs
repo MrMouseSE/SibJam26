@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
         public ShowCoffeeComponent Component;
         public ShowCoffeeMechanic Mechanic;
 
-        public ShowCoffeeSystem()
+        public ShowCoffeeSystem(ShowCoffeeMechanic mechanic)
         {
-            Component = new ShowCoffeeComponent();
-            Mechanic = new ShowCoffeeMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
         
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -22,7 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.CoffeeShow) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

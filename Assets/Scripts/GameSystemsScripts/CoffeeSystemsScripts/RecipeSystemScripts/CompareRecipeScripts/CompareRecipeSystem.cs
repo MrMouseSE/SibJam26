@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRec
         public CompareRecipeComponent Component;
         public CompareRecipeMechanic Mechanic;
 
-        public CompareRecipeSystem()
+        public CompareRecipeSystem(CompareRecipeMechanic mechanic)
         {
-            Component = new CompareRecipeComponent();
-            Mechanic = new CompareRecipeMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRec
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.CompareRecipe) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

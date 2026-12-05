@@ -8,10 +8,10 @@ namespace GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts
         public ExitGameComponent Component;
         public ExitGameMechanic Mechanic;
 
-        public ExitGameSystem(MenuButtonContainer container)
+        public ExitGameSystem(ExitGameMechanic mechanic)
         {
-            Component = new ExitGameComponent(container);
-            Mechanic = new ExitGameMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)

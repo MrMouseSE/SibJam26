@@ -1,5 +1,4 @@
 using Cysharp.Threading.Tasks;
-using ScenesOperatingScripts;
 using UnityEngine;
 
 namespace GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts
@@ -18,7 +17,7 @@ namespace GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts
             Component.IsGameExitProcess = true;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
         }
 

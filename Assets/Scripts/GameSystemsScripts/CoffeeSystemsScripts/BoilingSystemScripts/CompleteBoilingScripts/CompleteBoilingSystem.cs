@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteB
         public CompleteBoilingComponent Component;
         public CompleteBoilingMechanic Mechanic;
 
-        public CompleteBoilingSystem()
+        public CompleteBoilingSystem(CompleteBoilingMechanic mechanic)
         {
-            Component = new CompleteBoilingComponent();
-            Mechanic = new CompleteBoilingMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
         
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteB
 
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

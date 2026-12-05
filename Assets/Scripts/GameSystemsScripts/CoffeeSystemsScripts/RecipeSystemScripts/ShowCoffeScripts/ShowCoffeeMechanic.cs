@@ -1,8 +1,8 @@
+using AnimationDescriptionsScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRecipeScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
+using GameSystemsScripts.GameStateScripts;
 using SoundsComponentsScripts;
 using TweenScripts;
 
@@ -11,36 +11,37 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
     public class ShowCoffeeMechanic : IGameMechanic
     {
         public ShowCoffeeComponent Component;
-        
-        private GameSystemsHandler _gameSystemsHandler;
+        private readonly CompareRecipeComponent _compareRecipe;
+        private readonly CalculateResultComponent _calculateResult;
+        private readonly AnimationsDescription _animations;
+        private readonly GameStateMechanic _gameState;
 
-        public ShowCoffeeMechanic(ShowCoffeeComponent component)
+        public ShowCoffeeMechanic(ShowCoffeeComponent component, CompareRecipeComponent compareRecipe,
+            CalculateResultComponent calculateResult, AnimationsDescription animations, GameStateMechanic gameState)
         {
             Component = component;
+            _compareRecipe = compareRecipe;
+            _calculateResult = calculateResult;
+            _animations = animations;
+            _gameState = gameState;
         }
 
-        public void SetContainer(ShowCoffeeContainer container, GameSystemsHandler gameSystemsHandler)
+        public void SetContainer(ShowCoffeeContainer container)
         {
             container.CoffeShowAnimation.SetForceState(true);
             Component.Container = container;
-            _gameSystemsHandler = gameSystemsHandler;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
             if (Component.IsCoffeeShowing) return;
             Component.IsCoffeeShowing = true;
-            var speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            var recipeSystem = (CompareRecipeSystem)gameSystemsHandler.GetGameSystem(typeof(CompareRecipeSystem));
-            var resultSystem = (CalculateResultSystem)gameSystemsHandler.GetGameSystem(typeof(CalculateResultSystem));
-            var result = resultSystem.Component;
+            var result = _calculateResult;
             var container = Component.Container;
-            var recipe = recipeSystem.Component.CurrentRecipe;
+            var recipe = _compareRecipe.CurrentRecipe;
             container.CoffeShowRenderer.sprite = recipe.CoffeeSprite;
             container.CoffeNameText.text = recipe.RecipeName;
-            
             SetCounts(container, result);
-            
             /*container.ElementsVigodText.text = result.VigorSumm.ToString("0");
             container.ElementsVigodMultText.text = result.VigorMultiplierSumm.ToString("0");
             container.ElementsTasteText.text = result.TasteSumm.ToString("0");
@@ -49,10 +50,9 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
             container.CoffeMultText.text = result.RecipeMultiplier.ToString("0");
             container.BoilValueText.text = result.BoilMultiplier.ToString("0");
             container.FullScoreText.text = result.ResultValue.ToString("0");*/
-            
             container.CoffeShowAudioContainer.Play(SoundType.AppearSound);
             UniTaskAnimationLazyObject animObj = new(container.CoffeShowAnimation, ref container.CancelToken,
-                speedSystem.Component.AnimationsDescription.ShowCoffeeDuration,true);
+                _animations.ShowCoffeeDuration,true);
             animObj.AnimationCompleted += OnShowEnd;
             animObj.Play().Forget();
         }
@@ -95,7 +95,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeS
         private void OnAnimationComplete(UniTaskAnimationLazyObject obj)
         {
             obj.AnimationCompleted -= OnAnimationComplete;
-            _gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.CompareLevelComplete);
+            _gameState.ChangeState(GameStates.CompareLevelComplete);
             Component.IsCoffeeShowing = false;
         }
 

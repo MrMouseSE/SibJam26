@@ -8,10 +8,10 @@ namespace GameSystemsScripts.ScoreViewScripts.LevelViewScripts
         public LevelViewComponent Component;
         public LevelViewMechanic Mechanic;
 
-        public LevelViewSystem()
+        public LevelViewSystem(LevelViewMechanic mechanic)
         {
-            Component = new LevelViewComponent();
-            Mechanic = new LevelViewMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
         
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.ScoreViewScripts.LevelViewScripts
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (gameSystemsHandler.StateSystem.Component.CurrentGameState != GameStates.UpdateLevelView) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

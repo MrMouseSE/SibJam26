@@ -8,10 +8,10 @@ namespace GameSystemsScripts.CameraSystem
         public GameCameraMechanic Mechanic;
         public GameCameraComponent Component;
 
-        public GameCameraSystem(CameraContainer container)
+        public GameCameraSystem(GameCameraMechanic mechanic)
         {
-            Component = new GameCameraComponent(container);
-            Mechanic = new GameCameraMechanic(Component);
+            Mechanic = mechanic;
+            Component = mechanic.Component;
         }
 
         public void Initialize(GameSystemsHandler gameSystemsHandler)
@@ -21,7 +21,7 @@ namespace GameSystemsScripts.CameraSystem
         public void UpdateSystem(GameSystemsHandler gameSystemsHandler, float deltaTime)
         {
             if (!Component.IsCameraUpdating) return;
-            Mechanic.UpdateMechanic(gameSystemsHandler, deltaTime);
+            Mechanic.UpdateMechanic(deltaTime);
         }
 
         public void DisposeSystem()

@@ -1,39 +1,35 @@
 using System.Threading;
+using AnimationDescriptionsScripts;
 using GameScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButtonsScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
+using GameSystemsScripts.GameStateScripts;
 using SupportScripts;
 using TweenScripts;
-using UnityEngine;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsDrawScripts
 {
     public class ElementsDrawMechanic : IGameMechanic
     {
         public ElementsDrawComponent Component;
-        
-        private GameSystemsHandler _gameSystemsHandler;
+        private readonly ElementsHandComponent _hand;
+        private readonly SelectionButtonComponent _selectionButtons;
+        private readonly AnimationsDescription _animations;
+        private readonly GameStateMechanic _gameState;
 
-        public ElementsDrawMechanic(ElementsDrawComponent component)
+        public ElementsDrawMechanic(ElementsDrawComponent component, ElementsHandComponent hand,
+            SelectionButtonComponent selectionButtons, AnimationsDescription animations, GameStateMechanic gameState)
         {
             Component = component;
-        }
-        
-        public void SetHandler(GameSystemsHandler gameSystemsHandler)
-        {
-            _gameSystemsHandler = gameSystemsHandler;
+            _hand = hand;
+            _selectionButtons = selectionButtons;
+            _animations = animations;
+            _gameState = gameState;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var handSystem = (ElementsHandSystem)gameSystemsHandler.GetGameSystem(typeof(ElementsHandSystem));
-            var speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            var selectionButtonSystem = (SelectionButtonsSystem)gameSystemsHandler.GetGameSystem(typeof(SelectionButtonsSystem));
-            
-            int currentElementToDrawCount = handSystem.Component.CurrentHandSlotCapacity;
-            
+            int currentElementToDrawCount = _hand.CurrentHandSlotCapacity;
             Component.DrawedElements.Clear();
             for (var index = 0; index < Component.Container.ElementContainers.Count; index++)
             {
@@ -47,34 +43,29 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsD
                 container.IsSelected = false;
                 container.IsUsedInGame = isUsed;
                 container.ElementCollider.enabled = isUsed;
-                container.AnimationsDescription = speedSystem.Component.AnimationsDescription;
+                container.AnimationsDescription = _animations;
                 StaticElementFactory.SetValuesToContainer(container);
                 if (isUsed)
                     Component.DrawedElements.Add(container);
             }
-            
             Component.Container.AppearAnimation.SetForceState(true);
-            
             CancellationTokenSource cts = new CancellationTokenSource();
             UniTaskAnimationLazyObject animObj = new (Component.Container.AppearAnimation, ref cts,
-                speedSystem.Component.AnimationsDescription.ElementsAnimationDescription.ElementDrawAnimationDuration, true);
+                _animations.ElementsAnimationDescription.ElementDrawAnimationDuration, true);
             animObj.Play().Forget();
             animObj.AnimationCompleted += OnDrawAnimationFinished;
-            
-            selectionButtonSystem.Component.IsSelectionStateStartedThisFrame = true;
-            
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.AwaitAnimation);
+            _selectionButtons.IsSelectionStateStartedThisFrame = true;
+            _gameState.ChangeState(GameStates.AwaitAnimation);
         }
 
         public void OnDrawAnimationFinished(UniTaskAnimationLazyObject animationObject)
         {
             animationObject.AnimationCompleted -= OnDrawAnimationFinished;
-            _gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.SelectElements);
+            _gameState.ChangeState(GameStates.SelectElements);
         }
 
         public void DisposeMechanic()
         {
         }
-
     }
 }

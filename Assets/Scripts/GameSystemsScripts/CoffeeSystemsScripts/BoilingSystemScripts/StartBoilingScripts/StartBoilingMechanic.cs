@@ -1,42 +1,46 @@
+using AnimationDescriptionsScripts;
 using GameScripts;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
-using GameSystemsScripts.GameSpeedScripts;
-using ScenesOperatingScripts;
+using GameSystemsScripts.GameStateScripts;
 using SoundsComponentsScripts;
-using TweenScripts;
 
 namespace GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoilingScripts
 {
     public class StartBoilingMechanic : IGameMechanic
     {
         public StartBoilingComponent Component;
+        private readonly CompleteBoilingMechanic _completeBoiling;
+        private readonly BoilingProcessComponent _boilingProcess;
+        private readonly GameCameraMechanic _camera;
+        private readonly AnimationsDescription _animations;
+        private readonly GameStateMechanic _gameState;
 
-        public StartBoilingMechanic(StartBoilingComponent component)
+        public StartBoilingMechanic(StartBoilingComponent component, CompleteBoilingMechanic completeBoiling,
+            BoilingProcessComponent boilingProcess, GameCameraMechanic camera, AnimationsDescription animations,
+            GameStateMechanic gameState)
         {
             Component = component;
+            _completeBoiling = completeBoiling;
+            _boilingProcess = boilingProcess;
+            _camera = camera;
+            _animations = animations;
+            _gameState = gameState;
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var completeBoilingSystem = (CompleteBoilingSystem)gameSystemsHandler.GetGameSystem(typeof(CompleteBoilingSystem));
-            var speedSystem = (GameSpeedSystem)gameSystemsHandler.GetGameSystem(typeof(GameSpeedSystem));
-            var processSystem = (BoilingProcessSystem)gameSystemsHandler.GetGameSystem(typeof(BoilingProcessSystem));
-            GameCameraSystem cameraSystem = (GameCameraSystem)gameSystemsHandler.GetGameSystem(typeof(GameCameraSystem));
-            
-            float duration = speedSystem.Component.AnimationsDescription.ClickAnimationsDuration;
-            completeBoilingSystem.Component.CompleteBoilingButtonContainer.SetActive(true, duration);
-            completeBoilingSystem.Mechanic.PlayTooltip(speedSystem);
-            
-            var boilCoffeeContainer = processSystem.Component.Container;
+            float duration = _animations.ClickAnimationsDuration;
+            _completeBoiling.Component.CompleteBoilingButtonContainer.SetActive(true, duration);
+            _completeBoiling.PlayTooltip();
+            var boilCoffeeContainer = _boilingProcess.Container;
             boilCoffeeContainer.SoundContainer.Play(SoundType.AppearSound);
             boilCoffeeContainer.IndicatorShakeTweenGroup.AnimateByUpdate = true;
             boilCoffeeContainer.ProcessBoilTweenGroup.AnimateByUpdate = true;
-            
-            cameraSystem.Mechanic.AnimateCameraMovement(boilCoffeeContainer.NormalCameraPoint, boilCoffeeContainer.BoildFocusCameraPoint,
-                speedSystem.Component.AnimationsDescription.Camera);
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.BoilingCoffee);
+            _camera.AnimateCameraMovement(boilCoffeeContainer.NormalCameraPoint, boilCoffeeContainer.BoildFocusCameraPoint,
+                _animations.Camera);
+            _gameState.ChangeState(GameStates.BoilingCoffee);
         }
 
         public void DisposeMechanic()

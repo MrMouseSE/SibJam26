@@ -1,17 +1,24 @@
 using GameScripts;
+using GameSystemsScripts.GameStateScripts;
 using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
 using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
-using ScenesOperatingScripts;
 
 namespace GameSystemsScripts.ScoreViewScripts.LevelViewScripts
 {
     public class LevelViewMechanic : IGameMechanic
     {
         public LevelViewComponent Component;
+        private readonly LevelHandlerComponent _levelHandler;
+        private readonly InterfaceScoreMechanic _interfaceScore;
+        private readonly GameStateMechanic _gameState;
 
-        public LevelViewMechanic(LevelViewComponent component)
+        public LevelViewMechanic(LevelViewComponent component, LevelHandlerComponent levelHandler,
+            InterfaceScoreMechanic interfaceScore, GameStateMechanic gameState)
         {
             Component = component;
+            _levelHandler = levelHandler;
+            _interfaceScore = interfaceScore;
+            _gameState = gameState;
         }
 
         public void SetViewContainer(LevelViewContainer container)
@@ -20,22 +27,20 @@ namespace GameSystemsScripts.ScoreViewScripts.LevelViewScripts
             Component.Container.DayIndex.text = "1";
             Component.Container.LevelIndex.text = "1";
         }
-        
-        public void ShowRequiredScore(GameSystemsHandler gameSystemsHandler)
+
+        public void ShowRequiredScore()
         {
-            var scoreSystem = (InterfaceScoreSystem)gameSystemsHandler.GetGameSystem(typeof(InterfaceScoreSystem));
-            scoreSystem.Mechanic.ShowRequiredScore(gameSystemsHandler);
+            _interfaceScore.ShowRequiredScore();
         }
 
-        public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)
+        public void UpdateMechanic(float deltaTime)
         {
-            var levelSystem = (LevelHandlerSystem)gameSystemsHandler.GetGameSystem(typeof(LevelHandlerSystem));
-            var day = levelSystem.Component.DaysDescription.DaysAchievementsDescriptions[levelSystem.Component.Day];
+            var day = _levelHandler.DaysDescription.DaysAchievementsDescriptions[_levelHandler.Day];
             Component.Container.DayIndex.text = day.DayIndex.ToString();
-            var level = day.LevelsAchievements[levelSystem.Component.Level];
+            var level = day.LevelsAchievements[_levelHandler.Level];
             Component.Container.LevelIndex.text = level.Level.ToString();
-            gameSystemsHandler.StateSystem.Mechanic.ChangeState(GameStates.DrawElements);
-            ShowRequiredScore(gameSystemsHandler);
+            _gameState.ChangeState(GameStates.DrawElements);
+            ShowRequiredScore();
         }
 
         public void DisposeMechanic()

@@ -4,6 +4,7 @@ using AnimationDescriptionsScripts;
 using CameraScripts;
 using CoffeeScripts;
 using CoffeeScripts.ElementsInventoryScripts;
+using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
@@ -52,7 +53,8 @@ namespace GameStartupScripts
         private GameSystemsHandler _gameSystemsHandler;
         private AudioMixerHandler _audioMixerHandler;
         private GameContext _context;
-        
+        private CoffeeGameFlow _flow;
+
         private void Awake()
         {
             GameCrashHandler.Install();
@@ -90,8 +92,9 @@ namespace GameStartupScripts
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
             StaticElementFactory.CoffeeDescription = CoffeeDescription;
             _context = new GameContext(AnimationsDescription, CoffeeDescription, DaysAchievementsDescription, CameraContainer);
+            _flow = new CoffeeGameFlow(_context.GameStateMechanic); // must exist before InitializeSystems: StartGame happens there
             _gameSystemsHandler = new GameSystemsHandler();
-            GameCrashHandler.ContextProvider = () => _gameSystemsHandler.StateSystem.Mechanic.Describe();
+            GameCrashHandler.ContextProvider = () => $"{_gameSystemsHandler.StateSystem.Mechanic.Describe()} Flow stage: {_flow.CurrentStage}.";
 
             _gameSystemsHandler.AddStateSystem(new GameStateSystem(_context.GameStateMechanic));
             _gameSystemsHandler.AddGameSystem(new GameCameraSystem(_context.CameraMechanic));
@@ -137,6 +140,9 @@ namespace GameStartupScripts
 
             await scenesLoading;
             SetMenuSceneActive();
+
+            // Divergence exceptions propagate to Bootstrap (UniTaskVoid) and reach GameCrashHandler.
+            await _flow.Run(this.GetCancellationTokenOnDestroy());
         }
 
         private void SetMenuSceneActive()

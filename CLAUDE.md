@@ -31,6 +31,7 @@ LoadGameComponent (точка входа): Awake → GameCrashHandler.Install + 
                                   Update → GameSystemsHandler.UpdateSystems (try → Crash)
  ├─ Addressables: сцены, пул звуков
  ├─ GameContext: все *Component и *Mechanic, зависимости через конструктор (граф в одном месте)
+ ├─ CoffeeGameFlow (зеркало): линейный Run() ждёт каждую стадию от старых систем, при расхождении — исключение
  └─ GameSystemsHandler: системы обновляются строго в порядке регистрации (List)
      └─ ~25 систем, каждая = *System (тонкая обёртка: условие запуска по GameState)
                              + *Component (данные)
@@ -92,7 +93,8 @@ while (true) {
 Шаги миграции (после каждого игра рабочая, каждый — отдельный коммит):
 1. Раннер: `Update()` вместо цикла через `Forget()`, крэш-обработчик, отказ от `async void`. **Сделано.**
 2. `GameContext` + внедрение через конструктор. **Сделано.**
-3. `CoffeeGameFlow` в режиме «зеркала»: на каждой стадии ждёт ухода старых систем из состояния, пишет лог.
+3. `CoffeeGameFlow` в режиме «зеркала»: на каждой стадии ждёт ухода старых систем из состояния, пишет лог. **Сделано**
+   (`GameFlowScripts/CoffeeGameFlow`, лог `[Flow]`, подписка на `GameStateMechanic.StateChanged`).
 4. Стадии по одной переводятся на прямые вызовы из `Run`, их `*System` удаляются:
    логика (Compare, Calculate, Approve, Level*, Reward, LevelView) → варка → выбор → async-стадии.
 5. Удалить `GameStateSystem`, `ChangeState`, `IGameSystem`, `IGameMechanic`, `GameSystemsHandler`;

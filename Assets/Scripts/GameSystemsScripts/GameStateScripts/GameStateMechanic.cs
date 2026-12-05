@@ -1,3 +1,4 @@
+using System;
 using GameScripts;
 using UnityEngine;
 
@@ -6,6 +7,7 @@ namespace GameSystemsScripts.GameStateScripts
     public class GameStateMechanic : IGameMechanic
     {
         public GameStateComponent Component;
+        public event Action<GameStates> StateChanged;
 
         public GameStateMechanic(GameStateComponent component)
         {
@@ -25,6 +27,7 @@ namespace GameSystemsScripts.GameStateScripts
             Component.History.Enqueue(transition);
             if (Component.History.Count > GameStateComponent.HistoryLength) Component.History.Dequeue();
             Debug.Log($"[GameState] {transition}");
+            StateChanged?.Invoke(newState);
         }
 
         /// <summary>Crash report context: current state and recent transitions.</summary>

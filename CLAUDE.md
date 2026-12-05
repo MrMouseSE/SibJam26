@@ -55,7 +55,8 @@ LoadGameComponent (раннер, composition root):
 - Баланс в ScriptableObject: `CoffeeDescription`, `CoffeeRecipeDescription`, `CoffeeElementDescription`,
   `DaysAchievementsDescription` → `DayAchievementsDescription` → `LevelAchievementDescription`,
   `AnimationsDescription`.
-- Инвентарь: статический `ElementsStaticInventory` поверх PlayerPrefs.
+- Инвентарь: статический `ElementsStaticInventory` в памяти, сбрасывается на каждом запуске; в PlayerPrefs
+  только рекорд (`InterfaceScoreMechanic`, ключ `MaxScore`).
 - Анимации: своя библиотека `TweenScripts/*`, `UniTaskAnimationLazyObject.PlayAsync()` (`Play()` — обёртка
   с `Forget()`; ещё подписываются на `AnimationCompleted` UI-кнопки меню и настройки).
 - Подсчёт: `(бодрость×мн + вкус×мн + цена рецепта) × мн. рецепта × мн. варки` (`CalculateResultMechanic.Calculate`).
@@ -77,7 +78,7 @@ LoadGameComponent (раннер, composition root):
 | 5 | Набор в руку + `ApproveRecipeMechanic` | **Исправлен.** Набор игнорирует количество, дубли в руке, счётчик уходит в минус | Инварианты данных |
 | 6 | `ElementsRedrawMechanic` | **Исправлен.** Нажатие «Заменить» без выбора оставляет флаг `true`, замена срабатывает позже сама | Залипшие флаги ввода |
 | 7 | `UniTaskAnimationLazyObject` + вызовы | **Исправлен.** `Play().Forget(); obj.AnimationCompleted += …` — при длительности 0 событие уходит до подписки; отмена не вызывает Completed → вечное ожидание. Стадии игры переведены на `await PlayAsync()`, остались кнопки меню и настройки | Порядок подписки / async |
-| 8 | `LoadGameComponent.Awake`, `ElementsStaticInventory` | Стартовые ингредиенты перезаписываются в PlayerPrefs на каждом запуске, сохранение не вызывается | Персистентность |
+| 8 | `LoadGameComponent.Awake`, `ElementsStaticInventory` | **Исправлен.** Стартовые ингредиенты перезаписывались в PlayerPrefs на каждом запуске, сохранение не вызывалось. Решение: инвентарь живёт в памяти и сбрасывается каждый запуск (`ResetToStart`), между запусками сохраняется только рекорд | Персистентность |
 | 9 | `ElementSelectionMechanic.Tick` + `FillRecipeMechanic.Tick` | **Исправлен.** Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |
 | 10 | `CompleteBoilingMechanic` | **Исправлен.** Было: без проверки состояния кнопка варки в любом состоянии переводила игру в `CalculateValue`. После 4b переход ведёт flow, но флаг `IsBoilingComplete` от нажатия вне варки залипает → следующая варка завершается на первом кадре | Залипшие флаги ввода |
 

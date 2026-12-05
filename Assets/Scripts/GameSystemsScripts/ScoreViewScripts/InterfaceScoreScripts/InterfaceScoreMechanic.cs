@@ -9,6 +9,8 @@ namespace GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts
 {
     public class InterfaceScoreMechanic
     {
+        private const string MaxScoreKey = "MaxScore";
+
         public InterfaceScoreComponent Component;
         private readonly LevelHandlerComponent _levelHandler;
         private readonly CoffeeDescription _coffee;
@@ -26,8 +28,14 @@ namespace GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts
         public void SetContainer(InterfaceScoreContainer interfaceScoreContainer)
         {
             Component.Container = interfaceScoreContainer;
-            Component.Container.MaximumScoreText.ScoreText.text = PlayerPrefs.GetString("MaxScore");
-            Component.Container.PreviousScoreText.ScoreText.text = PlayerPrefs.GetString("PreviousScore");
+            var maxScoreText = Component.Container.MaximumScoreText;
+            Component.MaximumReachedScore = PlayerPrefs.GetFloat(MaxScoreKey, 0f);
+            maxScoreText.CurrentValue = Component.MaximumReachedScore; // the next score animation starts from the saved value
+            // "0" is the format CountTweenAnimation uses for score texts
+            maxScoreText.ScoreText.text = Component.MaximumReachedScore > 0f
+                ? Component.MaximumReachedScore.ToString("0")
+                : string.Empty;
+            Component.Container.PreviousScoreText.ScoreText.text = string.Empty; // previous score is per launch
             ShowRequiredScore();
         }
 
@@ -49,6 +57,8 @@ namespace GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts
             if (Component.MaximumReachedScore < resultValue)
             {
                 Component.MaximumReachedScore = resultValue;
+                PlayerPrefs.SetFloat(MaxScoreKey, resultValue);
+                PlayerPrefs.Save();
                 container.MaximumScoreText.SetScoreToAnimation(resultValue);
                 UniTaskAnimationLazyObject animMaxObj = new(container.MaximumScoreText.ScoreAnimation,
                     ref container.MaximumScoreText.CancToken, duration, true);

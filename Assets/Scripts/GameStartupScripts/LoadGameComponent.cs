@@ -105,12 +105,7 @@ namespace GameStartupScripts
             SettingsHandler.Mixer = _audioMixerHandler;
             var scenesLoading = SceneLoadingHandler.LoadScenes(ScenesLoadAtStart);
 
-            foreach (var startAvailableElement in CoffeeDescription.StartAvailableElements)
-            {
-                PlayerPrefs.SetInt(startAvailableElement.ElementName, CoffeeDescription.StartElementCount);
-            }
-
-            ElementsStaticInventory.LoadCurrentAvailableElements(CoffeeDescription);
+            ElementsStaticInventory.ResetToStart(CoffeeDescription); // the inventory is per launch, nothing is persisted (bug #8)
             _context.HandMechanic.InitializeHandValues(); // was ElementsHandSystem.Initialize
             _context.HandMechanic.FixHandCounts();
 

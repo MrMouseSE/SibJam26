@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace CoffeeScripts.ElementsInventoryScripts
 {
+    /// <summary>In-memory inventory of the current run; reset every launch (bug #8).</summary>
     public static class ElementsStaticInventory
     {
         public static readonly Dictionary<string, int> CurrentAvailableElements = new();
@@ -17,19 +18,17 @@ namespace CoffeeScripts.ElementsInventoryScripts
             CurrentAvailableElements[element]--;
         }
 
-        public static void SaveCurrentAvailableElements()
+        public static void ResetToStart(CoffeeDescription description)
         {
-            foreach (KeyValuePair<string, int> pair in CurrentAvailableElements)
-            {
-                PlayerPrefs.SetInt(pair.Key, pair.Value);
-            }
-        }
-
-        public static void LoadCurrentAvailableElements(CoffeeDescription description)
-        {
+            CurrentAvailableElements.Clear();
             foreach (var element in description.Elements)
             {
-                CurrentAvailableElements.Add(element.ElementName, PlayerPrefs.GetInt(element.ElementName, 0));
+                CurrentAvailableElements[element.ElementName] = 0;
+            }
+
+            foreach (var element in description.StartAvailableElements)
+            {
+                CurrentAvailableElements[element.ElementName] = description.StartElementCount;
             }
         }
     }

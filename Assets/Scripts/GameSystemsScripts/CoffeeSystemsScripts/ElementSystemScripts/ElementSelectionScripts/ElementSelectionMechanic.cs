@@ -22,6 +22,7 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSe
 
         public void Tick()
         {
+            Component.CurrentTouchedContainer = null; // only a click in this frame selects (bug #9)
             if (!_input.MouseWasPressedThisFrame) return;
             if (_input.MousePressedHitColliders.Count == 0) return;
             Component.CurrentTouchedContainer = _input.MousePressedHitColliders[0].GetComponent<ElementContainer>();

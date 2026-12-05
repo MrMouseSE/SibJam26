@@ -78,7 +78,7 @@ LoadGameComponent (раннер, composition root):
 | 6 | `ElementsRedrawMechanic` | **Исправлен.** Нажатие «Заменить» без выбора оставляет флаг `true`, замена срабатывает позже сама | Залипшие флаги ввода |
 | 7 | `UniTaskAnimationLazyObject` + вызовы | `Play().Forget(); obj.AnimationCompleted += …` — при длительности 0 событие уходит до подписки; отмена не вызывает Completed → вечное ожидание. Стадии игры переведены на `await PlayAsync()`, остались кнопки меню и настройки | Порядок подписки / async |
 | 8 | `LoadGameComponent.Awake`, `ElementsStaticInventory` | Стартовые ингредиенты перезаписываются в PlayerPrefs на каждом запуске, сохранение не вызывается | Персистентность |
-| 9 | `ElementSelectionMechanic.Tick` + `FillRecipeMechanic.Tick` | Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |
+| 9 | `ElementSelectionMechanic.Tick` + `FillRecipeMechanic.Tick` | **Исправлен.** Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |
 | 10 | `CompleteBoilingMechanic` | **Исправлен.** Было: без проверки состояния кнопка варки в любом состоянии переводила игру в `CalculateValue`. После 4b переход ведёт flow, но флаг `IsBoilingComplete` от нажатия вне варки залипает → следующая варка завершается на первом кадре | Залипшие флаги ввода |
 
 Чек-лист аудита по этим классам — `Docs/AuditChecklist.md`.

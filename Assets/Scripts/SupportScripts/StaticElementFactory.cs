@@ -6,9 +6,8 @@ namespace SupportScripts
     {
         public static CoffeeDescription CoffeeDescription;
 
-        public static void SetValuesToContainer(ElementContainer container)
+        public static void SetValuesToContainer(ElementContainer container, CoffeeElementDescription elementDescription)
         {
-            var elementDescription = CoffeeDescription.GetRandomElementDescription();
             container.ElementName = elementDescription.ElementName;
             container.Rarity = elementDescription.Rarity;
             container.Sprite = elementDescription.Sprite;

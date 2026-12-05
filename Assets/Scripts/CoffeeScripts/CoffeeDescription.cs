@@ -17,13 +17,9 @@ namespace CoffeeScripts
         public List<CoffeeElementDescription> Elements;
         public ElementsHandDescription ElementsHand;
 
-        public CoffeeElementDescription GetRandomElementDescription()
+        public CoffeeElementDescription GetElementDescription(string elementName)
         {
-            var elems = ElementsStaticInventory.CurrentAvailableElements.Where(x => x.Value > 0);
-            var elementsAvailableList = elems.ToList();
-            int index = Random.Range(0, elementsAvailableList.Count);
-            string elementName = elementsAvailableList[index].Key;
-            return Elements.FirstOrDefault(x => x.ElementName == elementName);
+            return Elements.First(x => x.ElementName == elementName);
         }
     }
 }

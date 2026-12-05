@@ -121,7 +121,7 @@ namespace GameStartupScripts
             HandMechanic = new ElementsHandMechanic(Hand);
             DrawMechanic = new ElementsDrawMechanic(Draw, Hand, animations);
             SelectionButtonsMechanic = new SelectionButtonMechanic(SelectionButtons, animations);
-            RedrawMechanic = new ElementsRedrawMechanic(Redraw, Hand, FillRecipe, animations);
+            RedrawMechanic = new ElementsRedrawMechanic(Redraw, Hand, Draw, FillRecipe, animations);
             ElementSelectionMechanic = new ElementSelectionMechanic(ElementSelection, animations, Input);
             CompleteSelectionMechanic = new CompleteSelectionMechanic(CompleteSelection, FillRecipe, Hand,
                 SelectionButtons, Draw, animations);

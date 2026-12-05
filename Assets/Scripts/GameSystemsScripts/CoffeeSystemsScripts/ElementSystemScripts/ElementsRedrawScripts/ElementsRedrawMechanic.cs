@@ -1,5 +1,8 @@
+using System.Linq;
 using AnimationDescriptionsScripts;
+using CoffeeScripts.ElementsInventoryScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
+using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsDrawScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
 using SupportScripts;
@@ -11,14 +14,16 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
     {
         public ElementsRedrawComponent Component;
         private readonly ElementsHandComponent _hand;
+        private readonly ElementsDrawComponent _draw;
         private readonly FillRecipeComponent _fillRecipe;
         private readonly AnimationsDescription _animations;
 
         public ElementsRedrawMechanic(ElementsRedrawComponent component, ElementsHandComponent hand,
-            FillRecipeComponent fillRecipe, AnimationsDescription animations)
+            ElementsDrawComponent draw, FillRecipeComponent fillRecipe, AnimationsDescription animations)
         {
             Component = component;
             _hand = hand;
+            _draw = draw;
             _fillRecipe = fillRecipe;
             _animations = animations;
         }
@@ -50,9 +55,16 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsR
                 animTooltipObj.Play().Forget();
                 Component.RedrawButtonContainer.SetActive(false, _animations.ActivateAnimationDuration);
             }
+            var inHand = _draw.DrawedElements
+                .Where(x => !_fillRecipe.RecipeContainers.Contains(x))
+                .Select(x => x.ElementName)
+                .ToList();
             foreach (var recipeContainer in _fillRecipe.RecipeContainers)
             {
-                StaticElementFactory.SetValuesToContainer(recipeContainer);
+                string elementName = ElementDeck.PickAvailable(ElementsStaticInventory.CurrentAvailableElements, inHand);
+                inHand.Add(elementName);
+                StaticElementFactory.SetValuesToContainer(recipeContainer,
+                    StaticElementFactory.CoffeeDescription.GetElementDescription(elementName));
                 float duration = _animations.ElementsAnimationDescription.ElementSelectionAnimationDuration;
                 UniTaskAnimationLazyObject animObj = new(recipeContainer.ElementSelectAnimation, ref recipeContainer.CancelToken,
                     duration, !recipeContainer.IsSelected);

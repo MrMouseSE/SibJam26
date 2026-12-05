@@ -1,4 +1,7 @@
+using System;
+using System.Collections.Generic;
 using System.Threading;
+using CoffeeScripts.ElementsInventoryScripts;
 using Cysharp.Threading.Tasks;
 using AnimationDescriptionsScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
@@ -23,7 +26,9 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsD
 
         public async UniTask Draw()
         {
-            int currentElementToDrawCount = _hand.CurrentHandSlotCapacity;
+            var inventory = ElementsStaticInventory.CurrentAvailableElements;
+            int currentElementToDrawCount = Math.Min(_hand.CurrentHandSlotCapacity, ElementDeck.CountAvailable(inventory));
+            var dealtSoFar = new List<string>();
             Component.DrawedElements.Clear();
             for (var index = 0; index < Component.Container.ElementContainers.Count; index++)
             {
@@ -38,9 +43,14 @@ namespace GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsD
                 container.IsUsedInGame = isUsed;
                 container.ElementCollider.enabled = isUsed;
                 container.AnimationsDescription = _animations;
-                StaticElementFactory.SetValuesToContainer(container);
                 if (isUsed)
+                {
+                    string elementName = ElementDeck.PickAvailable(inventory, dealtSoFar);
+                    dealtSoFar.Add(elementName);
+                    StaticElementFactory.SetValuesToContainer(container,
+                        StaticElementFactory.CoffeeDescription.GetElementDescription(elementName));
                     Component.DrawedElements.Add(container);
+                }
             }
             Component.Container.AppearAnimation.SetForceState(true);
             CancellationTokenSource cts = new CancellationTokenSource();

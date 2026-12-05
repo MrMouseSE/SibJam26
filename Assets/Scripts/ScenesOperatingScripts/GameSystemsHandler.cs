@@ -1,27 +1,21 @@
 using System;
 using System.Collections.Generic;
-using System.Threading;
-using Cysharp.Threading.Tasks;
 using GameSystemsScripts;
 using GameSystemsScripts.GameStateScripts;
-using UnityEngine;
 
 namespace ScenesOperatingScripts
 {
     public class GameSystemsHandler
     {
         public GameStateSystem StateSystem;
-        
+
         public Dictionary<Type, IGameSystem> GameSystems = new Dictionary<Type, IGameSystem>();
 
-        private CancellationTokenSource _updateCancellationTokenSource = new CancellationTokenSource();
-        private bool _isProcess;
-        
-        public GameSystemsHandler()
-        {
-            _isProcess = true;
-            UpdateSystems(_updateCancellationTokenSource.Token).Forget();
-        }
+        // Systems update strictly in registration order: some of them pass data to each other
+        // within one frame (Input -> ElementSelection -> FillRecipe, BoilingProcess -> CompleteBoiling).
+        private readonly List<IGameSystem> _orderedSystems = new List<IGameSystem>();
+
+        public bool IsRunning { get; private set; } = true;
 
         public void AddStateSystem(GameStateSystem stateSystem)
         {
@@ -32,11 +26,13 @@ namespace ScenesOperatingScripts
         public void AddGameSystem(IGameSystem gameSystem)
         {
             GameSystems.Add(gameSystem.GetType(), gameSystem);
+            _orderedSystems.Add(gameSystem);
         }
 
         public void RemoveGameSystem(IGameSystem gameSystem)
         {
             GameSystems.Remove(gameSystem.GetType());
+            _orderedSystems.Remove(gameSystem);
         }
 
         public IGameSystem GetGameSystem(Type type)
@@ -46,31 +42,28 @@ namespace ScenesOperatingScripts
 
         public void InitializeSystems()
         {
-            foreach (var gameSystem in GameSystems)
+            foreach (var gameSystem in _orderedSystems)
             {
-                gameSystem.Value.Initialize(this);
+                gameSystem.Initialize(this);
             }
         }
 
-        private async UniTask UpdateSystems(CancellationToken token)
+        /// <summary>One frame of the game. Called from the runner's Update; exceptions are not caught here.</summary>
+        public void UpdateSystems(float deltaTime)
         {
-            while (_isProcess)
+            foreach (var gameSystem in _orderedSystems)
             {
-                foreach (var gameSystem in GameSystems)
-                {
-                    gameSystem.Value.UpdateSystem(this, Time.deltaTime);
-                }
-                await UniTask.Yield();
+                if (!IsRunning) return;
+                gameSystem.UpdateSystem(this, deltaTime);
             }
         }
 
         public void DisposeSystems()
         {
-            _isProcess = false;
-            _updateCancellationTokenSource.Cancel();
-            foreach (var gameSystem in GameSystems)
+            IsRunning = false;
+            foreach (var gameSystem in _orderedSystems)
             {
-                gameSystem.Value.DisposeSystem();
+                gameSystem.DisposeSystem();
             }
         }
     }

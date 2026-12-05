@@ -18,7 +18,7 @@
 
 ## Стек
 
-- Unity 6.3, URP 17.7, Input System, Addressables 5, UniTask (git), Test Framework 1.9.
+- Unity 7000.0.0a23 (альфа Unity 7), URP 17.7, Input System, Addressables 5, UniTask (git), Test Framework 1.9.
 - ~4,6 тыс. строк C# в `Assets/Scripts`, весь код авторский.
 - Ветки: `main`, `develop`, `coffee-game-mechanics` (текущая), плюс старые эксперименты.
 
@@ -27,9 +27,10 @@
 ### Сейчас (до миграции)
 
 ```
-LoadGameComponent.Awake (точка входа, async void)
+LoadGameComponent (точка входа): Awake → GameCrashHandler.Install + Bootstrap (UniTaskVoid),
+                                  Update → GameSystemsHandler.UpdateSystems (try → Crash)
  ├─ Addressables: сцены, пул звуков
- └─ GameSystemsHandler: Dictionary<Type, IGameSystem>, цикл UniTask.Yield каждый кадр
+ └─ GameSystemsHandler: системы обновляются строго в порядке регистрации (List), поиск — Dictionary
      └─ ~27 систем, каждая = *System (условие запуска по GameState)
                              + *Component (данные)
                              + *Mechanic (логика, IGameMechanic.UpdateMechanic)
@@ -48,7 +49,7 @@ LoadGameComponent.Awake (точка входа, async void)
 - Анимации: своя библиотека `TweenScripts/*`, запуск через `UniTaskAnimationLazyObject`.
 - Подсчёт: `(бодрость×мн + вкус×мн + цена рецепта) × мн. рецепта × мн. варки`
   (`CalculateResultMechanic`).
-- Скрытая зависимость от порядка вставки в `Dictionary`: `Input` → `ElementSelection` → `FillRecipe`
+- Зависимость от порядка регистрации (раньше — скрытая, через порядок `Dictionary`; теперь явный список): `Input` → `ElementSelection` → `FillRecipe`
   (передают `CurrentTouchedContainer` в одном кадре) и `BoilingProcess` → `CompleteBoiling`
   (иначе `CalculateValue` возьмёт старый `BoilMultiplier`).
 
@@ -101,7 +102,7 @@ while (true) {
 |---|---|---|---|
 | 1 | `LevelCompleteMechanic.cs` | `IsLevelCompleted` ставится в `true` и никогда не сбрасывается → после первой победы проиграть нельзя | Сброс состояния |
 | 2 | `LevelHandlerMechanic.cs` | `Level++` доходит до `Count`, сравнение `== Count` и `Day < Count` вместо `Count - 1` → IndexOutOfRange в `LevelViewMechanic`, `IsGameComplete` недостижим | Граничные условия |
-| 3 | `GameSystemsHandler.UpdateSystems` | Цикл запущен через `.Forget()` → исключение молча убивает цикл, игра висит без явной ошибки. Фикс — не try/catch, а крэш-обработчик (см. «Fail-fast») | Проглоченные исключения |
+| 3 | `GameSystemsHandler.UpdateSystems` | **Исправлен:** цикл в `LoadGameComponent.Update()`, `GameCrashHandler` останавливает игру на первом исключении (см. «Fail-fast»), `async void` убраны | Проглоченные исключения |
 | 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → `Random.Range(0,0)` → `list[0]` → исключение (→ №3). Рантайм не трогаем, фикс — правило в Data Validator | Пустые коллекции (данные) |
 | 5 | Набор в руку + `ApproveRecipeMechanic` | Набор игнорирует количество, дубли в руке, счётчик уходит в минус | Инварианты данных |
 | 6 | `ElementsRedrawMechanic` | Нажатие «Заменить» без выбора оставляет флаг `true`, замена срабатывает позже сама | Залипшие флаги ввода |
@@ -110,12 +111,16 @@ while (true) {
 | 9 | `ElementSelectionSystem` + `FillRecipeMechanic` | Клик мимо коллайдера не сбрасывает `CurrentTouchedContainer`, а `FillRecipe` всё равно запускается → прошлый ингредиент снова добавляется/убирается из рецепта без изменения на экране | Устаревшие данные между кадрами |
 | 10 | `CompleteBoilingSystem` | Нет проверки состояния → нажатие кнопки варки (или залипший флаг) в любом состоянии переводит игру в `CalculateValue` | Залипшие флаги ввода |
 
-Также: `async void Awake` в точке входа и `SceneLoadingHandler.LoadScenes` (исключения теряются).
+Чек-лист аудита по этим классам — `Docs/AuditChecklist.md`.
 
 ## Правила работы с кодом
 
-- Unity Editor запускает только владелец. Изменения в коде проверяются компиляцией и EditMode-тестами;
-  сцены/префабы/ассеты без явной просьбы не трогать (YAML Unity легко сломать).
+- Unity Editor запускает только владелец. Изменения в коде проверяются компиляцией и EditMode-тестами
+  через Unity CLI в открытом редакторе (`unity recompile`, `unity command test run --mode editor`,
+  `unity command console get`); смоук — `unity command editor.playmode start` + лог `[GameState]`.
+  Сцены/префабы/ассеты без явной просьбы не трогать (YAML Unity легко сломать).
+- Ограничение CLI: `runtime simulate_pointer` не доходит до игрового опроса `Mouse.current` (выбор
+  ингредиентов); кнопка «Новая игра» (`OnMouse*`) нажимается. Полный проход раунда — вручную владельцем.
 - Не менять `.meta` файлы и GUID. Новые скрипты — без .meta (Unity создаст сам).
 - Каждый фикс бага — отдельный коммит + EditMode-тест, воспроизводящий баг, + пункт в чек-листе аудита.
 - Editor-тулы — в `Assets/Tools/<ToolName>/` с собственным `.asmdef` (Editor-only платформа),

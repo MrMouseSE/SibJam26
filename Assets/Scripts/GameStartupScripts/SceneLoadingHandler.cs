@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using ScenesOperatingScripts;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -12,22 +13,18 @@ namespace GameStartupScripts
     public static class SceneLoadingHandler
     {
         public static Dictionary<string, (AsyncOperationHandle<SceneInstance>, ISceneRoot)> SceneRoots = new();
-    
-        public static Action OnSceneLoaded;
 
-        public static async void LoadScenes(AssetReference[] scenesLoadAtStart)
+        public static async UniTask LoadScenes(AssetReference[] scenesLoadAtStart)
         {
             Task[] tasks = new Task[scenesLoadAtStart.Length];
             for (var index = 0; index < scenesLoadAtStart.Length; index++)
             {
-                var location = scenesLoadAtStart[index];
-                tasks[index] = LoadScenes(location);
+                tasks[index] = LoadScene(scenesLoadAtStart[index]);
             }
             await Task.WhenAll(tasks);
-            OnSceneLoaded?.Invoke();
         }
 
-        private static async Task<SceneInstance> LoadScenes(AssetReference sceneLocation)
+        private static async Task<SceneInstance> LoadScene(AssetReference sceneLocation)
         {
             var handle = Addressables.LoadSceneAsync(sceneLocation, LoadSceneMode.Additive, true);
             await handle.Task;

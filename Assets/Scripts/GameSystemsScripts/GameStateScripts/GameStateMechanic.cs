@@ -22,7 +22,16 @@ namespace GameSystemsScripts.GameStateScripts
         {
             Component.PreviousGameState = Component.CurrentGameState;
             Component.CurrentGameState = newState;
-            Debug.Log($"[GameState] {Component.PreviousGameState} -> {newState} (frame {Time.frameCount})");
+            var transition = $"{Component.PreviousGameState} -> {newState} (frame {Time.frameCount})";
+            Component.History.Enqueue(transition);
+            if (Component.History.Count > GameStateComponent.HistoryLength) Component.History.Dequeue();
+            Debug.Log($"[GameState] {transition}");
+        }
+
+        /// <summary>Crash report context: current state and recent transitions.</summary>
+        public string Describe()
+        {
+            return $"State: {Component.CurrentGameState}. Recent transitions: {string.Join("; ", Component.History)}";
         }
 
         public void UpdateMechanic(GameSystemsHandler gameSystemsHandler, float deltaTime)

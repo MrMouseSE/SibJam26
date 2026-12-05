@@ -1,4 +1,5 @@
 using System;
+using Cysharp.Threading.Tasks;
 using AnimationDescriptionsScripts;
 using CameraScripts;
 using CoffeeScripts;
@@ -53,12 +54,45 @@ namespace GameStartupScripts
         private GameSystemsHandler _gameSystemsHandler;
         private AudioMixerHandler _audioMixerHandler;
         
-        public async void Awake()
+        private void Awake()
+        {
+            GameCrashHandler.Install();
+            enabled = false; // Update starts once the systems are initialized
+            Bootstrap().Forget(); // an exception here reaches GameCrashHandler via UniTaskScheduler
+        }
+
+        private void Update()
+        {
+            if (GameCrashHandler.HasCrashed || !_gameSystemsHandler.IsRunning)
+            {
+                enabled = false;
+                return;
+            }
+
+            try
+            {
+                _gameSystemsHandler.UpdateSystems(Time.deltaTime);
+            }
+            catch (Exception exception)
+            {
+                // Not "log and continue": the crash handler stops the game.
+                GameCrashHandler.Crash(exception);
+                enabled = false;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            GameCrashHandler.Uninstall();
+        }
+
+        private async UniTaskVoid Bootstrap()
         {
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
             StaticElementFactory.CoffeeDescription = CoffeeDescription;
             _gameSystemsHandler = new GameSystemsHandler();
-            
+            GameCrashHandler.ContextProvider = () => _gameSystemsHandler.StateSystem.Mechanic.Describe();
+
             _gameSystemsHandler.AddStateSystem(new GameStateSystem());
             _gameSystemsHandler.AddGameSystem(new GameCameraSystem(CameraContainer));
             _gameSystemsHandler.AddGameSystem(new GameInputSystem());
@@ -92,21 +126,23 @@ namespace GameStartupScripts
             
             _audioMixerHandler = new AudioMixerHandler(GameAudioMixer);
             SettingsHandler.Mixer = _audioMixerHandler;
-            SceneLoadingHandler.LoadScenes(ScenesLoadAtStart);
-            SceneLoadingHandler.OnSceneLoaded += SetMenuSceneActive;
+            var scenesLoading = SceneLoadingHandler.LoadScenes(ScenesLoadAtStart);
 
             foreach (var startAvailableElement in CoffeeDescription.StartAvailableElements)
             {
                 PlayerPrefs.SetInt(startAvailableElement.ElementName, CoffeeDescription.StartElementCount);
             }
-            
+
             ElementsStaticInventory.LoadCurrentAvailableElements(CoffeeDescription);
             _gameSystemsHandler.InitializeSystems();
+            enabled = true;
+
+            await scenesLoading;
+            SetMenuSceneActive();
         }
 
         private void SetMenuSceneActive()
         {
-            SceneLoadingHandler.OnSceneLoaded -= SetMenuSceneActive;
             foreach (var sceneRoot in SceneLoadingHandler.SceneRoots)
             {
                 sceneRoot.Value.Item2.InitializeSceneSystems(_gameSystemsHandler);

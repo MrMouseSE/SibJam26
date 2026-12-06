@@ -69,6 +69,15 @@ def counter_layer(size):
     return img, np.asarray(mask) > 127
 
 
+def placement(sliced, n, cx, s, horizon):
+    """Where customer n stands at depth s: (sprite path, scaled size, top-left, waist y). Same SCALE for all."""
+    path = next(pathlib.Path(sliced).glob(f"Customer{n:02d}*.png"))
+    w, h = Image.open(path).size
+    size = (round(w * SCALE * s), round(h * SCALE * s))
+    bottom = round(horizon + (WAIST_Y - horizon) * s)
+    return path, size, (cx - size[0] // 2, bottom - size[1]), bottom
+
+
 def main():
     sliced, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
     names = sys.argv[3:] or list(CAFES)
@@ -83,11 +92,8 @@ def main():
         hidden = np.zeros(scene.size[::-1], bool)  # opaque pixels of people already drawn in front
         layers = []
         for n, cx, s in sorted(cfg["queue"], key=lambda q: -q[2]):  # nearest first, to know who hides whom
-            sprite = Image.open(next(sliced.glob(f"Customer{n:02d}*.png")))
-            k = SCALE * s
-            sprite = tint(sprite.resize((round(sprite.width * k), round(sprite.height * k)), Image.LANCZOS), people_gain)
-            bottom = round(horizon + (WAIST_Y - horizon) * s)
-            x0, y0 = cx - sprite.width // 2, bottom - sprite.height
+            path, size, (x0, y0), bottom = placement(sliced, n, cx, s, horizon)
+            sprite = tint(Image.open(path).resize(size, Image.LANCZOS), people_gain)
             # the waist cut (bottom row) is hidden by the counter or by people standing in front
             row = np.asarray(sprite)[-1, :, 3] > 128
             xs = np.clip(np.arange(sprite.width)[row] + x0, 0, scene.width - 1)

@@ -14,6 +14,17 @@
 | 07 | `Customer07_StudentBoy` | Студент | 15 | `Customer15_FriendMan` | Друг детства |
 | 08 | `Customer08_StudentGirl` | Студент | 16 | `Customer16_FriendWoman` | Друг детства |
 
+### Альтернативный вариант (грубее) — не финализирован
+
+`Customers/Alternative/Customer01_Grandma_Alt` … `Customer16_FriendWoman_Alt` — те же 16 архетипов в более
+грубой манере: почти карандашный незамкнутый контур, акварель пятнами, местами не докрашено. Оставлен для
+сравнения, выбор между основным и альтернативным — позже. Известное: в тёмных залах фигуры выглядят слишком
+светлыми, по краю местами тонкая розовая кайма от фона, на газете сплетника проступает надпись.
+
+Получен так: промпт `customers_sheet_03_rougher.md` (Flash, 4K, те же задники как образец) рисует на бежевой
+бумаге — фон заменён правкой `customers_sheet_03_fix_magenta.md` с листом как `--ref` (рисунок не меняется),
+дальше та же нарезка с `--names <Имя>_Alt,...`.
+
 ## Правила постановки в сцену
 
 - Масштаб у всех одинаковый: размеры персонажей относительно друг друга берутся с листа как есть.
@@ -40,6 +51,35 @@
    uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Customers --peel-white 12 --names Grandma,Grandpa,ChatterboxWoman,ChatterboxMan,OfficeWoman,OfficeMan,StudentBoy,StudentGirl,GourmetMan,GourmetWoman,GossipWoman,GossipMan,BloggerWoman,BloggerMan,FriendMan,FriendWoman
    ```
 3. Импорт в открытом редакторе: `unity command script eval --file Tools/ImageGen/unity/import_customers.cs --result-only`.
+
+## Нормали и реакция на свет
+
+Чтобы посетители реагировали на источники света (и одни и те же спрайты выглядели по-разному в приходе,
+покупке и айдле под разными лампами), у каждого спрайта есть карта нормалей:
+`Customers/Normals/<имя>_Normal.png` и `Customers/Alternative/Normals/<имя>_Normal.png`. Формат — tangent space,
+OpenGL (зелёный = вверх), как ждёт Unity для Normal map.
+
+Рисунок плоский, поэтому высота строится из формы (`Tools/ImageGen/compose/normals.py`):
+- **тело** — силуэт «надувается» подушкой: свет обтекает фигуру; срез по поясу не скругляется (тело идёт ниже);
+- **части** — области между линиями туши надуваются отдельно и слабо: лицо, руки, рукава читаются как объёмы;
+- **деталь** — немного фактуры мазков (темнее = глубже).
+
+Веса подобраны мягкие под акварель (`BODY_W, PARTS_W, DETAIL_W = 1.0, 0.22, 2.0`); если поднять части и деталь,
+получается рельеф «как резьба» — для этого стиля не подходит.
+
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/normals.py Assets/Content/Textures/Sprites/Customers Assets/Content/Textures/Sprites/Customers/Normals
+```
+
+**Симуляция:** `Tools/ImageGen/compose/light_demo.py out.html` собирает одну HTML-страницу (WebGL): очередь
+приходит и стоит в айдле, лампа следует за мышью, подвесная лампа качается и мерцает, свет из окна; кафе 1 и 3,
+основной и альтернативный вариант, режим «карта нормалей» и «свет без нормалей» для сравнения. Страницу больше
+~5 МБ открывать через локальный сервер (`python -m http.server`).
+
+**В Unity:** `import_customers.cs` импортирует нормали как Normal map и вешает их на свой спрайт вторичной
+текстурой `_NormalMap`. Проект остаётся на 3D Universal Renderer (`Assets/Settings/PC_Renderer.asset`, решено
+2026-12-06): 2D-свет (`Light2D`) не используем, для спрайтов посетителей пишем свой шейдер, который читает
+`_NormalMap` и освещается обычными источниками света URP (ещё не сделан).
 
 Проверять на листе: фон ровный пурпурный (бледно-розовый не вырезается), нет нарисованных полос стойки
 и белых промежутков между ячейками, нет читаемого текста на газетах и бейджах.

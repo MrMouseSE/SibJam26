@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace StationScripts
 {
@@ -10,5 +11,8 @@ namespace StationScripts
         public string Name;
         public int BasePrice;
         public List<StationId> Steps = new();
+
+        /// <summary>The cup the drink is served in (shown on the serving tray).</summary>
+        public Sprite Cup;
     }
 }

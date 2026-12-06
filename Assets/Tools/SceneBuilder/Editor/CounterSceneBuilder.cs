@@ -12,6 +12,7 @@ using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using TMPro;
@@ -252,6 +253,12 @@ namespace SceneBuilder
                     continue;
                 }
 
+                if (id == StationId.Serve)
+                {
+                    stations.Add(BuildServeStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    continue;
+                }
+
                 var st = new GameObject("Station_" + id);
                 st.transform.SetParent(ct, false);
                 st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
@@ -340,6 +347,8 @@ namespace SceneBuilder
 
             var pantryView = BuildPantryView(ct, pantryItems);
 
+            var serveView = BuildServeView(ct);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
@@ -349,6 +358,7 @@ namespace SceneBuilder
             so.FindProperty("SteamView").objectReferenceValue = steamView;
             so.FindProperty("LatteArtView").objectReferenceValue = latteArtView;
             so.FindProperty("PantryView").objectReferenceValue = pantryView;
+            so.FindProperty("ServeView").objectReferenceValue = serveView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -785,6 +795,141 @@ namespace SceneBuilder
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
                 StationTitles.Title(StationId.LatteArt), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
             return sv;
+        }
+
+        /// <summary>The serving station: a saucer with an empty cup on it.</summary>
+        private static StationViewContainer BuildServeStation(Transform ct, float bx, float by)
+        {
+            const float scale = 0.45f;
+            var saucerSprite = LoadServeSprite("Saucer");
+            var cupSprite = LoadServeSprite("Cup_Cappuccino_Empty");
+
+            var st = new GameObject("Station_Serve");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Serve;
+
+            var saucerW = saucerSprite.bounds.size.x * scale;
+            var saucerH = saucerSprite.bounds.size.y * scale;
+            var saucer = SpriteObject("Saucer", st.transform, Vector3.zero, saucerSprite, scale, 12);
+            var cupH = cupSprite.bounds.size.y * scale;
+            var cupY = saucerH / 2f; // the cup stands on the saucer center
+            SpriteObject("Cup", st.transform, new Vector3(0f, cupY, -0.01f), cupSprite, scale, 13);
+
+            var top = Mathf.Max(saucerH, cupY + cupH);
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, top / 2f, 0f);
+            col.size = new Vector3(saucerW, top, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Serve;
+            sv.Body = saucer;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
+                StationTitles.Title(StationId.Serve), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+            return sv;
+        }
+
+        /// <summary>
+        /// A draggable sprite of the given world width. The DragItem sits on an empty object whose pivot is the visual
+        /// center of the sprite, so the drop distances and the tilt are measured from the middle of the thing.
+        /// </summary>
+        private static DragItem DragSprite(string name, Transform parent, Vector3 localPos, Sprite sprite, float width,
+            int order, DragItemKind kind)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var scale = width / sprite.bounds.size.x;
+            go.transform.localScale = new Vector3(scale, scale, scale);
+            var sr = SpriteObject("Sprite", go.transform, -sprite.bounds.center, sprite, 1f, order);
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(sprite.bounds.size.x, sprite.bounds.size.y, 0.2f / scale);
+            var item = go.AddComponent<DragItem>();
+            item.Kind = kind;
+            item.Renderer = sr;
+            return item;
+        }
+
+        /// <summary>The serving panel: tray, saucer, cup, spoon, cookie, chocolate, the guest target.</summary>
+        private static ServeViewContainer BuildServeView(Transform ct)
+        {
+            var go = new GameObject("ServeView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<ServeViewContainer>();
+
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            var rt = root.transform;
+            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Подача", 3.2f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            // the tray: a placeholder wooden rectangle, the drop target of everything but the guest handover
+            var trayPos = new Vector3(0.75f, -0.3f, 0f);
+            var tray = new GameObject("Tray");
+            tray.transform.SetParent(rt, false);
+            tray.transform.localPosition = trayPos;
+            var trayCol = tray.AddComponent<BoxCollider>();
+            trayCol.size = new Vector3(2.9f, 2.6f, 0.2f);
+            var trayTarget = tray.AddComponent<ClickTarget>();
+            trayTarget.Kind = ClickTargetKind.Control;
+            trayTarget.Control = ControlId.ServeTray;
+            Rect("Wood", tray.transform, Vector3.zero, new Vector2(2.9f, 2.6f), new Color(0.55f, 0.35f, 0.2f), 41);
+            var trayCenter = new GameObject("TrayCenter");
+            trayCenter.transform.SetParent(rt, false);
+            trayCenter.transform.localPosition = new Vector3(trayPos.x, trayPos.y, -0.02f);
+
+            var saucerSprite = LoadServeSprite("Saucer");
+            const float saucerWidth = 1.7f;
+            var saucer = DragSprite("Saucer", rt, new Vector3(-1.6f, 1.5f, -0.02f), saucerSprite, saucerWidth, 42, DragItemKind.Saucer);
+            var cup = DragSprite("Cup", rt, new Vector3(-1.6f, 0.35f, -0.02f), LoadServeSprite("Cup_Cappuccino_Full"), 1.05f, 43, DragItemKind.Cup);
+            var spoon = DragSprite("Spoon", rt, new Vector3(-1.6f, -0.6f, -0.02f), LoadServeSprite("Spoon"), 0.9f, 44, DragItemKind.Spoon);
+            spoon.transform.localRotation = Quaternion.Euler(0f, 0f, -30f);
+            var cookie = DragSprite("Cookie", rt, new Vector3(-1.95f, -1.55f, -0.02f), LoadServeSprite("Compliment_Cookie"), 0.55f, 45, DragItemKind.Cookie);
+            var chocolate = DragSprite("Chocolate", rt, new Vector3(-1.15f, -1.55f, -0.02f), LoadServeSprite("Compliment_Chocolate"), 0.6f, 46, DragItemKind.Chocolate);
+
+            var cookieCount = Text("CookieCount", rt, new Vector3(-1.95f, -2.05f, -0.03f), new Vector2(0.8f, 0.4f), "×0", 2.0f,
+                TextAlignmentOptions.Center, Color.white, 47);
+            var chocolateCount = Text("ChocolateCount", rt, new Vector3(-1.15f, -2.05f, -0.03f), new Vector2(0.8f, 0.4f), "×0", 2.0f,
+                TextAlignmentOptions.Center, Color.white, 47);
+            var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            // the guest at the counter: the saucer flies to GuestPoint, an invisible target over the guest catches the drop
+            var guestWorld = ct.TransformPoint(new Vector3(-1.8f, Waist(1f) + 0.45f * GuestHeight, -0.35f));
+            var guestPoint = new GameObject("GuestPoint");
+            guestPoint.transform.SetParent(rt, false);
+            guestPoint.transform.position = guestWorld;
+            var guestTarget = new GameObject("GuestTarget");
+            guestTarget.transform.SetParent(rt, false);
+            guestTarget.transform.position = guestWorld;
+            var guestCol = guestTarget.AddComponent<BoxCollider>();
+            guestCol.size = new Vector3(3.5f, GuestHeight, 0.2f);
+            var guestClick = guestTarget.AddComponent<ClickTarget>();
+            guestClick.Kind = ClickTargetKind.Control;
+            guestClick.Control = ControlId.ServeGuest;
+
+            var sw = saucerSprite.bounds.size.x; // saucer-local units: the saucer pivot is its center
+            view.Root = root;
+            view.Saucer = saucer;
+            view.Cup = cup;
+            view.Spoon = spoon;
+            view.Cookie = cookie;
+            view.Chocolate = chocolate;
+            view.CookieCount = cookieCount;
+            view.ChocolateCount = chocolateCount;
+            view.Hint = hint;
+            view.TrayCenter = trayCenter.transform;
+            view.Reach = 0.5f * saucerWidth * 0.8f;
+            view.SpoonOffset = new Vector3(0.32f * sw, 0f, 0f);
+            view.ComplimentOffset = new Vector3(-0.3f * sw, -0.18f * sw, 0f);
+            view.GuestPoint = guestPoint.transform;
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
         }
 
         private static LatteArtViewContainer BuildLatteArtView(Transform ct)

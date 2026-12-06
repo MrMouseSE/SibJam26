@@ -15,6 +15,7 @@ using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 
@@ -48,6 +49,7 @@ namespace GameStartupScripts
         public readonly LatteArtViewComponent LatteArtView = new();
         public readonly DragComponent Drag = new();
         public readonly PantryViewComponent PantryView = new();
+        public readonly ServeViewComponent ServeView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -62,6 +64,7 @@ namespace GameStartupScripts
         public readonly LatteArtViewMechanic LatteArtViewMechanic;
         public readonly DragMechanic DragMechanic;
         public readonly PantryViewMechanic PantryViewMechanic;
+        public readonly ServeViewMechanic ServeViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -95,6 +98,7 @@ namespace GameStartupScripts
             LatteArtViewMechanic = new LatteArtViewMechanic(LatteArtView, Camera);
             DragMechanic = new DragMechanic(Drag, Pointer, Camera);
             PantryViewMechanic = new PantryViewMechanic(PantryView);
+            ServeViewMechanic = new ServeViewMechanic(ServeView, Clock);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -120,6 +124,7 @@ namespace GameStartupScripts
             Stations[StationId.LatteArt] = new LatteArtStation(Pointer, Clock, run.LatteArt, LatteArtViewMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic);
+            Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, ActionClock, run.Serve, ServeViewMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations);
         }
@@ -134,6 +139,7 @@ namespace GameStartupScripts
             Stations[StationId.Steam] = new StubStation(StationId.Steam, Clock, Run.StubStationQuality);
             Stations[StationId.LatteArt] = new StubStation(StationId.LatteArt, Clock, Run.StubStationQuality);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
+            Stations[StationId.Serve] = new StubStation(StationId.Serve, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations);
             OrderStation = new StubOrderStation(Clock);
             IdleTickSeconds = 0f;

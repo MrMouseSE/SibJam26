@@ -123,6 +123,26 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void MenuRecipeWithoutCup_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1 };
+            recipe.Steps.Add(StationId.TakeCoffee);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Cup is not set")));
+        }
+
+        [Test]
+        public void ServeMaxBelowMin_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Serve.MinPlus = 5f;
+            _run.Serve.MaxPlus = 2f;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("MaxPlus >= MinPlus")));
+        }
+
+        [Test]
         public void HypeBandsNotSorted_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

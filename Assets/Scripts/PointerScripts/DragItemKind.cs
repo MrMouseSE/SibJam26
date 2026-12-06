@@ -4,6 +4,11 @@ namespace PointerScripts
     public enum DragItemKind
     {
         CoffeeJar,
-        MilkCarton
+        MilkCarton,
+        Saucer,
+        Cup,
+        Spoon,
+        Cookie,
+        Chocolate
     }
 }

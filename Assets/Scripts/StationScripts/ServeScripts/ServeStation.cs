@@ -1,0 +1,120 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using GameFlowScripts;
+using PointerScripts;
+using RunScripts;
+using UnityEngine;
+
+namespace StationScripts.ServeScripts
+{
+    /// <summary>Serving by drag and drop: saucer on the tray, cup on the saucer, extras, the saucer to the guest.</summary>
+    public class ServeStation : IStation
+    {
+        private readonly FrameClock _clock;
+        private readonly DragMechanic _drag;
+        private readonly ActionClock _actions;
+        private readonly ServeSettings _settings;
+        private readonly IServeView _view;
+
+        private const string DefaultHint = "Блюдце на поднос, чашку на блюдце, отнесите гостю";
+
+        public StationId Id => StationId.Serve;
+
+        public ServeStation(FrameClock clock, DragMechanic drag, ActionClock actions, ServeSettings settings,
+            IServeView view)
+        {
+            _clock = clock;
+            _drag = drag;
+            _actions = actions;
+            _settings = settings;
+            _view = view;
+        }
+
+        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
+
+        public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
+        {
+            var day = _actions.Day;
+            _view.Open(drink.Recipe, day.Cookies, day.Chocolates);
+            _view.ShowHint(DefaultHint);
+            var saucerOn = false;
+            var cupOn = false;
+            var spoon = false;
+            var compliment = Compliment.None;
+            var accuracy = 0f;
+            var handedOver = false;
+            while (!handedOver)
+            {
+                await _clock.NextFrame(ct);
+                var drop = _drag.Component.Drop;
+                if (drop == null || drop.Target == null || drop.Target.Kind != ClickTargetKind.Control) continue;
+                var item = drop.Item;
+                var control = drop.Target.Control;
+                if (item.Kind == DragItemKind.Saucer && control == ControlId.ServeTray && !saucerOn)
+                {
+                    _drag.Claim();
+                    _view.ShowHint(DefaultHint);
+                    _view.PlaceSaucer(item);
+                    _drag.Release(item);
+                    saucerOn = true;
+                }
+                else if (item.Kind == DragItemKind.Cup && control == ControlId.ServeTray)
+                {
+                    if (!saucerOn)
+                    {
+                        _view.ShowHint("Сначала блюдце");
+                        continue;
+                    }
+
+                    var offset = item.transform.position - _view.TrayPoint;
+                    var distance = new Vector2(offset.x, offset.y).magnitude;
+                    if (distance > _view.SaucerReach)
+                    {
+                        _view.ShowHint("Мимо блюдца");
+                        continue;
+                    }
+
+                    _drag.Claim();
+                    _view.ShowHint(DefaultHint);
+                    accuracy = PresentationMechanic.Accuracy(distance, _view.SaucerReach);
+                    _view.PlaceCup(item);
+                    cupOn = true;
+                }
+                else if (item.Kind == DragItemKind.Spoon && control == ControlId.ServeTray && cupOn && !spoon)
+                {
+                    _drag.Claim();
+                    _view.ShowHint(DefaultHint);
+                    _view.PlaceSpoon(item);
+                    spoon = true;
+                }
+                else if ((item.Kind == DragItemKind.Cookie || item.Kind == DragItemKind.Chocolate)
+                         && control == ControlId.ServeTray && cupOn && compliment == Compliment.None)
+                {
+                    _drag.Claim();
+                    _view.ShowHint(DefaultHint);
+                    _view.PlaceCompliment(item);
+                    compliment = item.Kind == DragItemKind.Cookie ? Compliment.Cookie : Compliment.Chocolate;
+                }
+                else if (item.Kind == DragItemKind.Saucer && control == ControlId.ServeGuest)
+                {
+                    if (!cupOn)
+                    {
+                        _view.ShowHint("Сначала чашка");
+                        continue;
+                    }
+
+                    _drag.Claim();
+                    _view.ShowHint(DefaultHint);
+                    await _view.HandOver(item, _settings, ct);
+                    handedOver = true;
+                }
+            }
+
+            if (compliment == Compliment.Cookie) day.Cookies--;
+            else if (compliment == Compliment.Chocolate) day.Chocolates--;
+            var result = PresentationMechanic.Evaluate(_settings, accuracy, spoon, compliment);
+            _view.Close();
+            return result;
+        }
+    }
+}

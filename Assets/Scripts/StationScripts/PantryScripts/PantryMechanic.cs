@@ -5,6 +5,8 @@ namespace StationScripts.PantryScripts
     /// <summary>Pure results of taking coffee and milk.</summary>
     public static class PantryMechanic
     {
+        public static bool IsPantry(DragItemKind kind) => kind is DragItemKind.CoffeeJar or DragItemKind.MilkCarton;
+
         public static StationResult TakeCoffee(CoffeeJarDescription jar)
         {
             var result = new StationResult();

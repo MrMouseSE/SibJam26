@@ -69,7 +69,7 @@ LoadGameComponent (раннер, composition root):
   анимации ждутся через `await PlayAsync()`. Новые механики передают данные возвращаемыми значениями.
 
 **Сейчас в коде (этапы 0–1 сделаны, 2026-12-06):** `CoffeeGameFlow` проходит забег (`RunScripts`:
-`RunMechanic`, `RunState`/`PlaceState`/`DayState`, `RunSaveStore`, сид недели) на станциях-заглушках
+`RunMechanic`, `RunState`/`PlaceState`/`DayState`, `RunSaveStore`, сид недели) на станциях
 (`StationScripts`). Игрок кликает гостя (заказ, `ClickOrderStation`) и инструменты стойки (`ClickCounterInput`;
 шаги в любом порядке, подача последней); клики — `PointerScripts` (`PointerMechanic`, `ClickTarget` на
 коллайдере). Экран — `CounterScripts` (`CounterViewMechanic`: фон помещения, гость, подсветка станций, талон,
@@ -80,7 +80,7 @@ LoadGameComponent (раннер, composition root):
 сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Настоящие мини-игры: «Пролить» (`StationScripts/ExtractScripts`), «Смолоть» (`GrindScripts`: помол −/+
 хранится в `PlaceState`, доза удержанием) и «Спрессовать» (`TampScripts`: нажатие по пузырьку уровня, давление
 удержанием), «Молоко паром» (`SteamScripts`: питчер за мышью по вертикали, пар удержанием), «Латте-арт» (`LatteArtScripts`:
-выбор узора, ведение мышью по точкам; шаг необязательный — `StationRules.IsOptional`), «Взять кофе» и «Взять молоко» (`PantryScripts`: банки и пакеты — drag & drop мышью в любой момент, `PointerScripts/DragMechanic`; банка задаёт цель помола `DrinkValues.GrindTarget`); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
+выбор узора, ведение мышью по точкам; шаг необязательный — `StationRules.IsOptional`), «Взять кофе» и «Взять молоко» (`PantryScripts`: банки и пакеты — drag & drop мышью в любой момент, `PointerScripts/DragMechanic`; банка задаёт цель помола `DrinkValues.GrindTarget`), «Подача» (`ServeScripts`: блюдце на поднос, чашка на блюдце, ложечка и комплимент, блюдце — гостю); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; заглушек станций не осталось; шаги ждут предпосылок (`StationRules.Prerequisites`);
 варка джема удалена. Вечера и экранов переезда/повтора пока нет.
 
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,

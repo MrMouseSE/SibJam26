@@ -11,6 +11,7 @@ using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEditor;
@@ -143,6 +144,8 @@ namespace BalanceSimulator
             var place = runMech.Place;
             clock.StartShift(run.TicksPerShift);
             var day = clock.Day;
+            var cookies = run.Serve.CookiesPerShift;
+            var chocolates = run.Serve.ChocolatesPerShift;
             queue.OpenShift(day, place);
             while (!clock.IsShiftOver)
             {
@@ -214,6 +217,25 @@ namespace BalanceSimulator
                         var v = peakCenter + (botRandom.Value() * 2f - 1f) * BotSpread;
                         var windowShare = Mathf.Lerp(e.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
                         stepResult = ExtractMechanic.Evaluate(e, v, windowShare);
+                    }
+                    else if (step == StationId.Serve)
+                    {
+                        // the bot serves perfectly (center, spoon); only Greedy treats the guest with a compliment when it is short
+                        var compliment = Compliment.None;
+                        if (bot == BotStrategy.Greedy)
+                        {
+                            var quality = ServeMechanic.Quality(drink)
+                                          + PresentationMechanic.Evaluate(run.Serve, 1f, true, Compliment.None).Lines.Sum(l => l.Plus);
+                            if (quality < guest.Expectation)
+                            {
+                                if (cookies > 0 && quality + run.Serve.CookiePlus >= guest.Expectation) compliment = Compliment.Cookie;
+                                else if (chocolates > 0 && quality + run.Serve.ChocolatePlus >= guest.Expectation) compliment = Compliment.Chocolate;
+                            }
+                        }
+
+                        if (compliment == Compliment.Cookie) cookies--;
+                        else if (compliment == Compliment.Chocolate) chocolates--;
+                        stepResult = PresentationMechanic.Evaluate(run.Serve, 1f, true, compliment);
                     }
                     else
                     {

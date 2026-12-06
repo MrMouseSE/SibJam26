@@ -9,6 +9,8 @@ namespace PointerScripts
         GrindButton,
         LatteHeart,
         LatteTulip,
-        LatteRosetta
+        LatteRosetta,
+        ServeTray,
+        ServeGuest
     }
 }

@@ -7,6 +7,7 @@ using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEngine;
@@ -30,6 +31,7 @@ namespace RunScripts
         public SteamSettings Steam = new();
         public LatteArtSettings LatteArt = new();
         public PantrySettings Pantry = new();
+        public ServeSettings Serve = new();
     }
 
     [Serializable]

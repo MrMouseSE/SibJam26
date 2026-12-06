@@ -62,6 +62,8 @@ namespace GameFlowScripts
         {
             var run = _game.RunMechanic;
             _game.ActionClock.StartShift(_game.Run.TicksPerShift);
+            _game.ActionClock.Day.Cookies = _game.Run.Serve.CookiesPerShift;
+            _game.ActionClock.Day.Chocolates = _game.Run.Serve.ChocolatesPerShift;
             _game.Queue.OpenShift(_game.ActionClock.Day, run.Place);
             _game.CounterViewMechanic.ShowQueue(_game.ActionClock.Day.Queue);
             ShowHud();

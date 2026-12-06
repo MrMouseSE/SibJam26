@@ -54,6 +54,7 @@ namespace DataValidator
             ValidateSteam(run, errors);
             ValidateLatteArt(run, errors);
             ValidatePantry(run, errors);
+            ValidateServe(run, errors);
 
             return errors;
         }
@@ -89,6 +90,20 @@ namespace DataValidator
             if (p.FlySeconds <= 0) errors.Add("Pantry.FlySeconds must be > 0");
             if (p.TiltSeconds <= 0) errors.Add("Pantry.TiltSeconds must be > 0");
             if (p.PourSeconds <= 0) errors.Add("Pantry.PourSeconds must be > 0");
+        }
+
+        private static void ValidateServe(RunDescription run, List<string> errors)
+        {
+            var s = run.Serve;
+            if (s.MinPlus < 0) errors.Add("Serve.MinPlus must be >= 0");
+            if (s.MaxPlus < s.MinPlus) errors.Add("Serve: need MaxPlus >= MinPlus");
+            if (s.SpoonPlus < 0) errors.Add("Serve.SpoonPlus must be >= 0");
+            if (s.PerfectAccuracy <= 0 || s.PerfectAccuracy > 1) errors.Add("Serve.PerfectAccuracy must be in (0, 1]");
+            if (s.PerfectMultiplier < 1) errors.Add("Serve.PerfectMultiplier must be >= 1");
+            if (s.CookiePlus < 0 || s.ChocolatePlus < 0) errors.Add("Serve: compliment pluses must be >= 0");
+            if (s.ComplimentTicks < 0) errors.Add("Serve.ComplimentTicks must be >= 0");
+            if (s.CookiesPerShift < 0 || s.ChocolatesPerShift < 0) errors.Add("Serve: compliment stocks must be >= 0");
+            if (s.FlySeconds <= 0) errors.Add("Serve.FlySeconds must be > 0");
         }
 
         private static void ValidateLatteArt(RunDescription run, List<string> errors)
@@ -190,6 +205,7 @@ namespace DataValidator
                 }
 
                 if (serveCount != 1) errors.Add($"{where}: Serve must be present exactly once");
+                if (serveCount > 0 && r.Cup == null) errors.Add($"{where}: Cup is not set");
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
                 if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
                     errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");

@@ -31,6 +31,7 @@ namespace StationScripts
                 await _clock.NextFrame(ct);
                 var drop = _drag.Component.Drop;
                 if (drop != null && drop.Target != null && drop.Target.Kind == ClickTargetKind.Station
+                    && PantryMechanic.IsPantry(drop.Item.Kind)
                     && drop.Target.Station == PantryMechanic.TargetFor(drop.Item.Kind)
                     && _stations[PantryMechanic.StepFor(drop.Item.Kind)].CanUse(drink))
                 {

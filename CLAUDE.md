@@ -79,7 +79,8 @@ LoadGameComponent (раннер, composition root):
 новые по полосе хайпа (`QueueScripts`, `HypeScripts`); игрок выбирает любого гостя в очереди; подача
 сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Настоящие мини-игры: «Пролить» (`StationScripts/ExtractScripts`), «Смолоть» (`GrindScripts`: помол −/+
 хранится в `PlaceState`, доза удержанием) и «Спрессовать» (`TampScripts`: нажатие по пузырьку уровня, давление
-удержанием), «Молоко паром» (`SteamScripts`: питчер за мышью по вертикали, пар удержанием); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
+удержанием), «Молоко паром» (`SteamScripts`: питчер за мышью по вертикали, пар удержанием), «Латте-арт» (`LatteArtScripts`:
+выбор узора, ведение мышью по точкам; шаг необязательный — `StationRules.IsOptional`); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
 варка джема удалена. Вечера и экранов переезда/повтора пока нет.
 
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,

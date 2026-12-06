@@ -1,0 +1,91 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using GameFlowScripts;
+using PointerScripts;
+using UnityEngine;
+
+namespace StationScripts.LatteArtScripts
+{
+    /// <summary>Pick a pattern, then hold and trace its dots with the mouse while the milk pours.</summary>
+    public class LatteArtStation : IStation
+    {
+        private const float CupReach = 1.1f;
+
+        private readonly PointerComponent _pointer;
+        private readonly FrameClock _clock;
+        private readonly LatteArtSettings _settings;
+        private readonly ILatteArtView _view;
+
+        public StationId Id => StationId.LatteArt;
+
+        public LatteArtStation(PointerComponent pointer, FrameClock clock, LatteArtSettings settings,
+            ILatteArtView view)
+        {
+            _pointer = pointer;
+            _clock = clock;
+            _settings = settings;
+            _view = view;
+        }
+
+        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
+
+        public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
+        {
+            _view.Open(_settings);
+
+            // Phase 1: pick the pattern
+            LattePattern pattern;
+            while (true)
+            {
+                await _clock.NextFrame(ct);
+                var clicked = _pointer.Clicked;
+                if (clicked == null || clicked.Kind != ClickTargetKind.Control) continue;
+                if (clicked.Control == ControlId.LatteHeart) pattern = LattePattern.Heart;
+                else if (clicked.Control == ControlId.LatteTulip) pattern = LattePattern.Tulip;
+                else if (clicked.Control == ControlId.LatteRosetta) pattern = LattePattern.Rosetta;
+                else continue;
+                break;
+            }
+
+            var dots = LatteArtMechanic.Dots(_settings, pattern);
+            _view.ShowPattern(dots);
+
+            // Phase 2: the click that picked the pattern is still held, wait for the release and the press
+            while (_pointer.Held) await _clock.NextFrame(ct);
+            while (!_pointer.Held) await _clock.NextFrame(ct);
+
+            // Phase 3: pour while held; the pointer is traced over the cup
+            var reached = new bool[dots.Count];
+            var sum = 0f;
+            var samples = 0;
+            var t = 0f;
+            while (_pointer.Held && t < _settings.PourSeconds)
+            {
+                t += await _clock.NextFrame(ct);
+                var p = _view.CupPoint(_pointer.Viewport);
+                if (p.magnitude > CupReach) continue;
+                sum += LatteArtMechanic.DistanceToPath(pattern, p);
+                samples++;
+                for (var i = 0; i < dots.Count; i++)
+                    if (Vector2.Distance(dots[i], p) <= _settings.HitRadius) reached[i] = true;
+                _view.ShowPour(p, reached);
+            }
+
+            var hit = 0;
+            foreach (var r in reached) if (r) hit++;
+            var coverage = (float)hit / dots.Count;
+            var meanDistance = samples == 0 ? _settings.Tolerance : sum / samples;
+            var milk = drink.Values[DrinkValues.MilkTexture];
+
+            var result = LatteArtMechanic.Evaluate(_settings, pattern, coverage, meanDistance, milk);
+            var quality = LatteArtMechanic.Quality(_settings, coverage, meanDistance, milk);
+            _view.ShowResult(LatteArtMechanic.ResultText(_settings, pattern, coverage, meanDistance, milk), pattern,
+                LatteArtMechanic.Tier(_settings, quality));
+
+            var shown = 0f;
+            while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            _view.Close();
+            return result;
+        }
+    }
+}

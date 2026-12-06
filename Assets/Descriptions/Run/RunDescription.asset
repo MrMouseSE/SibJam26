@@ -249,3 +249,16 @@ MonoBehaviour:
     MaxPlus: 5
     PerfectMultiplier: 1.1
     ResultSeconds: 0.8
+  LatteArt:
+    PourSeconds: 4
+    HitRadius: 0.13
+    DotSpacing: 0.12
+    Tolerance: 0.3
+    MinTextureShare: 0.4
+    OkQuality: 0.4
+    PerfectQuality: 0.75
+    MaxPlus: 6
+    HeartMultiplier: 1.1
+    TulipMultiplier: 1.2
+    RosettaMultiplier: 1.35
+    ResultSeconds: 1

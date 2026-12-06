@@ -1,0 +1,25 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace StationScripts.LatteArtScripts
+{
+    /// <summary>What the latte art station needs from the screen.</summary>
+    public interface ILatteArtView
+    {
+        /// <summary>Shows the overlay with the pattern buttons.</summary>
+        void Open(LatteArtSettings s);
+
+        /// <summary>Hides the buttons and places the guide dots (cup units).</summary>
+        void ShowPattern(IReadOnlyList<Vector2> dots);
+
+        /// <summary>Maps a viewport point onto the cup plane, in cup units.</summary>
+        Vector2 CupPoint(Vector2 viewport);
+
+        /// <summary>Pour frame: marker at the point, reached dots bright.</summary>
+        void ShowPour(Vector2 cupPoint, IReadOnlyList<bool> reached);
+
+        void ShowResult(string text, LattePattern p, LatteTier tier);
+
+        void Close();
+    }
+}

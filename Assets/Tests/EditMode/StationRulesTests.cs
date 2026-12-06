@@ -41,11 +41,36 @@ namespace Tests.EditMode
 
             drink.Apply(StationId.Steam, new StationResult());
             Assert.IsTrue(StationRules.CanDo(drink, StationId.LatteArt));
-            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve));
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve)); // latte art is optional
 
             drink.Apply(StationId.LatteArt, new StationResult());
             Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve));
             Assert.IsFalse(StationRules.CanDo(drink, StationId.Grind)); // already done
+        }
+
+        [Test]
+        public void LatteArt_IsOptional_ServeWithoutIt()
+        {
+            var recipe = new DrinkRecipe
+            {
+                Name = "Latte", BasePrice = 10,
+                Steps =
+                {
+                    StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract,
+                    StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.Serve
+                }
+            };
+            var drink = new DrinkInProgress(recipe);
+            foreach (var id in new[]
+                     {
+                         StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract,
+                         StationId.TakeMilk, StationId.Steam
+                     })
+                drink.Apply(id, new StationResult());
+
+            Assert.IsTrue(StationRules.IsOptional(StationId.LatteArt));
+            Assert.IsFalse(StationRules.IsOptional(StationId.Steam));
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve));
         }
     }
 }

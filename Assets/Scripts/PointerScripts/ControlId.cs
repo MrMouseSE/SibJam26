@@ -6,6 +6,9 @@ namespace PointerScripts
         None,
         GrindFiner,
         GrindCoarser,
-        GrindButton
+        GrindButton,
+        LatteHeart,
+        LatteTulip,
+        LatteRosetta
     }
 }

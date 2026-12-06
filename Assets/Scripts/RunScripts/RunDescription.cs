@@ -5,6 +5,7 @@ using QueueScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.LatteArtScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEngine;
@@ -26,6 +27,7 @@ namespace RunScripts
         public GrindSettings Grind = new();
         public TampSettings Tamp = new();
         public SteamSettings Steam = new();
+        public LatteArtSettings LatteArt = new();
     }
 
     [Serializable]

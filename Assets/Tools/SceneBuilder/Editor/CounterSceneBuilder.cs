@@ -10,6 +10,7 @@ using ScenesOperatingScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.LatteArtScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using TMPro;
@@ -88,7 +89,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
@@ -227,6 +228,12 @@ namespace SceneBuilder
                     continue;
                 }
 
+                if (id == StationId.LatteArt)
+                {
+                    stations.Add(BuildLatteArtStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    continue;
+                }
+
                 var st = new GameObject("Station_" + id);
                 st.transform.SetParent(ct, false);
                 st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
@@ -311,6 +318,8 @@ namespace SceneBuilder
 
             var steamView = BuildSteamView(ct);
 
+            var latteArtView = BuildLatteArtView(ct);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
@@ -318,6 +327,7 @@ namespace SceneBuilder
             so.FindProperty("GrindView").objectReferenceValue = grindView;
             so.FindProperty("TampView").objectReferenceValue = tampView;
             so.FindProperty("SteamView").objectReferenceValue = steamView;
+            so.FindProperty("LatteArtView").objectReferenceValue = latteArtView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -639,6 +649,128 @@ namespace SceneBuilder
             root.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;
+        }
+
+        private static Sprite LoadServeSprite(string name)
+        {
+            var path = $"Assets/Content/Textures/Sprites/Items/Serve/{name}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new InvalidOperationException(path);
+            return sprite;
+        }
+
+        /// <summary>The latte art station from real sprites: the full cup with the foam pitcher tilted above it.</summary>
+        private static StationViewContainer BuildLatteArtStation(Transform ct, float bx, float by)
+        {
+            const float cupScale = 0.5f;
+            const float pitcherScale = 0.3f;
+            var cupSprite = LoadServeSprite("Cup_Cappuccino_Full");
+            var pitcherSprite = LoadMachineSprite("Pitcher_Foam");
+
+            var st = new GameObject("Station_LatteArt");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.LatteArt;
+
+            var cupW = cupSprite.bounds.size.x * cupScale;
+            var cupH = cupSprite.bounds.size.y * cupScale;
+            var cup = SpriteObject("Cup", st.transform, new Vector3(-0.2f * cupW, 0f, 0f), cupSprite, cupScale, 12);
+
+            var pitcherW = pitcherSprite.bounds.size.x * pitcherScale;
+            var pitcherH = pitcherSprite.bounds.size.y * pitcherScale;
+            var pitcherPos = new Vector3(0.55f * cupW + 0.3f * pitcherW, 0.8f * cupH, -0.01f);
+            var pitcher = SpriteObject("Pitcher", st.transform, pitcherPos, pitcherSprite, pitcherScale, 13);
+            pitcher.transform.localRotation = Quaternion.Euler(0f, 0f, -25f);
+
+            var left = Mathf.Min(cup.transform.localPosition.x - cupW / 2f, pitcherPos.x - pitcherW);
+            var right = Mathf.Max(cup.transform.localPosition.x + cupW / 2f, pitcherPos.x + pitcherW);
+            var top = Mathf.Max(cupH, pitcherPos.y + pitcherH);
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3((left + right) / 2f, top / 2f, 0f);
+            col.size = new Vector3(right - left, top, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.LatteArt;
+            sv.Body = cup;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
+                StationTitles.Title(StationId.LatteArt), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+            return sv;
+        }
+
+        private static LatteArtViewContainer BuildLatteArtView(Transform ct)
+        {
+            var go = new GameObject("LatteArtView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<LatteArtViewContainer>();
+
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            var rt = root.transform;
+            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Латте-арт", 3.2f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            // cup seen from above: the liquid circle center is (-57, +300) px from the pivot, radius 240 px
+            const float cupScale = 0.62f;
+            var cupPos = new Vector3(0.25f, -1.55f, 0f);
+            var cup = SpriteObject("Cup", rt, cupPos, LoadLatteArtSprite("CupTop_Crema"), cupScale, 41);
+            var art = SpriteObject("Art", rt, cupPos, null, cupScale, 42);
+
+            var dotsRoot = new GameObject("DotsRoot");
+            dotsRoot.transform.SetParent(rt, false);
+            var dot = Rect("Dot", rt, Vector3.zero, new Vector2(0.13f, 0.13f), Color.white, 43);
+            dot.gameObject.SetActive(false);
+            var marker = Rect("Marker", rt, Vector3.zero, new Vector2(0.2f, 0.2f), Color.white, 44);
+            marker.gameObject.SetActive(false);
+
+            var buttons = new GameObject("Buttons");
+            buttons.transform.SetParent(rt, false);
+            WideButton("Heart", buttons.transform, new Vector3(-1.6f, 2.1f, -0.01f), "Сердце ×1.1", ControlId.LatteHeart);
+            WideButton("Tulip", buttons.transform, new Vector3(0f, 2.1f, -0.01f), "Тюльпан ×1.2", ControlId.LatteTulip);
+            WideButton("Rosetta", buttons.transform, new Vector3(1.6f, 2.1f, -0.01f), "Розетта ×1.35", ControlId.LatteRosetta);
+
+            var result = Text("Result", rt, new Vector3(0f, -2.2f, 0f), new Vector2(4.6f, 0.45f), "", 2.6f,
+                TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
+            var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            view.Root = root;
+            view.Buttons = buttons;
+            view.Cup = cup.transform;
+            view.CupCenter = new Vector2(cupPos.x - 0.57f * cupScale * 1f, cupPos.y + 3.0f * cupScale);
+            view.CupRadius = 2.4f * cupScale;
+            view.Art = art;
+            view.HeartArt = new[] { LoadLatteArtSprite("Heart_Bad"), LoadLatteArtSprite("Heart_Ok"), LoadLatteArtSprite("Heart_Perfect") };
+            view.TulipArt = new[] { LoadLatteArtSprite("Tulip_Bad"), LoadLatteArtSprite("Tulip_Ok"), LoadLatteArtSprite("Tulip_Perfect") };
+            view.RosettaArt = new[] { LoadLatteArtSprite("Rosetta_Bad"), LoadLatteArtSprite("Rosetta_Ok"), LoadLatteArtSprite("Rosetta_Perfect") };
+            view.DotPrefab = dot;
+            view.DotsRoot = dotsRoot.transform;
+            view.DotDim = new Color(1f, 1f, 1f, 0.35f);
+            view.DotLit = new Color(1f, 0.95f, 0.5f, 1f);
+            view.Marker = marker.transform;
+            view.Hint = hint;
+            view.Result = result;
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
+        }
+
+        private static void WideButton(string name, Transform parent, Vector3 pos, string label, ControlId control)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(1.5f, 0.6f, 0.2f);
+            var t = go.AddComponent<ClickTarget>();
+            t.Kind = ClickTargetKind.Control;
+            t.Control = control;
+            Rect("Back", go.transform, Vector3.zero, new Vector2(1.45f, 0.55f), new Color(0.95f, 0.9f, 0.8f), 43);
+            Text("Sign", go.transform, new Vector3(0f, 0f, -0.01f), new Vector2(1.4f, 0.5f), label, 2.2f,
+                TextAlignmentOptions.Center, Color.black, 44);
         }
 
         private static void ControlButton(string name, Transform parent, Vector3 pos, string label, ControlId control)

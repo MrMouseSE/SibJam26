@@ -9,6 +9,7 @@ using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.LatteArtScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEditor;
@@ -71,6 +72,12 @@ namespace BalanceSimulator
 
         /// <summary>How precisely the bots stretch the foam: max deviation from FoamTarget.</summary>
         public static float FoamSpread = 0.12f;
+
+        /// <summary>How much of the latte pattern the bots miss: coverage is 1 - up to CoverageSpread.</summary>
+        public static float CoverageSpread = 0.3f;
+
+        /// <summary>How far the bots drift from the latte path: mean distance up to DistanceSpread, in cup units.</summary>
+        public static float DistanceSpread = 0.12f;
 
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
         {
@@ -150,6 +157,9 @@ namespace BalanceSimulator
                 PassTick(1, hype, queue, clock, place, stats);
                 foreach (var step in guest.Order.Steps)
                 {
+                    // optional steps (latte art): the Fast bot saves the tick, the others do them
+                    if (bot == BotStrategy.Fast && StationRules.IsOptional(step)) continue;
+
                     StationResult stepResult;
                     if (step == StationId.Grind)
                     {
@@ -175,6 +185,14 @@ namespace BalanceSimulator
                         var temp = (sm.PerfectMin + sm.PerfectMax) / 2f + (botRandom.Value() * 2f - 1f) * TempSpread;
                         var foam = sm.FoamTarget + (botRandom.Value() * 2f - 1f) * FoamSpread;
                         stepResult = SteamMechanic.Evaluate(sm, temp, foam);
+                    }
+                    else if (step == StationId.LatteArt)
+                    {
+                        // the station draws nothing from the week random
+                        var coverage = 1f - botRandom.Value() * CoverageSpread;
+                        var meanDistance = botRandom.Value() * DistanceSpread;
+                        stepResult = LatteArtMechanic.Evaluate(run.LatteArt, LattePattern.Tulip, coverage, meanDistance,
+                            drink.Values[DrinkValues.MilkTexture]);
                     }
                     else if (step == StationId.Extract)
                     {
@@ -261,7 +279,7 @@ namespace BalanceSimulator
             var incomePerDayByBot = new Dictionary<BotStrategy, float>();
             sb.AppendLine("# Balance report");
             sb.AppendLine();
-            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, temp spread {TempSpread} °C, foam spread {FoamSpread}, " +
+            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, temp spread {TempSpread} °C, foam spread {FoamSpread}, latte coverage spread {CoverageSpread}, latte distance spread {DistanceSpread}, " +
                           $"{run.TicksPerShift} ticks per shift, {run.DaysPerWeek} days per week.");
 
             foreach (BotStrategy bot in Enum.GetValues(typeof(BotStrategy)))

@@ -52,8 +52,23 @@ namespace DataValidator
             ValidateGrind(run, errors);
             ValidateTamp(run, errors);
             ValidateSteam(run, errors);
+            ValidateLatteArt(run, errors);
 
             return errors;
+        }
+
+        private static void ValidateLatteArt(RunDescription run, List<string> errors)
+        {
+            var l = run.LatteArt;
+            if (l.PourSeconds <= 0) errors.Add("LatteArt.PourSeconds must be > 0");
+            if (l.HitRadius <= 0) errors.Add("LatteArt.HitRadius must be > 0");
+            if (l.DotSpacing <= 0) errors.Add("LatteArt.DotSpacing must be > 0");
+            if (l.Tolerance <= 0) errors.Add("LatteArt.Tolerance must be > 0");
+            if (l.MinTextureShare < 0 || l.MinTextureShare > 1) errors.Add("LatteArt.MinTextureShare must be in [0, 1]");
+            if (l.OkQuality < 0 || l.OkQuality >= l.PerfectQuality || l.PerfectQuality > 1) errors.Add("LatteArt: need 0 <= OkQuality < PerfectQuality <= 1");
+            if (l.MaxPlus < 0) errors.Add("LatteArt.MaxPlus must be >= 0");
+            if (l.HeartMultiplier < 1 || l.TulipMultiplier < 1 || l.RosettaMultiplier < 1) errors.Add("LatteArt: pattern multipliers must be >= 1");
+            if (l.ResultSeconds < 0) errors.Add("LatteArt.ResultSeconds must be >= 0");
         }
 
         private static void ValidateSteam(RunDescription run, List<string> errors)
@@ -143,6 +158,8 @@ namespace DataValidator
 
                 if (serveCount != 1) errors.Add($"{where}: Serve must be present exactly once");
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
+                if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
+                    errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");
 
                 for (var k = 0; k < r.Steps.Count; k++)
                 {

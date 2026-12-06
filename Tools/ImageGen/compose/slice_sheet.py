@@ -16,7 +16,7 @@ STEAM_WHITE = (252, 249, 243)  # --unmix cells: translucent warm white
 KEY_LO, KEY_HI = 40, 120  # magenta strength m = min(R, B) - G: below LO opaque, above HI transparent
 
 
-def key_magenta(rgb):
+def key_magenta(rgb, largest_only=True):
     a = rgb.astype(np.float32)
     m = np.minimum(a[..., 0], a[..., 2]) - a[..., 1]
     alpha = 1.0 - np.clip((m - KEY_LO) / (KEY_HI - KEY_LO), 0, 1)
@@ -26,7 +26,7 @@ def key_magenta(rgb):
     a[..., 2] -= spill
     # keep only the biggest connected figure (drops stray specks)
     lab, n = ndimage.label(alpha > 0.5)
-    if n > 1:
+    if largest_only and n > 1:
         sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
         keep = ndimage.binary_dilation(lab == (np.argmax(sizes) + 1), iterations=4)
         alpha *= keep

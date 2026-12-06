@@ -1,12 +1,16 @@
 """Cut objects drawn on a flat magenta background into trimmed transparent PNGs.
 
 usage: cutout.py src.jpg out.png [src2.jpg out2.png ...] [--height 1280 | --scale 0.3] [--shared-box] [--peel-white 0]
+                 [--keep-all]
 For large single items (coffee machine, grinder): the same keying as slice_sheet.py, then the result is scaled to
 --height px or by --scale (sprite px; the scene draws items at SCALE 0.55 like the customers, see Docs/Items.md).
 
 --shared-box: the inputs are pixel-aligned states of one object (edits of the same image, e.g. a portafilter empty /
 with coffee / tamped). All are cropped to the union of their bounding boxes, so in the game the states swap in place
 with the same pivot; --height then means the height of that shared box.
+
+--keep-all: keep every piece, not only the biggest one (an object made of separate parts, e.g. a stamp mark: a ring
+and a cup inside it).
 """
 import argparse, pathlib, sys
 import numpy as np
@@ -28,12 +32,13 @@ def main():
     p.add_argument("--scale", type=float, default=0, help="scale factor instead of --height")
     p.add_argument("--shared-box", action="store_true", help="crop all inputs to their common bounding box")
     p.add_argument("--peel-white", type=int, default=0)
+    p.add_argument("--keep-all", action="store_true", help="keep every separate piece, not only the biggest")
     args = p.parse_args()
     assert len(args.pairs) % 2 == 0, "src/out pairs expected"
     pairs = list(zip(args.pairs[::2], args.pairs[1::2]))
     keyed = []
     for src, _ in pairs:
-        rgba = key_magenta(np.asarray(Image.open(src).convert("RGB")))
+        rgba = key_magenta(np.asarray(Image.open(src).convert("RGB")), largest_only=not args.keep_all)
         if args.peel_white:
             rgba = peel_white_rim(rgba, args.peel_white)
         keyed.append(rgba)

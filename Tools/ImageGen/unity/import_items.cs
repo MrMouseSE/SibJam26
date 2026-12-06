@@ -35,7 +35,22 @@ var pivots = new Dictionary<string, Vector2>
     { "Origin_6", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
     { "FreshnessTag", new Vector2(0.5f, 0.5f) },
     { "Coin", new Vector2(0.5f, 0.5f) },                  // flies to the wallet, spins around its center
+    { "Ticket_Blank", new Vector2(0.5f, 1f) },            // hangs from its clip on the order rail
+    { "Ticket_Clip", new Vector2(0.5f, 1f) },
+    { "Receipt_Top", new Vector2(0.5f, 0f) },             // the strip grows down: top piece above the join,
+    { "Receipt_Middle", new Vector2(0.5f, 1f) },          // middle tiles and the bottom hang below it
+    { "Receipt_Bottom", new Vector2(0.5f, 1f) },
+    { "GuestCard_L1", new Vector2(0.5f, 0.5f) },
+    { "GuestCard_L2", new Vector2(0.5f, 0.5f) },
+    { "GuestCard_L3", new Vector2(0.5f, 0.5f) },
+    { "Stamp_Mark", new Vector2(0.5f, 0.5f) },            // pressed into a circle on the card
+    { "LevelSeal", new Vector2(0.5f, 0.5f) },
+    { "InviteCoupon", new Vector2(0.5f, 0.5f) },
+    { "PriceTag", new Vector2(0.5f, 0.5f) },
 };
+
+// tiled sprites (SpriteRenderer draw mode Tiled) need a full rect mesh
+var fullRect = new HashSet<string> { "Receipt_Middle" };
 
 AssetDatabase.Refresh();
 var report = new List<string>();
@@ -68,10 +83,10 @@ void ImportSprite(string path, Vector2 pivot)
     importer.ReadTextureSettings(settings);
     settings.spriteAlignment = (int)SpriteAlignment.Custom;
     settings.spritePivot = pivot;
-    settings.spriteMeshType = SpriteMeshType.Tight;
-    importer.SetTextureSettings(settings);
     var dir = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
     var name = System.IO.Path.GetFileNameWithoutExtension(path);
+    settings.spriteMeshType = fullRect.Contains(name) ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+    importer.SetTextureSettings(settings);
     var normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/Normals/{name}_Normal.png");
     importer.secondarySpriteTextures = normal == null
         ? new SecondarySpriteTexture[0]

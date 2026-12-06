@@ -50,6 +50,7 @@
 | Лист 3 целиком | `Items/LatteArt/` | базовые чашка с кремой и питчер с молоком (`prompts/latte/cup_top_base.md`, `pitcher_top_base.md`, Pro, вариант 2), все состояния — правки базовой картинки (`prompts/latte/`) |
 | Лист 4 целиком | `Items/Coffee/` | `prompts/items_sheet_04_coffee.md` с машиной и кофемолкой как `--ref`, Flash, вариант 1 |
 | Лист 5 | `Items/Serve/` | `prompts/items_sheet_05_milk_serve.md` с машиной, кофемолкой и чашкой сверху (`CupTop_Crema`) как `--ref`, Pro, вариант 1 |
+| Лист 6 | `Items/Paper/` | `prompts/items_sheet_06_paper_cards.md` с машиной и кофемолкой как `--ref`, Flash, вариант 1; чек собран `compose/receipt_strip.py`, оттиск — `cutout.py --keep-all` |
 | Лист 5: пустой капучино | `Items/Serve/Cup_Cappuccino_Empty.png` | правка ячейки с эспрессо (`prompts/serve/Cup_Cappuccino_Empty.md`), Flash, вариант 1 |
 
 Pro на листе 1 рисует рамки ячеек и стрелку на циферблате, Flash следует описанию точнее.
@@ -87,6 +88,24 @@ Flash 2 (розовое стекло). Стеклянная банка — пр�
 Нарезка листа 5 (полные чашки — вторым проходом с высотами 151, 198, 305 и именами `-` у остальных):
 ```powershell
 uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Serve --plain --peel-white 6 --unmix 9,10 --names=Milk_Cow,Milk_Oat,Milk_Almond,Milk_LactoseFree,Cup_Espresso_Empty,Cup_Espresso_Full,-,Cup_Cappuccino_Full,Glass_Latte_Empty,Glass_Latte_Full,Saucer,Spoon,Compliment_Cookie,Compliment_Chocolate,SugarStick,Coin --heights 400,400,400,400,150,151,0,198,300,305,330,220,140,200,220,100
+```
+
+**Лист 6.** Середину чека модель рисует с зубчатым краем в каждом варианте, поэтому её нет на листе:
+`compose/receipt_strip.py` приводит верх и низ ленты к одной ширине полосы (200 px), ставит полосу по центру
+спрайта, вырезает середину из гладкой бумаги низа и сшивает её концы плавным переходом — она повторяется без шва;
+низ верхушки и верх нижней части тоже переходят в середину, иначе на стыке скачет тон бумаги. Середина
+импортируется с мешем Full Rect (`SpriteRenderer` в режиме Tiled), ориентиры: верх — низ по центру, середина и
+низ — верх по центру, лента растёт вниз. Оттиск штампа — кольцо и чашка отдельными кусками, а нарезка оставляет
+самый большой, поэтому он вырезан `cutout.py --keep-all`. На всех трёх картах гостя шесть кружков под штампы,
+верх пустой под список заказов (TMP). Нормали только у объёмных предметов (прищепка, штамп, сургуч, картотека,
+касса): плоскую бумагу купол выгнул бы подушкой. Отброшены: Pro 1 (рамки, лента не по описанию), Pro 2 (сетка
+съехала, восемь кружков), Flash 2 (беднее карты).
+
+Нарезка листа 6 (ячейки 3 и 5 — сырые верх и низ ленты в отдельную папку, затем `receipt_strip.py`):
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Paper --plain --peel-white 6 --inset 24 --names=Ticket_Blank,Ticket_Clip,-,-,-,GuestCard_L1,GuestCard_L2,GuestCard_L3,Stamp_Tool,-,LevelSeal,InviteCoupon,CardFile_Closed,CardFile_Open,CashBox,PriceTag --heights 260,110,0,0,0,220,220,220,200,0,110,160,280,280,260,130
+uv run --quiet --with pillow --with numpy python -I Tools/ImageGen/compose/receipt_strip.py <raw>/RT.png <raw>/RB.png Assets/Content/Textures/Sprites/Items/Paper
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/cutout.py <ячейка 10.png> Assets/Content/Textures/Sprites/Items/Paper/Stamp_Mark.png --keep-all --height 90
 ```
 
 Нарезка листа 4:
@@ -210,14 +229,16 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | 15 | `SugarStick` | сахар в стике |
 | 16 | `Coin` | монета: база выплаты растёт при проливе, летит в кошелёк |
 
-## Лист 6. Бумага и карты гостей — П2 / П3
+## Лист 6. Бумага и карты гостей — П2 / П3 — есть
+
+Все спрайты в `Items/Paper/`.
 
 | № | Имя | Что это |
 |---|---|---|
 | 1 | `Ticket_Blank` | талон заказа, пустой |
 | 2 | `Ticket_Clip` | прищепка талона на рейке |
 | 3 | `Receipt_Top` | верх чековой ленты |
-| 4 | `Receipt_Middle` | середина ленты, тайлится по вертикали |
+| 4 | `Receipt_Middle` | середина ленты, тайлится по вертикали (собрана, не с листа) |
 | 5 | `Receipt_Bottom` | низ ленты с зубчатым отрывом |
 | 6–8 | `GuestCard_L1 / L2 / L3` | бланк карты гостя трёх уровней: рамка всё богаче, клетки под штампы |
 | 9 | `Stamp_Tool` | штамп-печать |
@@ -268,8 +289,8 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | **Всего** | **126** (и столько же карт нормалей) |
 
 Для этапа 3 (П1–П2) нужны крупные предметы и листы 1–5 (85 спрайтов), из листа 6 — талон и чек. Готовы
-`CoffeeMachine_Body`, лист 1 (17 спрайтов), лист 2 (20), лист 3 (16), лист 4 (16) и лист 5 (17); следующий по
-порядку — лист 6 (бумага и карты гостей).
+`CoffeeMachine_Body`, лист 1 (17 спрайтов), лист 2 (20), лист 3 (16), лист 4 (16), лист 5 (17) и лист 6 (16);
+следующий по порядку — лист 7 (магазин: оборудование трёх уровней).
 
 ## Открытые вопросы
 

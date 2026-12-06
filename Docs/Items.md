@@ -52,6 +52,7 @@
 | Лист 5 | `Items/Serve/` | `prompts/items_sheet_05_milk_serve.md` с машиной, кофемолкой и чашкой сверху (`CupTop_Crema`) как `--ref`, Pro, вариант 1 |
 | Лист 6 | `Items/Paper/` | `prompts/items_sheet_06_paper_cards.md` с машиной и кофемолкой как `--ref`, Flash, вариант 1; чек собран `compose/receipt_strip.py`, оттиск — `cutout.py --keep-all` |
 | Лист 7 | `Items/Shop/` | `prompts/items_sheet_07_shop.md` с машиной, кофемолкой и темпером как `--ref`, Flash, вариант 1 |
+| Лист 8 | `Items/Extras/` | `prompts/items_sheet_08_extras.md` с машиной и кофемолкой как `--ref`, Flash, вариант 2; бутылки вырезаны отдельно `cutout.py` |
 | Лист 5: пустой капучино | `Items/Serve/Cup_Cappuccino_Empty.png` | правка ячейки с эспрессо (`prompts/serve/Cup_Cappuccino_Empty.md`), Flash, вариант 1 |
 
 Pro на листе 1 рисует рамки ячеек и стрелку на циферблате, Flash следует описанию точнее.
@@ -118,6 +119,21 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 Нарезка листа 7:
 ```powershell
 uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Shop --plain --peel-white 6 --inset 24 --unmix 1,2,3 --names=Shop_Grinder_Used,Shop_Grinder_New,Shop_Grinder_Pro,Shop_CardPack,Shop_Machine_Used,Shop_Machine_New,Shop_Machine_Pro,Shop_CapExpansion,Shop_Tamper_Used,Shop_Tamper_New,Shop_Tamper_Pro,Shop_CoffeeSack,Shop_Pitcher_Used,Shop_Pitcher_New,Shop_Pitcher_Pro,Shop_MilkCrate --heights 300,300,300,200,300,300,300,220,240,240,240,240,240,240,240,220
+```
+
+**Лист 8.** Взят Flash 2: чистый пурпур без сетки, бутылки одной формы. У Pro 1 розовый фон и надписи на
+этикетках, у Pro 2 и Flash 1 сетка. Лавандовый сироп опасен для пурпурного ключа, поэтому все бутылки из
+непрозрачного тёмного стекла, а сорт — по этикетке (лаванда серо-голубая). Бутылки длиннее ячейки и заходят в
+ряд ниже: ячейка срезала бы им дно, а в соседнюю ячейку попал бы кончик бутылки (режим `--unmix` не отбрасывает
+лишние куски). Поэтому бутылки вырезаны `cutout.py` из ячеек с запасом по высоте (общая рамка, 560 px), а
+остальное нарезано с копии листа, где верхняя полоса второго ряда закрашена пурпуром. Открытая мусорка — тем же
+масштабом, что закрытая (выше на крышку), мускатный шейкер подогнан к двум другим. Свободные ячейки заняты по
+`Mechanics.md` («Механики на очереди»): заготовка молотого свежая / выдохшаяся, песочные часы (заготовка
+выдыхается), мускат и мёд (добавки).
+
+Нарезка листа 8 (бутылки — ячейки 1–4 по высоте до y = 1184 исходника, `cutout.py --shared-box --height 560`):
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист с закрашенной полосой.png> Assets/Content/Textures/Sprites/Items/Extras --plain --peel-white 6 --inset 24 --unmix 6,7,12,13,14,15,16 --names=-,-,-,-,SugarBowl,Shaker_Cinnamon,Shaker_Cocoa,Trash_Closed,Trash_Open,ChalkBoard_DrinkOfDay,Chalk,Prep_Ground_Fresh,Prep_Ground_Stale,Prep_Hourglass,Shaker_Nutmeg,Honey_Jar --heights 0,0,0,0,200,240,240,480,581,600,60,260,260,220,224,240
 ```
 
 Нарезка листа 4:
@@ -280,7 +296,9 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 Все спрайты в `Items/Shop/`. Номера ячеек на листе другие: уровни идут по столбцам, ряд — один предмет,
 конверт, секция картотеки, мешок и ящик — в четвёртом столбце.
 
-## Лист 8. Механики на очереди — П4
+## Лист 8. Механики на очереди — П4 — есть
+
+Все спрайты в `Items/Extras/`.
 
 | № | Имя | Что это |
 |---|---|---|
@@ -292,21 +310,27 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | 9 | `Trash_Open` | мусорка открыта |
 | 10 | `ChalkBoard_DrinkOfDay` | грифельная доска «Напиток дня», пустая; надпись мелом — TMP |
 | 11 | `Chalk` | кусок мела |
-| 12–16 | — | запас под добавки и заготовки, когда их уточним |
+| 12–13 | `Prep_Ground_Fresh / Stale` | банка заготовленного молотого кофе: свежий / выдохшийся |
+| 14 | `Prep_Hourglass` | песочные часы: заготовка выдыхается |
+| 15 | `Shaker_Nutmeg` | шейкер с мускатом |
+| 16 | `Honey_Jar` | мёд с ложкой-веретеном |
 
 ## Итого
 
-| Группа | Спрайтов |
-|---|---|
-| Крупные предметы | 5 |
-| Листы 1–6: станции, подача, карты | 96 |
-| Лист 7: магазин | 14 |
-| Лист 8: механики на очереди | 11 |
-| **Всего** | **126** (и столько же карт нормалей) |
+| Группа | Папка `Items/` | Сделано |
+|---|---|---|
+| Кофемашина и лист 1 | `Machine/` | 17 |
+| Лист 2 с кофемолкой | `Grinder/` | 20 |
+| Лист 3 | `LatteArt/` | 16 (без нормалей) |
+| Лист 4 | `Coffee/` | 16 |
+| Лист 5 | `Serve/` | 17 |
+| Лист 6 | `Paper/` | 16 (нормали у 6 объёмных) |
+| Лист 7 | `Shop/` | 16 |
+| Лист 8 | `Extras/` | 16 |
+| **Всего** | | **134** |
 
-Для этапа 3 (П1–П2) нужны крупные предметы и листы 1–5 (85 спрайтов), из листа 6 — талон и чек. Готовы
-`CoffeeMachine_Body`, лист 1 (17 спрайтов), лист 2 (20), лист 3 (16), лист 4 (16), лист 5 (17), лист 6 (16) и лист 7 (16);
-следующий по порядку — лист 8 (механики на очереди).
+Все восемь листов готовы. Осталось четыре крупных предмета: `Fridge_Closed`, `Fridge_Open`, `Shelf_Coffee`,
+`OrderRail` — и слой стойки (открытый вопрос ниже).
 
 ## Открытые вопросы
 

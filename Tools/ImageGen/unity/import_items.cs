@@ -48,6 +48,7 @@ var pivots = new Dictionary<string, Vector2>
     { "InviteCoupon", new Vector2(0.5f, 0.5f) },
     { "PriceTag", new Vector2(0.5f, 0.5f) },
     { "Chalk", new Vector2(0.5f, 0.5f) },                 // picked up and dragged by its middle
+    { "OrderRail", new Vector2(0.5f, 0.5f) },             // hangs on the wall over the counter
 };
 
 // tiled sprites (SpriteRenderer draw mode Tiled) need a full rect mesh

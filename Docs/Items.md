@@ -53,6 +53,9 @@
 | Лист 6 | `Items/Paper/` | `prompts/items_sheet_06_paper_cards.md` с машиной и кофемолкой как `--ref`, Flash, вариант 1; чек собран `compose/receipt_strip.py`, оттиск — `cutout.py --keep-all` |
 | Лист 7 | `Items/Shop/` | `prompts/items_sheet_07_shop.md` с машиной, кофемолкой и темпером как `--ref`, Flash, вариант 1 |
 | Лист 8 | `Items/Extras/` | `prompts/items_sheet_08_extras.md` с машиной и кофемолкой как `--ref`, Flash, вариант 2; бутылки вырезаны отдельно `cutout.py` |
+| Крупные: холодильник | `Items/Large/Fridge_Closed / Open` | `prompts/large/fridge_closed.md` с машиной и кофемолкой как `--ref`, Pro, вариант 2; открытый — правка закрытого (`fridge_open.md`), Pro, вариант 1 |
+| Крупные: полка | `Items/Large/Shelf_Coffee.png` | `prompts/large/shelf_coffee.md` (+ банка как `--ref`), Pro, вариант 2 |
+| Крупные: рейка | `Items/Large/OrderRail.png` | `prompts/large/order_rail.md` (+ прищепка как `--ref`), Pro, вариант 2 |
 | Лист 5: пустой капучино | `Items/Serve/Cup_Cappuccino_Empty.png` | правка ячейки с эспрессо (`prompts/serve/Cup_Cappuccino_Empty.md`), Flash, вариант 1 |
 
 Pro на листе 1 рисует рамки ячеек и стрелку на циферблате, Flash следует описанию точнее.
@@ -136,6 +139,22 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист с закрашенной полосой.png> Assets/Content/Textures/Sprites/Items/Extras --plain --peel-white 6 --inset 24 --unmix 6,7,12,13,14,15,16 --names=-,-,-,-,SugarBowl,Shaker_Cinnamon,Shaker_Cocoa,Trash_Closed,Trash_Open,ChalkBoard_DrinkOfDay,Chalk,Prep_Ground_Fresh,Prep_Ground_Stale,Prep_Hourglass,Shaker_Nutmeg,Honey_Jar --heights 0,0,0,0,200,240,240,480,581,600,60,260,260,220,224,240
 ```
 
+**Крупные предметы.** Холодильник нарисован в левой части кадра, справа пусто — туда открывается дверца;
+открытый сделан правкой закрытого (корпус совпадает, IoU 0,999), оба режутся одной рамкой: ориентир по низу
+рамки, корпус левее центра. Все четыре правки нарисовали две полки, то есть три отделения, и отделение — лишь
+17% высоты: чтобы пакет молока (400 px) встал в своём масштабе, холодильник был бы около 2500 px. Сделан
+1280 px, как кофемашина, — пакеты внутри рисуются примерно в половину. Полка — три яруса по уровню кофе
+вместо одной длинной (девять банок в ряд заняли бы полэкрана); высота 1500 подобрана так, что банки (330)
+встают в ярус в своём масштабе, по три в ряд. Рейка 1500×257 — под шесть талонов, ориентир по центру. Все
+четыре в `Items/Large/` с нормалями. Flash для полки нарисовал банки на полках, холодильник у всех вышел в
+три четверти, а не строго спереди.
+
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/cutout.py <закрытый.jpg> Assets/Content/Textures/Sprites/Items/Large/Fridge_Closed.png <открытый.jpg> Assets/Content/Textures/Sprites/Items/Large/Fridge_Open.png --shared-box --height 1280 --peel-white 6
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/cutout.py <полка.jpg> Assets/Content/Textures/Sprites/Items/Large/Shelf_Coffee.png --height 1500 --peel-white 6
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/cutout.py <рейка.jpg> Assets/Content/Textures/Sprites/Items/Large/OrderRail.png --scale 0.2903 --peel-white 6
+```
+
 Нарезка листа 4:
 ```powershell
 uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Coffee --plain --peel-white 6 --unmix 9,10,11 --names=Jar_Light_Regular,Jar_Medium_Regular,Jar_Dark_Regular,Origin_1,Jar_Light_Specialty,Jar_Medium_Specialty,Jar_Dark_Specialty,Origin_2,Jar_Light_Premium,Jar_Medium_Premium,Jar_Dark_Premium,Origin_3,Origin_4,Origin_5,Origin_6,FreshnessTag --heights 330,330,330,120,330,330,330,120,330,330,330,120,120,120,120,130
@@ -170,10 +189,10 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | Имя | Что это | Механика | Приоритет |
 |---|---|---|---|
 | `CoffeeMachine_Body` | рожковая кофемашина в стиле фонов: корпус, группа, поддон; без рычага, холдера и парового крана — **есть** | Пролить | П1 |
-| `Fridge_Closed` | холодильник под стойкой, дверца закрыта | Взять молоко | П2 |
-| `Fridge_Open` | тот же холодильник открыт, полки пустые: пакеты — отдельные спрайты | Взять молоко | П2 |
-| `Shelf_Coffee` | настенная полка под банки, пустая, длинная | Взять кофе | П2 |
-| `OrderRail` | металлическая рейка для талонов над стойкой | Получение заказа | П2 |
+| `Fridge_Closed` | холодильник под стойкой, дверца закрыта — **есть** | Взять молоко | П2 |
+| `Fridge_Open` | тот же холодильник открыт, полки пустые: пакеты — отдельные спрайты — **есть** | Взять молоко | П2 |
+| `Shelf_Coffee` | настенная полка под банки, пустая: три яруса по три банки — **есть** | Взять кофе | П2 |
+| `OrderRail` | металлическая рейка для талонов над стойкой — **есть** | Получение заказа | П2 |
 
 ## Лист 1. Пролив и пар — П1 / П2 — есть
 
@@ -327,10 +346,10 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | Лист 6 | `Paper/` | 16 (нормали у 6 объёмных) |
 | Лист 7 | `Shop/` | 16 |
 | Лист 8 | `Extras/` | 16 |
-| **Всего** | | **134** |
+| Холодильник, полка, рейка | `Large/` | 4 |
+| **Всего** | | **138** |
 
-Все восемь листов готовы. Осталось четыре крупных предмета: `Fridge_Closed`, `Fridge_Open`, `Shelf_Coffee`,
-`OrderRail` — и слой стойки (открытый вопрос ниже).
+Все листы и крупные предметы готовы. Из списка остался только слой стойки (открытый вопрос ниже).
 
 ## Открытые вопросы
 
@@ -338,5 +357,7 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
   и питчера: в `GameDesign.md` уровни упомянуты без списка.
 - Кофемашина сцены одна на все 20 помещений или своя по уровню оборудования. Пока одна, уровни видны
   только в магазине.
+- Пакеты молока в холодильнике — в половину своего масштаба (отделения узкие). Если нужен один масштаб,
+  перерисовать открытый холодильник с одной полкой (два высоких отделения).
 - Слой стойки с нишами (`MissingAssets.md`): прежняя стойка кривая, нужна новая. От неё зависят места и
   масштаб предметов; в макете кофемашина пока слева, гости правее.

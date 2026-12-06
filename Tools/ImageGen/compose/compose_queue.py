@@ -1,0 +1,109 @@
+"""Mock-up: a queue of customers standing behind the barista counter of a level.
+
+usage: compose_queue.py sliced_dir out_dir [cafe ...]
+Layers, back to front: level hall (no counter) -> customers (farthest first) -> counter.
+
+One counter for every cafe: cut from the original hall image that still has it, by a hand-traced outline
+of its top edge, and tinted toward the room's overall light.
+
+Scale: every sprite gets the same factor SCALE (sizes from the sheet are kept as drawn); the only change
+is perspective. A customer at depth factor s (1 = at the counter, smaller = deeper in the room) is shrunk
+by s and moved toward the horizon: y = H + (y_front - H) * s, where y_front is the waist line at the counter.
+Customers are waist-up sprites; the counter hides the cut.
+"""
+import sys, pathlib
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+GF = "Tools/ImageGen/out/game_field/v2_pro/"
+LEVELS = "Assets/Content/Textures/Sprites/Levels/"
+
+COUNTER = GF + "game_field_v2_hall_20261205_221233_1.jpg"
+COUNTER_OUTLINE = [(0, 1200), (975, 1012), (2752, 1012)]
+LIGHT_REF = LEVELS + "Level01_FirstCup.jpg"  # the room the counter was drawn in
+
+SCALE = 0.55      # sprite px -> scene px at the counter, the same for every customer
+WAIST_Y = 1140    # waist line (sprite bottom) of a customer standing at the counter
+
+CAFES = {
+    # horizon: eye-level line read from the room's vanishing lines
+    # queue: (customer number, center x on screen, depth factor s) — first in line first
+    "01_FirstCup": dict(
+        back=LEVELS + "Level01_FirstCup.jpg", horizon=540,
+        queue=[(1, 1200, 1.00), (5, 1500, 0.93), (7, 1770, 0.87), (9, 2010, 0.83), (15, 2260, 0.77)],
+    ),
+    "02_TurquoisePharmacy": dict(
+        back=LEVELS + "Level02_TurquoisePharmacy.jpg", horizon=550,
+        queue=[(3, 1180, 1.00), (6, 1480, 0.92), (8, 1750, 0.88), (11, 2000, 0.81), (13, 2240, 0.78)],
+    ),
+    "03_BlueRecord": dict(
+        back=LEVELS + "Level03_BlueRecord.jpg", horizon=560,
+        queue=[(2, 1120, 1.00), (4, 1430, 0.93), (10, 1700, 0.86), (12, 1960, 0.83), (14, 2230, 0.77)],
+    ),
+    "04_Orangery": dict(
+        back=LEVELS + "Level04_Orangery.jpg", horizon=560,
+        queue=[(16, 1260, 1.00), (1, 1560, 0.91), (9, 1810, 0.87), (6, 2060, 0.80), (7, 2290, 0.76)],
+    ),
+}
+
+
+def light_gain(back, strength):
+    """Per-channel gain that moves something drawn in LIGHT_REF's light into this room's light."""
+    ref = np.asarray(Image.open(LIGHT_REF).convert("RGB"), np.float32).reshape(-1, 3).mean(0)
+    cur = np.asarray(back.convert("RGB"), np.float32).reshape(-1, 3).mean(0)
+    return (cur / ref) ** strength
+
+
+def tint(img, gain):
+    a = np.asarray(img, np.float32).copy()
+    a[..., :3] = np.clip(a[..., :3] * gain, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def counter_layer(size):
+    img = Image.open(COUNTER).convert("RGBA").resize(size)
+    w, h = size
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).polygon(COUNTER_OUTLINE + [(w, h), (0, h)], fill=255)
+    img.putalpha(mask.filter(ImageFilter.GaussianBlur(1.2)))
+    return img, np.asarray(mask) > 127
+
+
+def main():
+    sliced, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
+    names = sys.argv[3:] or list(CAFES)
+    out.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        cfg = CAFES[name]
+        scene = Image.open(cfg["back"]).convert("RGBA")
+        counter, covered = counter_layer(scene.size)
+        counter = tint(counter, light_gain(scene, 0.8))
+        people_gain = light_gain(scene, 0.5)
+        horizon = cfg["horizon"]
+        hidden = np.zeros(scene.size[::-1], bool)  # opaque pixels of people already drawn in front
+        layers = []
+        for n, cx, s in sorted(cfg["queue"], key=lambda q: -q[2]):  # nearest first, to know who hides whom
+            sprite = Image.open(next(sliced.glob(f"Customer{n:02d}*.png")))
+            k = SCALE * s
+            sprite = tint(sprite.resize((round(sprite.width * k), round(sprite.height * k)), Image.LANCZOS), people_gain)
+            bottom = round(horizon + (WAIST_Y - horizon) * s)
+            x0, y0 = cx - sprite.width // 2, bottom - sprite.height
+            # the waist cut (bottom row) is hidden by the counter or by people standing in front
+            row = np.asarray(sprite)[-1, :, 3] > 128
+            xs = np.clip(np.arange(sprite.width)[row] + x0, 0, scene.width - 1)
+            y = min(bottom - 1, scene.height - 1)
+            visible = int((~covered[y, xs] & ~hidden[y, xs]).sum())
+            print(f"{name} customer {n:02d}: s {s:.2f}, x {x0}..{x0 + sprite.width}, waist y {bottom}, visible cut px {visible}")
+            alpha = np.asarray(sprite)[..., 3] > 128
+            ys_, xs_ = np.nonzero(alpha)
+            ok = (xs_ + x0 >= 0) & (xs_ + x0 < scene.width) & (ys_ + y0 >= 0)
+            hidden[ys_[ok] + y0, xs_[ok] + x0] = True
+            layers.append((sprite, (x0, y0)))
+        for sprite, pos in reversed(layers):  # draw farthest first
+            scene.alpha_composite(sprite, pos)
+        scene.alpha_composite(counter)
+        scene.convert("RGB").save(out / f"queue_{name}.jpg", quality=92)
+
+
+if __name__ == "__main__":
+    main()

@@ -51,6 +51,7 @@
 | Лист 4 целиком | `Items/Coffee/` | `prompts/items_sheet_04_coffee.md` с машиной и кофемолкой как `--ref`, Flash, вариант 1 |
 | Лист 5 | `Items/Serve/` | `prompts/items_sheet_05_milk_serve.md` с машиной, кофемолкой и чашкой сверху (`CupTop_Crema`) как `--ref`, Pro, вариант 1 |
 | Лист 6 | `Items/Paper/` | `prompts/items_sheet_06_paper_cards.md` с машиной и кофемолкой как `--ref`, Flash, вариант 1; чек собран `compose/receipt_strip.py`, оттиск — `cutout.py --keep-all` |
+| Лист 7 | `Items/Shop/` | `prompts/items_sheet_07_shop.md` с машиной, кофемолкой и темпером как `--ref`, Flash, вариант 1 |
 | Лист 5: пустой капучино | `Items/Serve/Cup_Cappuccino_Empty.png` | правка ячейки с эспрессо (`prompts/serve/Cup_Cappuccino_Empty.md`), Flash, вариант 1 |
 
 Pro на листе 1 рисует рамки ячеек и стрелку на циферблате, Flash следует описанию точнее.
@@ -106,6 +107,17 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Paper --plain --peel-white 6 --inset 24 --names=Ticket_Blank,Ticket_Clip,-,-,-,GuestCard_L1,GuestCard_L2,GuestCard_L3,Stamp_Tool,-,LevelSeal,InviteCoupon,CardFile_Closed,CardFile_Open,CashBox,PriceTag --heights 260,110,0,0,0,220,220,220,200,0,110,160,280,280,260,130
 uv run --quiet --with pillow --with numpy python -I Tools/ImageGen/compose/receipt_strip.py <raw>/RT.png <raw>/RB.png Assets/Content/Textures/Sprites/Items/Paper
 uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/cutout.py <ячейка 10.png> Assets/Content/Textures/Sprites/Items/Paper/Stamp_Mark.png --keep-all --height 90
+```
+
+**Лист 7.** Взят Flash 1: в каждом ряду предмет одной формы и в одной позе, уровни различимы сразу (б/у —
+сколы, ржавчина, изолента; новое — кремовая эмаль и медь, как в сцене; проф. — латунь, хром, манометры). У Pro 1
+три разные кофемолки, у Pro 2 и Flash 2 уровни расходятся по форме. Запасные ячейки заняты поставками со строки
+«Запас» `GameDesign.md`: мешок зёрен и ящик молока. Стекло бункеров режется с `--unmix`. Иконки витрины, не
+сцена: высота 300 (машина, кофемолка), 240 (темпер, питчер, мешок), 200–220 (конверт, секция, ящик).
+
+Нарезка листа 7:
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Shop --plain --peel-white 6 --inset 24 --unmix 1,2,3 --names=Shop_Grinder_Used,Shop_Grinder_New,Shop_Grinder_Pro,Shop_CardPack,Shop_Machine_Used,Shop_Machine_New,Shop_Machine_Pro,Shop_CapExpansion,Shop_Tamper_Used,Shop_Tamper_New,Shop_Tamper_Pro,Shop_CoffeeSack,Shop_Pitcher_Used,Shop_Pitcher_New,Shop_Pitcher_Pro,Shop_MilkCrate --heights 300,300,300,200,300,300,300,220,240,240,240,240,240,240,240,220
 ```
 
 Нарезка листа 4:
@@ -250,7 +262,7 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | 15 | `CashBox` | касса-шкатулка: кошелёк помещения |
 | 16 | `PriceTag` | ценник-бирка для магазина |
 
-## Лист 7. Магазин: оборудование трёх уровней — П3
+## Лист 7. Магазин: оборудование трёх уровней — П3 — есть
 
 Уровни товара из `GameDesign.md`: б/у (потёртое, со сколами), новое, проф. (латунь, хром).
 
@@ -262,7 +274,11 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | 10–12 | `Shop_Pitcher_Used / New / Pro` | питчер |
 | 13 | `Shop_CardPack` | новая карта гостя в конверте |
 | 14 | `Shop_CapExpansion` | расширение капа: секция картотеки |
-| 15–16 | — | запас: что ещё продаётся, решит магазин (открытый вопрос ниже) |
+| 15 | `Shop_CoffeeSack` | мешок зёрен: пополнение полки кофе |
+| 16 | `Shop_MilkCrate` | ящик с пакетами молока: пополнение холодильника |
+
+Все спрайты в `Items/Shop/`. Номера ячеек на листе другие: уровни идут по столбцам, ряд — один предмет,
+конверт, секция картотеки, мешок и ящик — в четвёртом столбце.
 
 ## Лист 8. Механики на очереди — П4
 
@@ -289,8 +305,8 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | **Всего** | **126** (и столько же карт нормалей) |
 
 Для этапа 3 (П1–П2) нужны крупные предметы и листы 1–5 (85 спрайтов), из листа 6 — талон и чек. Готовы
-`CoffeeMachine_Body`, лист 1 (17 спрайтов), лист 2 (20), лист 3 (16), лист 4 (16), лист 5 (17) и лист 6 (16);
-следующий по порядку — лист 7 (магазин: оборудование трёх уровней).
+`CoffeeMachine_Body`, лист 1 (17 спрайтов), лист 2 (20), лист 3 (16), лист 4 (16), лист 5 (17), лист 6 (16) и лист 7 (16);
+следующий по порядку — лист 8 (механики на очереди).
 
 ## Открытые вопросы
 

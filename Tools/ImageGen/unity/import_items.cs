@@ -51,8 +51,12 @@ var pivots = new Dictionary<string, Vector2>
     { "OrderRail", new Vector2(0.5f, 0.5f) },             // hangs on the wall over the counter
 };
 
-// tiled sprites (SpriteRenderer draw mode Tiled) need a full rect mesh
-var fullRect = new HashSet<string> { "Receipt_Middle" };
+// tiled and sliced sprites (SpriteRenderer draw mode Tiled / Sliced) need a full rect mesh
+var fullRect = new HashSet<string> { "Receipt_Middle", "OrderRail" };
+// sliced sprites (draw mode Sliced): border L, B, R, T in px; the rail stretches between the counter posts
+var borders = new Dictionary<string, Vector4> { { "OrderRail", new Vector4(190, 0, 190, 0) } };
+// sprites larger than the usual 2048 limit: the counter spans the scene (~5800 px at the item scale)
+var maxSize = new Dictionary<string, int> { { "Counter", 8192 } };
 
 AssetDatabase.Refresh();
 var report = new List<string>();
@@ -73,21 +77,22 @@ void ImportNormal(string path)
 void ImportSprite(string path, Vector2 pivot)
 {
     var importer = (TextureImporter)AssetImporter.GetAtPath(path);
+    var dir = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
+    var name = System.IO.Path.GetFileNameWithoutExtension(path);
     importer.textureType = TextureImporterType.Sprite;
     importer.spriteImportMode = SpriteImportMode.Single;
     importer.spritePixelsPerUnit = 100;
     importer.mipmapEnabled = false;
     importer.alphaIsTransparency = true;
     importer.wrapMode = TextureWrapMode.Clamp;
-    importer.maxTextureSize = 2048;
+    importer.maxTextureSize = maxSize.TryGetValue(name, out var size) ? size : 2048;
     importer.textureCompression = TextureImporterCompression.CompressedHQ;
     var settings = new TextureImporterSettings();
     importer.ReadTextureSettings(settings);
     settings.spriteAlignment = (int)SpriteAlignment.Custom;
     settings.spritePivot = pivot;
-    var dir = System.IO.Path.GetDirectoryName(path).Replace('\\', '/');
-    var name = System.IO.Path.GetFileNameWithoutExtension(path);
     settings.spriteMeshType = fullRect.Contains(name) ? SpriteMeshType.FullRect : SpriteMeshType.Tight;
+    settings.spriteBorder = borders.TryGetValue(name, out var border) ? border : Vector4.zero;
     importer.SetTextureSettings(settings);
     var normal = AssetDatabase.LoadAssetAtPath<Texture2D>($"{dir}/Normals/{name}_Normal.png");
     importer.secondarySpriteTextures = normal == null

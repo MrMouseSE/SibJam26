@@ -5,9 +5,6 @@ using CameraScripts;
 using GameFlowScripts;
 using GameScripts;
 using GameSystemsScripts.CameraSystem;
-using GameSystemsScripts.GameInputScripts;
-using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
-using GameSystemsScripts.ScoreViewScripts.LevelViewScripts;
 using MainMenuScripts.SettingsHanlderScripts;
 using RunScripts;
 using ScenesOperatingScripts;
@@ -58,7 +55,7 @@ namespace GameStartupScripts
                 var deltaTime = Time.deltaTime;
                 // Per-frame work, in this order; then one frame of the game flow.
                 if (_context.Camera.IsCameraUpdating) _context.CameraMechanic.Tick(deltaTime);
-                if (!_context.Input.IsInputLocked) _context.InputMechanic.Tick(deltaTime);
+                _context.PointerMechanic.Tick();
                 _context.Clock.Tick(deltaTime);
             }
             catch (Exception exception)

@@ -67,12 +67,14 @@ LoadGameComponent (раннер, composition root):
 - Механики не меняют стадию игры; логические шаги — синхронные методы, ожидание — `async UniTask`,
   анимации ждутся через `await PlayAsync()`. Новые механики передают данные возвращаемыми значениями.
 
-**Сейчас в коде (этап 0 сделан, 2026-12-06):** колода удалена; `CoffeeGameFlow` проходит забег
-(`RunScripts`: `RunMechanic`, `RunState`/`PlaceState`/`DayState`, `RunSaveStore`, сид недели) на станциях-заглушках
-(`StationScripts`), за игрока шаги рецепта делает `AutoCounterInput`. Данные забега —
+**Сейчас в коде (этапы 0–1 сделаны, 2026-12-06):** `CoffeeGameFlow` проходит забег (`RunScripts`:
+`RunMechanic`, `RunState`/`PlaceState`/`DayState`, `RunSaveStore`, сид недели) на станциях-заглушках
+(`StationScripts`). Игрок кликает гостя (заказ, `ClickOrderStation`) и инструменты стойки (`ClickCounterInput`;
+шаги в любом порядке, подача последней); клики — `PointerScripts` (`PointerMechanic`, `ClickTarget` на
+коллайдере). Экран — `CounterScripts` (`CounterViewMechanic`: фон помещения, гость, подсветка станций, талон,
+чек, HUD) в `GameScene`, собранной `Tools/SceneBuilder`. Данные забега —
 `Assets/Descriptions/Run/RunDescription.asset` (20 помещений, 5 напитков; цены — заглушки). Варка ещё в коде,
-но не в проходе (станет станцией пролива). В игровой сцене остались компоненты с пропавшими скриптами —
-уберутся при пересборке сцены на этапе 1.
+но не в проходе (станет станцией пролива). Вечера, экранов переезда/повтора и очереди пока нет.
 
 Анимации: своя библиотека `TweenScripts/*`, `UniTaskAnimationLazyObject.PlayAsync()` (`Play()` — обёртка
 с `Forget()`).
@@ -104,11 +106,14 @@ LoadGameComponent (раннер, composition root):
 - **Арт — параллельно.** Нет ассета — заглушка в префабе (примитив или UI-прямоугольник с подписью),
   запись в `Docs/MissingAssets.md`; пришёл ассет — подмена в префабе без правки кода.
 - Ограничение CLI: `runtime simulate_pointer` не доходит до игрового опроса `Mouse.current`; кнопки с
-  `OnMouse*` нажимаются. Смоук: «Новая игра» кликом, дальше проход идёт сам (`AutoCounterInput`); состояние
-  читается через `script eval` (контекст — приватное поле `_context` у `LoadGameComponent`), лог `[Flow]`
-  проверяется по стадиям. После прогона удалить тестовое сохранение
-  (`Application.persistentDataPath/run.json`), иначе игра продолжит тестовый забег. Механика указателя с
-  подменяемым источником (этап 1) снимет ограничение на клики.
+  `OnMouse*` нажимаются. Смоук: «Новая игра» кликом, дальше клики по стойке подаются через `script eval`
+  (контекст — приватное поле `_context` у `LoadGameComponent`): `ctx.PointerMechanic.InjectClick(ClickTarget)`
+  — клик виден на следующем кадре; `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа.
+  Состояние и экран (`ctx.CounterView.Container`) читаются тем же `script eval`, лог `[Flow]` проверяется по
+  стадиям. После прогона удалить тестовое сохранение (`Application.persistentDataPath/run.json`), иначе игра
+  продолжит тестовый забег.
+- Сцена стойки собирается `Assets/Tools/SceneBuilder/Editor/CounterSceneBuilder.Build()` (меню
+  `SibJam26/Build Counter Scene`), сборка идемпотентна: правки раскладки — в билдере, затем пересборка.
 - Не менять `.meta` файлы и GUID. Новые скрипты — без .meta (Unity создаст сам).
 - Каждый фикс бага — отдельный коммит + EditMode-тест, воспроизводящий баг, + пункт в чек-листе аудита.
 - Editor-тулы — в `Assets/Tools/<ToolName>/` с собственным `.asmdef` (Editor-only платформа),

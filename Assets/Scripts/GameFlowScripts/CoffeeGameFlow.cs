@@ -31,12 +31,11 @@ namespace GameFlowScripts
             {
                 Stages.Stage(GameStates.StartWeek);
                 run.StartWeek();                                   // saves the run, new week seed, new cafe state
+                _game.CounterViewMechanic.ShowPlace(run.Run.PlaceIndex);
                 bool boughtOut = false;
                 while (!boughtOut && !run.IsWeekOver)
                 {
                     Stages.Stage(GameStates.Shift);
-                    _game.LevelViewMechanic.Show(run.Run.PlaceIndex + 1, run.Place.Day + 1);
-                    _game.InterfaceScoreMechanic.ShowPlace(run.Place.BuyoutPrice);
                     await Shift(ct);
                     // TODO: evening (shop, day report)
                     Stages.Stage(GameStates.EndOfDay);
@@ -61,18 +60,25 @@ namespace GameFlowScripts
         private async UniTask Shift(CancellationToken ct)
         {
             _game.ActionClock.StartShift(_game.Run.TicksPerShift);
+            ShowHud();
             while (!_game.ActionClock.IsShiftOver)
             {
                 await ServeCustomer(ct);
             }
         }
 
+        private void ShowHud() =>
+            _game.CounterViewMechanic.ShowHud(_game.RunMechanic.Run, _game.RunMechanic.Place, _game.ActionClock.Day);
+
         /// <summary>Order, then the player's actions at the counter until the drink is served; every action costs ticks.</summary>
         private async UniTask ServeCustomer(CancellationToken ct)
         {
             Stages.Stage(GameStates.TakeOrder);
+            _game.CounterViewMechanic.ShowWaitingCustomer();
             var drink = await _game.OrderStation.TakeOrder(ct);
             _game.ActionClock.Spend(1);
+            _game.CounterViewMechanic.ShowDrink(drink);
+            ShowHud();
 
             Stages.Stage(GameStates.Prepare);
             while (!drink.IsServed)
@@ -81,12 +87,14 @@ namespace GameFlowScripts
                 var result = await station.Use(drink, ct);                   // the mini-game (a stub for now)
                 _game.ActionClock.Spend(result.Ticks);
                 drink.Apply(station.Id, result);
+                _game.CounterViewMechanic.ShowDrink(drink);
+                ShowHud();
             }
 
             Stages.Stage(GameStates.Serve);
             _game.RunMechanic.AddToWallet(drink.Receipt.Total);
-            _game.InterfaceScoreMechanic.ShowWallet(_game.RunMechanic.Place.Wallet, drink.Receipt.Total,
-                _game.Animations.ScoreAnimationDuration);
+            _game.CounterViewMechanic.ShowReceipt(drink.Receipt);
+            ShowHud();
             _game.ActionClock.Day.CustomersServed++;
         }
     }

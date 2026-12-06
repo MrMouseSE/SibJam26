@@ -1,16 +1,15 @@
 using System.Collections.Generic;
 using AnimationDescriptionsScripts;
 using CameraScripts;
+using CounterScripts;
 using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoilingScripts;
-using GameSystemsScripts.GameInputScripts;
 using GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts;
 using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
-using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
-using GameSystemsScripts.ScoreViewScripts.LevelViewScripts;
+using PointerScripts;
 using RunScripts;
 using StationScripts;
 
@@ -35,9 +34,8 @@ namespace GameStartupScripts
         public readonly GameCameraComponent Camera;
         public readonly StartGameComponent StartGame = new();
         public readonly ExitGameComponent ExitGame = new();
-        public readonly GameInputComponent Input = new();
-        public readonly InterfaceScoreComponent InterfaceScore = new();
-        public readonly LevelViewComponent LevelView = new();
+        public readonly PointerComponent Pointer = new();
+        public readonly CounterViewComponent CounterView = new();
         // Boiling: becomes the Extract station (phase 3); not in the flow yet
         public readonly StartBoilingComponent StartBoiling = new();
         public readonly BoilingProcessComponent BoilingProcess;
@@ -47,9 +45,8 @@ namespace GameStartupScripts
         public readonly GameCameraMechanic CameraMechanic;
         public readonly StartGameMechanic StartGameMechanic;
         public readonly ExitGameMechanic ExitGameMechanic;
-        public readonly GameInputMechanic InputMechanic;
-        public readonly InterfaceScoreMechanic InterfaceScoreMechanic;
-        public readonly LevelViewMechanic LevelViewMechanic;
+        public readonly PointerMechanic PointerMechanic;
+        public readonly CounterViewMechanic CounterViewMechanic;
         public readonly CompleteBoilingMechanic CompleteBoilingMechanic;
         public readonly StartBoilingMechanic StartBoilingMechanic;
         public readonly BoilingProcessMechanic BoilingProcessMechanic;
@@ -57,8 +54,8 @@ namespace GameStartupScripts
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
         public readonly Dictionary<StationId, IStation> Stations = new();
-        public readonly IOrderStation OrderStation;
-        public readonly ICounterInput Counter;
+        public IOrderStation OrderStation { get; private set; }
+        public ICounterInput Counter { get; private set; }
 
         public GameContext(AnimationsDescription animations, RunDescription run, CameraContainer camera,
             RunSaveStore saveStore, ISeedSource seeds)
@@ -73,9 +70,8 @@ namespace GameStartupScripts
             CameraMechanic = new GameCameraMechanic(Camera);
             StartGameMechanic = new StartGameMechanic(StartGame, Camera, Clock);
             ExitGameMechanic = new ExitGameMechanic(ExitGame);
-            InputMechanic = new GameInputMechanic(Input, Camera);
-            InterfaceScoreMechanic = new InterfaceScoreMechanic(InterfaceScore, animations);
-            LevelViewMechanic = new LevelViewMechanic(LevelView);
+            PointerMechanic = new PointerMechanic(Pointer, Camera);
+            CounterViewMechanic = new CounterViewMechanic(CounterView, run);
 
             // Boiling: becomes the Extract station (phase 3); not in the flow yet
             CompleteBoilingMechanic = new CompleteBoilingMechanic(CompleteBoiling, animations);
@@ -94,8 +90,15 @@ namespace GameStartupScripts
             {
                 Stations[id] = new StubStation(id, Clock);
             }
-            OrderStation = new StubOrderStation(run, () => RunMechanic.Place.Random, Clock);
+            OrderStation = new ClickOrderStation(Pointer, run, () => RunMechanic.Place.Random, Clock);
+            Counter = new ClickCounterInput(Pointer, Clock, Stations);
+        }
+
+        /// <summary>Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click).</summary>
+        public void EnableAutoPlay()
+        {
             Counter = new AutoCounterInput(Stations);
+            OrderStation = new StubOrderStation(Run, () => RunMechanic.Place.Random, Clock);
         }
     }
 }

@@ -3,6 +3,7 @@ using AnimationDescriptionsScripts;
 using GameStartupScripts;
 using NUnit.Framework;
 using RunScripts;
+using StationScripts;
 using UnityEngine;
 
 namespace Tests.EditMode
@@ -36,21 +37,32 @@ namespace Tests.EditMode
             var context = Build();
 
             Assert.IsNotNull(context.CameraMechanic);
-            Assert.IsNotNull(context.InputMechanic);
-            Assert.IsNotNull(context.InterfaceScoreMechanic);
+            Assert.IsNotNull(context.PointerMechanic);
+            Assert.IsNotNull(context.CounterViewMechanic);
             Assert.IsNotNull(context.CompleteBoilingMechanic);
             Assert.IsNotNull(context.StartBoilingMechanic);
             Assert.IsNotNull(context.BoilingProcessMechanic);
-            Assert.IsNotNull(context.LevelViewMechanic);
             Assert.IsNotNull(context.StartGameMechanic);
             Assert.IsNotNull(context.ExitGameMechanic);
             Assert.IsNotNull(context.RunMechanic);
             Assert.IsNotNull(context.OrderStation);
             Assert.IsNotNull(context.Counter);
+            Assert.IsInstanceOf<ClickCounterInput>(context.Counter);
             Assert.AreEqual(8, context.Stations.Count);
 
             Assert.AreSame(context.BoilingProcess, context.BoilingProcessMechanic.Component);
             Assert.AreSame(context.CompleteBoiling, context.CompleteBoilingMechanic.Component);
+        }
+
+        [Test]
+        public void EnableAutoPlay_ReplacesCounterWithAutoInput()
+        {
+            var context = Build();
+
+            context.EnableAutoPlay();
+
+            Assert.IsInstanceOf<AutoCounterInput>(context.Counter);
+            Assert.IsInstanceOf<StubOrderStation>(context.OrderStation);
         }
     }
 }

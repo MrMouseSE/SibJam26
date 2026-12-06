@@ -13,6 +13,7 @@ using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 
 namespace GameStartupScripts
@@ -41,6 +42,7 @@ namespace GameStartupScripts
         public readonly ExtractViewComponent ExtractView = new();
         public readonly GrindViewComponent GrindView = new();
         public readonly TampViewComponent TampView = new();
+        public readonly SteamViewComponent SteamView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -51,6 +53,7 @@ namespace GameStartupScripts
         public readonly ExtractViewMechanic ExtractViewMechanic;
         public readonly GrindViewMechanic GrindViewMechanic;
         public readonly TampViewMechanic TampViewMechanic;
+        public readonly SteamViewMechanic SteamViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -80,6 +83,7 @@ namespace GameStartupScripts
             ExtractViewMechanic = new ExtractViewMechanic(ExtractView);
             GrindViewMechanic = new GrindViewMechanic(GrindView);
             TampViewMechanic = new TampViewMechanic(TampView);
+            SteamViewMechanic = new SteamViewMechanic(SteamView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -98,6 +102,8 @@ namespace GameStartupScripts
                 () => RunMechanic.Place, GrindViewMechanic);
             Stations[StationId.Tamp] = new TampStation(Pointer, Clock, run.Tamp,
                 () => RunMechanic.Place.Random, TampViewMechanic);
+            Stations[StationId.Steam] = new SteamStation(Pointer, Clock, run.Steam,
+                () => RunMechanic.Place.Random, SteamViewMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
@@ -109,6 +115,7 @@ namespace GameStartupScripts
         {
             Stations[StationId.Grind] = new StubStation(StationId.Grind, Clock, Run.StubStationQuality);
             Stations[StationId.Tamp] = new StubStation(StationId.Tamp, Clock, Run.StubStationQuality);
+            Stations[StationId.Steam] = new StubStation(StationId.Steam, Clock, Run.StubStationQuality);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations);
             OrderStation = new StubOrderStation(Clock);

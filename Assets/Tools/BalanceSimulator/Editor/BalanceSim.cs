@@ -9,6 +9,7 @@ using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEditor;
 using UnityEngine;
@@ -64,6 +65,12 @@ namespace BalanceSimulator
         /// <summary>How precisely the bots dose the grinder: max deviation from TargetDose, in grams.</summary>
         public static float DoseSpread = 2.5f;
         public static float TiltSpread = 0.5f;
+
+        /// <summary>How precisely the bots stop the steam: max deviation from the middle of the perfect band, in degrees.</summary>
+        public static float TempSpread = 5f;
+
+        /// <summary>How precisely the bots stretch the foam: max deviation from FoamTarget.</summary>
+        public static float FoamSpread = 0.12f;
 
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
         {
@@ -160,6 +167,15 @@ namespace BalanceSimulator
                         var tilt = (botRandom.Value() * 2f - 1f) * TiltSpread;
                         stepResult = TampMechanic.Evaluate(t, pressure, tilt);
                     }
+                    else if (step == StationId.Steam)
+                    {
+                        // the game's SteamStation draws the heat rate from the week random: keep it aligned
+                        place.Random.Value();
+                        var sm = run.Steam;
+                        var temp = (sm.PerfectMin + sm.PerfectMax) / 2f + (botRandom.Value() * 2f - 1f) * TempSpread;
+                        var foam = sm.FoamTarget + (botRandom.Value() * 2f - 1f) * FoamSpread;
+                        stepResult = SteamMechanic.Evaluate(sm, temp, foam);
+                    }
                     else if (step == StationId.Extract)
                     {
                         // the game's ExtractStation picks the fill speed from the week random: keep the sequence aligned
@@ -245,7 +261,7 @@ namespace BalanceSimulator
             var incomePerDayByBot = new Dictionary<BotStrategy, float>();
             sb.AppendLine("# Balance report");
             sb.AppendLine();
-            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, " +
+            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, temp spread {TempSpread} °C, foam spread {FoamSpread}, " +
                           $"{run.TicksPerShift} ticks per shift, {run.DaysPerWeek} days per week.");
 
             foreach (BotStrategy bot in Enum.GetValues(typeof(BotStrategy)))

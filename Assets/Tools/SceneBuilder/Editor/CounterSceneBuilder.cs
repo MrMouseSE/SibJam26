@@ -10,6 +10,7 @@ using ScenesOperatingScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using TMPro;
 using UnityEditor;
@@ -87,7 +88,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
@@ -220,6 +221,12 @@ namespace SceneBuilder
                     continue;
                 }
 
+                if (id == StationId.Steam)
+                {
+                    stations.Add(BuildSteamStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    continue;
+                }
+
                 var st = new GameObject("Station_" + id);
                 st.transform.SetParent(ct, false);
                 st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
@@ -302,12 +309,15 @@ namespace SceneBuilder
 
             var tampView = BuildTampView(ct);
 
+            var steamView = BuildSteamView(ct);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
             so.FindProperty("ExtractView").objectReferenceValue = extractView;
             so.FindProperty("GrindView").objectReferenceValue = grindView;
             so.FindProperty("TampView").objectReferenceValue = tampView;
+            so.FindProperty("SteamView").objectReferenceValue = steamView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -509,6 +519,121 @@ namespace SceneBuilder
             view.NeedleFullAngle = -170f;
             view.Bubble = bubble.transform;
             view.BubbleRange = 1.6f;
+            view.Hint = hint;
+            view.Result = result;
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
+        }
+
+        private static Sprite LoadLatteArtSprite(string name)
+        {
+            var path = $"Assets/Content/Textures/Sprites/Items/LatteArt/{name}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new InvalidOperationException(path);
+            return sprite;
+        }
+
+        /// <summary>The steam station from real sprites: the milk pitcher with the wand hanging over it.</summary>
+        private static StationViewContainer BuildSteamStation(Transform ct, float bx, float by)
+        {
+            const float pitcherScale = 0.4f;
+            const float wandScale = 0.3f;
+            var pitcherSprite = LoadMachineSprite("Pitcher_Milk");
+            var wandSprite = LoadMachineSprite("SteamWand");
+
+            var st = new GameObject("Station_Steam");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Steam;
+
+            // pitcher pivot: bottom center; the wand pivot is near its top-right, its tip hangs over the pitcher
+            var pitcherW = pitcherSprite.bounds.size.x * pitcherScale;
+            var pitcherH = pitcherSprite.bounds.size.y * pitcherScale;
+            var pitcher = SpriteObject("Pitcher", st.transform, Vector3.zero, pitcherSprite, pitcherScale, 12);
+            var wandPos = new Vector3(0.45f * pitcherW, pitcherH + 0.9f * wandSprite.bounds.size.y * wandScale, -0.01f);
+            SpriteObject("Wand", st.transform, wandPos, wandSprite, wandScale, 13);
+
+            var left = Mathf.Min(-pitcherW / 2f, wandPos.x + wandSprite.bounds.min.x * wandScale);
+            var right = Mathf.Max(pitcherW / 2f, wandPos.x + wandSprite.bounds.max.x * wandScale);
+            var top = Mathf.Max(pitcherH, wandPos.y + wandSprite.bounds.max.y * wandScale);
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3((left + right) / 2f, top / 2f, 0f);
+            col.size = new Vector3(right - left, top, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Steam;
+            sv.Body = pitcher;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
+                StationTitles.Title(StationId.Steam), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+            return sv;
+        }
+
+        private static SteamViewContainer BuildSteamView(Transform ct)
+        {
+            var go = new GameObject("SteamView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<SteamViewContainer>();
+
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            var rt = root.transform;
+            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Молоко паром", 3.2f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            // wand: pivot near its top-right, the tip is assumed near the bottom-left of the sprite
+            const float wandScale = 0.7f;
+            var wandSprite = LoadMachineSprite("SteamWand");
+            var wandPos = new Vector3(1.5f, 2.7f, 0f);
+            SpriteObject("Wand", rt, wandPos, wandSprite, wandScale, 42);
+            var tip = new Vector3(
+                wandPos.x + wandSprite.bounds.min.x * wandScale + 0.15f * wandSprite.bounds.size.x * wandScale,
+                wandPos.y + wandSprite.bounds.min.y * wandScale + 0.05f * wandSprite.bounds.size.y * wandScale, 0f);
+
+            // pitcher: pivot bottom center, top at tip.y + 0.15 (tip in the milk) .. tip.y + 0.9 (deep)
+            const float pitcherScale = 0.65f;
+            var pitcherMilk = LoadMachineSprite("Pitcher_Milk");
+            var pitcherH = pitcherMilk.bounds.size.y * pitcherScale;
+            var lowY = tip.y + 0.15f - pitcherH;
+            var highY = tip.y + 0.9f - pitcherH;
+            var pitcher = SpriteObject("Pitcher", rt, new Vector3(tip.x, lowY, 0f), pitcherMilk, pitcherScale, 41);
+
+            var puffFrames = new[] { LoadMachineSprite("Steam_Puff_1"), LoadMachineSprite("Steam_Puff_2"), LoadMachineSprite("Steam_Puff_3") };
+            var puff = SpriteObject("Puff", rt, tip, puffFrames[0], 0.35f, 43);
+            puff.gameObject.SetActive(false); // the view toggles the object, not the renderer
+
+            // thermometer: the dial pivot is the face center, the needle pivot is its hub
+            var dial = SpriteObject("Thermometer", rt, new Vector3(-1.7f, 1.6f, 0f), LoadMachineSprite("Thermometer_Dial"), 0.8f, 41);
+            var needle = SpriteObject("Needle", dial.transform, Vector3.zero, LoadMachineSprite("Thermometer_Needle"), 1f, 42);
+            needle.transform.localRotation = Quaternion.Euler(0f, 0f, 125f);
+
+            // top-view inset of the milk surface
+            var topRaw = LoadLatteArtSprite("PitcherTop_Raw");
+            var inset = SpriteObject("Inset", rt, new Vector3(1.6f, -1.9f, 0f), topRaw, 0.18f, 41);
+
+            var result = Text("Result", rt, new Vector3(0f, -2.2f, 0f), new Vector2(4.6f, 0.45f), "", 2.6f,
+                TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
+            var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.7f), "", 1.9f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            view.Root = root;
+            view.Pitcher = pitcher;
+            view.PitcherMilk = pitcherMilk;
+            view.PitcherFoam = LoadMachineSprite("Pitcher_Foam");
+            view.PitcherLowY = lowY;
+            view.PitcherHighY = highY;
+            view.Needle = needle.transform;
+            view.Puff = puff;
+            view.PuffFrames = puffFrames;
+            view.Inset = inset;
+            view.TopRaw = topRaw;
+            view.TopSilky = LoadLatteArtSprite("PitcherTop_Silky");
+            view.TopBubbly = LoadLatteArtSprite("PitcherTop_Bubbly");
+            view.TopCurdled = LoadLatteArtSprite("PitcherTop_Curdled");
             view.Hint = hint;
             view.Result = result;
             root.SetActive(false);

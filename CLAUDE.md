@@ -79,7 +79,7 @@ LoadGameComponent (раннер, composition root):
 новые по полосе хайпа (`QueueScripts`, `HypeScripts`); игрок выбирает любого гостя в очереди; подача
 сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Настоящие мини-игры: «Пролить» (`StationScripts/ExtractScripts`), «Смолоть» (`GrindScripts`: помол −/+
 хранится в `PlaceState`, доза удержанием) и «Спрессовать» (`TampScripts`: нажатие по пузырьку уровня, давление
-удержанием); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
+удержанием), «Молоко паром» (`SteamScripts`: питчер за мышью по вертикали, пар удержанием); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
 варка джема удалена. Вечера и экранов переезда/повтора пока нет.
 
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,
@@ -122,7 +122,7 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 - Ограничение CLI: `runtime simulate_pointer` не доходит до игрового опроса `Mouse.current`; кнопки с
   `OnMouse*` нажимаются. Смоук: «Новая игра» кликом, дальше клики по стойке подаются через `script eval`
   (контекст — приватное поле `_context` у `LoadGameComponent`): `ctx.PointerMechanic.InjectClick(ClickTarget)`
-  — клик виден на следующем кадре; `ctx.PointerMechanic.InjectHold(true/false/null)` — зажатая кнопка для мини-игр (null — снова мышь; задержка CLI ~1 с, точное попадание в зону проверяют тесты); кнопки мини-игр — `ClickTarget` с `Kind == Control` и `ControlId` (`GrindFiner` / `GrindCoarser` / `GrindButton`); `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа.
+  — клик виден на следующем кадре; `ctx.PointerMechanic.InjectViewport(new Vector2(x, y) / null)` — позиция мыши в долях экрана; `ctx.PointerMechanic.InjectHold(true/false/null)` — зажатая кнопка для мини-игр (null — снова мышь; задержка CLI ~1 с, точное попадание в зону проверяют тесты); кнопки мини-игр — `ClickTarget` с `Kind == Control` и `ControlId` (`GrindFiner` / `GrindCoarser` / `GrindButton`); `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа.
   Состояние и экран (`ctx.CounterView.Container`) читаются тем же `script eval`, лог `[Flow]` проверяется по
   стадиям. После прогона удалить тестовое сохранение (`Application.persistentDataPath/run.json`), иначе игра
   продолжит тестовый забег.

@@ -226,3 +226,26 @@ MonoBehaviour:
     MaxPlus: 5
     PerfectMultiplier: 1.1
     ResultSeconds: 0.8
+  Steam:
+    StartTemp: 5
+    HeatRateMin: 16
+    HeatRateMax: 22
+    PerfectMin: 60
+    PerfectMax: 65
+    OkMin: 50
+    OkMax: 72
+    CurdleTemp: 75
+    MaxTemp: 80
+    MinTempShare: 0.2
+    CurdledMultiplier: 0.5
+    DepthLowY: 0.25
+    DepthHighY: 0.75
+    AirDepth: 0.35
+    AirRate: 0.35
+    FoamTarget: 0.45
+    FoamPerfect: 0.08
+    FoamWorst: 0.35
+    MinFoamShare: 0.3
+    MaxPlus: 5
+    PerfectMultiplier: 1.1
+    ResultSeconds: 0.8

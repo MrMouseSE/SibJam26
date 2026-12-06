@@ -8,5 +8,8 @@ namespace StationScripts
 
         /// <summary>0..1, written by Tamp, read by Extract.</summary>
         public const string TampAccuracy = "TampAccuracy";
+
+        /// <summary>0..1, written by Steam, read by LatteArt later.</summary>
+        public const string MilkTexture = "MilkTexture";
     }
 }

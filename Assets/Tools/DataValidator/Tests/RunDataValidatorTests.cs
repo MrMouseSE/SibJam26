@@ -77,6 +77,15 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void SteamBandsOutOfOrder_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Steam.PerfectMin = 70f;
+            _run.Steam.PerfectMax = 62f;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("PerfectMin < PerfectMax")));
+        }
+
+        [Test]
         public void HypeBandsNotSorted_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

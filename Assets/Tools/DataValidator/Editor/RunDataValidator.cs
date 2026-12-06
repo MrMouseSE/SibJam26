@@ -51,8 +51,28 @@ namespace DataValidator
             ValidateExtract(run, errors);
             ValidateGrind(run, errors);
             ValidateTamp(run, errors);
+            ValidateSteam(run, errors);
 
             return errors;
+        }
+
+        private static void ValidateSteam(RunDescription run, List<string> errors)
+        {
+            var s = run.Steam;
+            if (s.HeatRateMin <= 0 || s.HeatRateMin > s.HeatRateMax) errors.Add("Steam: need 0 < HeatRateMin <= HeatRateMax");
+            if (!(s.StartTemp < s.OkMin && s.OkMin < s.PerfectMin && s.PerfectMin < s.PerfectMax && s.PerfectMax < s.OkMax && s.OkMax < s.CurdleTemp && s.CurdleTemp <= s.MaxTemp))
+                errors.Add("Steam: need StartTemp < OkMin < PerfectMin < PerfectMax < OkMax < CurdleTemp <= MaxTemp");
+            if (s.DepthLowY >= s.DepthHighY) errors.Add("Steam: need DepthLowY < DepthHighY");
+            if (s.AirDepth <= 0 || s.AirDepth >= 1) errors.Add("Steam.AirDepth must be in (0, 1)");
+            if (s.AirRate <= 0) errors.Add("Steam.AirRate must be > 0");
+            if (s.FoamTarget <= 0 || s.FoamTarget >= 1) errors.Add("Steam.FoamTarget must be in (0, 1)");
+            if (s.FoamPerfect < 0 || s.FoamPerfect >= s.FoamWorst) errors.Add("Steam: need 0 <= FoamPerfect < FoamWorst");
+            if (s.MinTempShare < 0 || s.MinTempShare > 1) errors.Add("Steam.MinTempShare must be in [0, 1]");
+            if (s.MinFoamShare < 0 || s.MinFoamShare > 1) errors.Add("Steam.MinFoamShare must be in [0, 1]");
+            if (s.CurdledMultiplier < 0 || s.CurdledMultiplier > 1) errors.Add("Steam.CurdledMultiplier must be in [0, 1]");
+            if (s.MaxPlus < 0) errors.Add("Steam.MaxPlus must be >= 0");
+            if (s.PerfectMultiplier < 1) errors.Add("Steam.PerfectMultiplier must be >= 1");
+            if (s.ResultSeconds < 0) errors.Add("Steam.ResultSeconds must be >= 0");
         }
 
         private static void ValidateTamp(RunDescription run, List<string> errors)

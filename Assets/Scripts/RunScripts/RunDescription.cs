@@ -5,6 +5,7 @@ using QueueScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEngine;
 
@@ -24,6 +25,7 @@ namespace RunScripts
         public ExtractSettings Extract = new();
         public GrindSettings Grind = new();
         public TampSettings Tamp = new();
+        public SteamSettings Steam = new();
     }
 
     [Serializable]

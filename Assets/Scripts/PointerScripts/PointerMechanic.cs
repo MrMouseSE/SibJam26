@@ -22,9 +22,14 @@ namespace PointerScripts
         /// <summary>CLI scripts and tests hold the button without a mouse; null returns the real mouse.</summary>
         public void InjectHold(bool? held) => Component.HeldOverride = held;
 
+        /// <summary>CLI scripts and tests place the pointer without a mouse; null returns the real mouse.</summary>
+        public void InjectViewport(Vector2? viewport) => Component.ViewportOverride = viewport;
+
         public void Tick()
         {
             Component.Held = Component.HeldOverride ?? Mouse.current.leftButton.isPressed;
+            Component.Viewport = Component.ViewportOverride ??
+                                 Mouse.current.position.ReadValue() / new Vector2(Screen.width, Screen.height);
             Component.Clicked = null; // a click lives exactly one frame (audit: stale data between frames)
             if (Component.PendingClick != null)
             {

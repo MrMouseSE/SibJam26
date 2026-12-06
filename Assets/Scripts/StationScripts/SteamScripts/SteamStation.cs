@@ -1,0 +1,76 @@
+using System;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using GameFlowScripts;
+using PointerScripts;
+using RunScripts;
+using UnityEngine;
+
+namespace StationScripts.SteamScripts
+{
+    /// <summary>Hold to steam; the mouse height sets the wand depth: near the surface adds foam, deep only heats.</summary>
+    public class SteamStation : IStation
+    {
+        private readonly PointerComponent _pointer;
+        private readonly FrameClock _clock;
+        private readonly SteamSettings _settings;
+        private readonly Func<IRandom> _random;
+        private readonly ISteamView _view;
+
+        public StationId Id => StationId.Steam;
+
+        public SteamStation(PointerComponent pointer, FrameClock clock, SteamSettings settings,
+            Func<IRandom> random, ISteamView view)
+        {
+            _pointer = pointer;
+            _clock = clock;
+            _settings = settings;
+            _random = random;
+            _view = view;
+        }
+
+        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
+
+        public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
+        {
+            // one random draw, mirrored by the balance simulator
+            var rate = Mathf.Lerp(_settings.HeatRateMin, _settings.HeatRateMax, _random().Value());
+            _view.Open(_settings);
+
+            // Phase 1: the click that opened the station is still held
+            while (_pointer.Held)
+            {
+                await _clock.NextFrame(ct);
+                _view.ShowDepth(SteamMechanic.Depth(_settings, _pointer.Viewport.y));
+            }
+
+            // Phase 2: wait for the press
+            while (!_pointer.Held)
+            {
+                await _clock.NextFrame(ct);
+                _view.ShowDepth(SteamMechanic.Depth(_settings, _pointer.Viewport.y));
+            }
+
+            // Phase 3: steam while held; near the surface air makes foam
+            var temp = _settings.StartTemp;
+            var foam = 0f;
+            while (_pointer.Held && temp < _settings.MaxTemp)
+            {
+                var dt = await _clock.NextFrame(ct);
+                var depth = SteamMechanic.Depth(_settings, _pointer.Viewport.y);
+                temp += rate * dt;
+                if (depth < _settings.AirDepth) foam = Mathf.Min(1f, foam + _settings.AirRate * dt);
+                _view.ShowSteam(Mathf.Min(temp, _settings.MaxTemp), foam, depth);
+            }
+
+            temp = Mathf.Min(temp, _settings.MaxTemp);
+            var result = SteamMechanic.Evaluate(_settings, temp, foam);
+            _view.ShowResult(SteamMechanic.ResultText(_settings, temp, foam), SteamMechanic.Texture(_settings, temp, foam));
+
+            var shown = 0f;
+            while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            _view.Close();
+            return result;
+        }
+    }
+}

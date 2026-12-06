@@ -14,6 +14,25 @@
 | 07 | `Customer07_StudentBoy` | Студент | 15 | `Customer15_FriendMan` | Друг детства |
 | 08 | `Customer08_StudentGirl` | Студент | 16 | `Customer16_FriendWoman` | Друг детства |
 
+### Эмоции: гнев и радость
+
+У каждого из 16 посетителей основного варианта есть ещё два спрайта — реакция на поданный заказ:
+`Customers/Emotions/<имя>_Angry` (плохой заказ: хмурится, возмущается, жест в характере — палец, руки в боки,
+дизлайк) и `<имя>_Happy` (хороший заказ: улыбка, большой палец, аплодисменты). Человек, одежда, масштаб и линия
+пояса те же, что у нейтрального спрайта, поэтому эмоция подменяет спрайт на месте без сдвига. Нормали лежат в
+`Customers/Emotions/Normals/`.
+
+Получены правкой основного листа (тот же лист как `--ref`, меняются только лицо и жест):
+промпты `customers_emotion_angry.md` и `customers_emotion_happy.md`, модель Pro, 4K. У Flash на этих правках
+пятна пурпура на фигурах и потерянные детали (очки, телефон). Дальше нарезка и нормали как у основного листа:
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист_гнева.jpg> Assets/Content/Textures/Sprites/Customers/Emotions --peel-white 12 --names Grandma_Angry,Grandpa_Angry,...,FriendWoman_Angry
+```
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/normals.py Assets/Content/Textures/Sprites/Customers/Emotions Assets/Content/Textures/Sprites/Customers/Emotions/Normals
+```
+Для альтернативного варианта эмоций пока нет: сделаем, если выберем его.
+
 ### Альтернативный вариант (грубее) — не финализирован
 
 `Customers/Alternative/Customer01_Grandma_Alt` … `Customer16_FriendWoman_Alt` — те же 16 архетипов в более

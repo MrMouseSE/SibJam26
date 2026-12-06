@@ -89,7 +89,7 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
-            var station = new GrindStation(pointer, clock, settings, () => place, view);
+            var station = new GrindStation(pointer, clock, settings, () => place, view, new FocusTests.NoFocus());
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
@@ -129,7 +129,7 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
-            var station = new GrindStation(pointer, clock, settings, () => place, view);
+            var station = new GrindStation(pointer, clock, settings, () => place, view, new FocusTests.NoFocus());
 
             var task = station.Use(NewDrink(), CancellationToken.None);
             pointer.Clicked = NewControl(ControlId.GrindButton);

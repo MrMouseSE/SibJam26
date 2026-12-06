@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using CameraScripts;
 using CounterScripts;
+using FocusScripts;
 using PointerScripts;
 using RunScripts;
 using ScenesOperatingScripts;
@@ -93,7 +94,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry, serve, focus, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites, RunDescription run)
@@ -349,6 +350,8 @@ namespace SceneBuilder
 
             var serveView = BuildServeView(ct);
 
+            var focusView = BuildFocus(ct, extractView, grindView, tampView, steamView, latteArtView, serveView, customerGo.transform);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
@@ -359,6 +362,7 @@ namespace SceneBuilder
             so.FindProperty("LatteArtView").objectReferenceValue = latteArtView;
             so.FindProperty("PantryView").objectReferenceValue = pantryView;
             so.FindProperty("ServeView").objectReferenceValue = serveView;
+            so.FindProperty("Focus").objectReferenceValue = focusView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -366,6 +370,72 @@ namespace SceneBuilder
             EditorUtility.SetDirty(rootHolder);
 
             return removed;
+        }
+
+        /// <summary>Focus mode: the black backdrop and one close-up frame per full-screen mini-game.</summary>
+        private static FocusContainer BuildFocus(Transform ct, ExtractViewContainer extract, GrindViewContainer grind,
+            TampViewContainer tamp, SteamViewContainer steam, LatteArtViewContainer latteArt, ServeViewContainer serve,
+            Transform customer)
+        {
+            const float frameZ = -0.3f;
+            var go = new GameObject("Focus");
+            go.transform.SetParent(ct, false);
+            var focus = go.AddComponent<FocusContainer>();
+            focus.Backdrop = Rect("Backdrop", go.transform, new Vector3(0f, 0f, -0.25f), new Vector2(80f, 50f),
+                new Color(0f, 0f, 0f, 0f), 35);
+
+            FocusFrameContainer Frame(StationId id, Vector3 center, Vector2 size, params Transform[] lift)
+            {
+                var frameGo = new GameObject("Frame_" + id);
+                frameGo.transform.SetParent(go.transform, false);
+                frameGo.transform.position = new Vector3(center.x, center.y, frameZ);
+                var frame = frameGo.AddComponent<FocusFrameContainer>();
+                frame.Station = id;
+                frame.Size = size;
+                frame.Lift = lift;
+                return frame;
+            }
+
+            var panelSize = new Vector2(5f, 6.3f);
+            var extractPos = extract.Root.transform.position;
+
+            // serve: the tray backing and the guest at the counter
+            var servePos = serve.Root.transform.position;
+            var serveBounds = new Bounds(servePos, new Vector3(panelSize.x, panelSize.y, 0f));
+            serveBounds.Encapsulate(new Bounds(
+                new Vector3(-1.8f, Waist(1f) + GuestHeight / 2f, 0f), new Vector3(3.5f, GuestHeight, 0f)));
+
+            // grind: every sprite of the grinder, the panel backing and the control buttons
+            var station = ct.Find("Station_Grind");
+            Bounds? grindBounds = null;
+            void Grow(Bounds b)
+            {
+                if (grindBounds == null) grindBounds = b;
+                else
+                {
+                    var merged = grindBounds.Value;
+                    merged.Encapsulate(b);
+                    grindBounds = merged;
+                }
+            }
+            foreach (var sr in station.GetComponentsInChildren<SpriteRenderer>(true)) Grow(sr.bounds);
+            Grow(new Bounds(grind.Panel.transform.position, new Vector3(3.6f, 1.9f, 0f)));
+            foreach (var button in grind.Controls.GetComponentsInChildren<SpriteRenderer>(true))
+                Grow(new Bounds(button.transform.position, new Vector3(0.55f, 0.55f, 0f)));
+            foreach (var hit in grind.Controls.GetComponentsInChildren<BoxCollider>(true))
+                Grow(new Bounds(hit.transform.position, new Vector3(0.7f, 0.7f, 0f)));
+
+            focus.Frames = new[]
+            {
+                Frame(StationId.Extract, extractPos, new Vector2(3.2f, 7.6f)),
+                Frame(StationId.Grind, grindBounds.Value.center, grindBounds.Value.size, station, grind.transform),
+                Frame(StationId.Tamp, tamp.Root.transform.position, panelSize),
+                Frame(StationId.Steam, steam.Root.transform.position, panelSize),
+                Frame(StationId.LatteArt, latteArt.Root.transform.position, panelSize),
+                Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer)
+            };
+            EditorUtility.SetDirty(focus);
+            return focus;
         }
 
         private struct GrinderGeometry

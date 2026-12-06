@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
@@ -17,17 +18,19 @@ namespace StationScripts.ExtractScripts
         private readonly ExtractSettings _settings;
         private readonly Func<IRandom> _random;
         private readonly IExtractView _view;
+        private readonly IFocus _focus;
 
         public StationId Id => StationId.Extract;
 
         public ExtractStation(PointerComponent pointer, FrameClock clock, ExtractSettings settings,
-            Func<IRandom> random, IExtractView view)
+            Func<IRandom> random, IExtractView view, IFocus focus)
         {
             _pointer = pointer;
             _clock = clock;
             _settings = settings;
             _random = random;
             _view = view;
+            _focus = focus;
         }
 
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
@@ -36,6 +39,7 @@ namespace StationScripts.ExtractScripts
         {
             var windowShare = Mathf.Lerp(_settings.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
             _view.Open(_settings, windowShare);
+            await _focus.Enter(Id, ct);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
 
             // Phase 1: the click that opened the gauge is still held
@@ -56,6 +60,7 @@ namespace StationScripts.ExtractScripts
             // the result stays on the gauge for a while
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            await _focus.Exit(ct);
             _view.Close();
             return result;
         }

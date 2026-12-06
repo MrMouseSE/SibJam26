@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
@@ -16,17 +17,19 @@ namespace StationScripts.GrindScripts
         private readonly GrindSettings _settings;
         private readonly Func<PlaceState> _place;
         private readonly IGrindView _view;
+        private readonly IFocus _focus;
 
         public StationId Id => StationId.Grind;
 
         public GrindStation(PointerComponent pointer, FrameClock clock, GrindSettings settings,
-            Func<PlaceState> place, IGrindView view)
+            Func<PlaceState> place, IGrindView view, IFocus focus)
         {
             _pointer = pointer;
             _clock = clock;
             _settings = settings;
             _place = place;
             _view = view;
+            _focus = focus;
         }
 
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
@@ -36,6 +39,7 @@ namespace StationScripts.GrindScripts
             var setting = _place().GrinderSetting;
             var target = drink.Values[DrinkValues.GrindTarget];
             _view.Open(_settings, setting, target);
+            await _focus.Enter(Id, ct);
 
             // Phase 1: dial the setting until the grinder button is pressed
             while (true)
@@ -66,6 +70,7 @@ namespace StationScripts.GrindScripts
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            await _focus.Exit(ct);
             _view.Close();
             return result;
         }

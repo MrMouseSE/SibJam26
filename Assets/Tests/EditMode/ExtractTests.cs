@@ -34,7 +34,7 @@ namespace Tests.EditMode
             var pointer = new PointerComponent { Held = true }; // the opening click
             var clock = new FrameClock();
             var view = new FakeExtractView();
-            var station = new ExtractStation(pointer, clock, settings, () => new ZeroRandom(), view);
+            var station = new ExtractStation(pointer, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
             return (station, pointer, clock, view, settings);
         }
 

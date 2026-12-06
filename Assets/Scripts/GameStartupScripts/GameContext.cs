@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using AnimationDescriptionsScripts;
 using CameraScripts;
 using CounterScripts;
+using FocusScripts;
 using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
 using HypeScripts;
@@ -50,6 +51,7 @@ namespace GameStartupScripts
         public readonly DragComponent Drag = new();
         public readonly PantryViewComponent PantryView = new();
         public readonly ServeViewComponent ServeView = new();
+        public readonly FocusComponent Focus = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -65,6 +67,7 @@ namespace GameStartupScripts
         public readonly DragMechanic DragMechanic;
         public readonly PantryViewMechanic PantryViewMechanic;
         public readonly ServeViewMechanic ServeViewMechanic;
+        public readonly FocusMechanic FocusMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -99,6 +102,7 @@ namespace GameStartupScripts
             DragMechanic = new DragMechanic(Drag, Pointer, Camera);
             PantryViewMechanic = new PantryViewMechanic(PantryView);
             ServeViewMechanic = new ServeViewMechanic(ServeView, Clock);
+            FocusMechanic = new FocusMechanic(Focus, Camera, Clock);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -116,15 +120,15 @@ namespace GameStartupScripts
             Stations[StationId.TakeCoffee] = new TakeCoffeeStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic);
             Stations[StationId.TakeMilk] = new TakeMilkStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic);
             Stations[StationId.Grind] = new GrindStation(Pointer, Clock, run.Grind,
-                () => RunMechanic.Place, GrindViewMechanic);
+                () => RunMechanic.Place, GrindViewMechanic, FocusMechanic);
             Stations[StationId.Tamp] = new TampStation(Pointer, Clock, run.Tamp,
-                () => RunMechanic.Place.Random, TampViewMechanic);
+                () => RunMechanic.Place.Random, TampViewMechanic, FocusMechanic);
             Stations[StationId.Steam] = new SteamStation(Pointer, Clock, run.Steam,
-                () => RunMechanic.Place.Random, SteamViewMechanic);
-            Stations[StationId.LatteArt] = new LatteArtStation(Pointer, Clock, run.LatteArt, LatteArtViewMechanic);
+                () => RunMechanic.Place.Random, SteamViewMechanic, FocusMechanic);
+            Stations[StationId.LatteArt] = new LatteArtStation(Pointer, Clock, run.LatteArt, LatteArtViewMechanic, FocusMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
-                () => RunMechanic.Place.Random, ExtractViewMechanic);
-            Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, ActionClock, run.Serve, ServeViewMechanic);
+                () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic);
+            Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, ActionClock, run.Serve, ServeViewMechanic, FocusMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations);
         }

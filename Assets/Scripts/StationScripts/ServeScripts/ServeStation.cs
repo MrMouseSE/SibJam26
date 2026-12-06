@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
@@ -15,19 +16,21 @@ namespace StationScripts.ServeScripts
         private readonly ActionClock _actions;
         private readonly ServeSettings _settings;
         private readonly IServeView _view;
+        private readonly IFocus _focus;
 
         private const string DefaultHint = "Блюдце на поднос, чашку на блюдце, отнесите гостю";
 
         public StationId Id => StationId.Serve;
 
         public ServeStation(FrameClock clock, DragMechanic drag, ActionClock actions, ServeSettings settings,
-            IServeView view)
+            IServeView view, IFocus focus)
         {
             _clock = clock;
             _drag = drag;
             _actions = actions;
             _settings = settings;
             _view = view;
+            _focus = focus;
         }
 
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
@@ -36,6 +39,7 @@ namespace StationScripts.ServeScripts
         {
             var day = _actions.Day;
             _view.Open(drink.Recipe, day.Cookies, day.Chocolates);
+            await _focus.Enter(Id, ct);
             _view.ShowHint(DefaultHint);
             var saucerOn = false;
             var cupOn = false;
@@ -113,6 +117,7 @@ namespace StationScripts.ServeScripts
             if (compliment == Compliment.Cookie) day.Cookies--;
             else if (compliment == Compliment.Chocolate) day.Chocolates--;
             var result = PresentationMechanic.Evaluate(_settings, accuracy, spoon, compliment);
+            await _focus.Exit(ct);
             _view.Close();
             return result;
         }

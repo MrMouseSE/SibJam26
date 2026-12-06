@@ -1,4 +1,5 @@
 using CounterScripts;
+using FocusScripts;
 using GameStartupScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
@@ -20,6 +21,7 @@ namespace ScenesOperatingScripts
         public LatteArtViewContainer LatteArtView;
         public PantryViewContainer PantryView;
         public ServeViewContainer ServeView;
+        public FocusContainer Focus;
 
         public override void InitializeSceneSystems(GameContext context)
         {
@@ -32,6 +34,7 @@ namespace ScenesOperatingScripts
             context.PantryViewMechanic.SetContainer(PantryView);
             context.DragMechanic.Register(PantryView.Items);
             context.ServeViewMechanic.SetContainer(ServeView);
+            context.FocusMechanic.SetContainer(Focus);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
         }
     }

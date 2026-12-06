@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
@@ -16,17 +17,19 @@ namespace StationScripts.TampScripts
         private readonly TampSettings _settings;
         private readonly Func<IRandom> _random;
         private readonly ITampView _view;
+        private readonly IFocus _focus;
 
         public StationId Id => StationId.Tamp;
 
         public TampStation(PointerComponent pointer, FrameClock clock, TampSettings settings,
-            Func<IRandom> random, ITampView view)
+            Func<IRandom> random, ITampView view, IFocus focus)
         {
             _pointer = pointer;
             _clock = clock;
             _settings = settings;
             _random = random;
             _view = view;
+            _focus = focus;
         }
 
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
@@ -37,6 +40,7 @@ namespace StationScripts.TampScripts
             var phase = _random().Value();
             var rate = Mathf.Lerp(_settings.PressureRateMin, _settings.PressureRateMax, _random().Value());
             _view.Open(_settings);
+            await _focus.Enter(Id, ct);
 
             // Phase 1: the click that opened the station is still held
             while (_pointer.Held) await _clock.NextFrame(ct);
@@ -65,6 +69,7 @@ namespace StationScripts.TampScripts
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            await _focus.Exit(ct);
             _view.Close();
             return result;
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
@@ -16,17 +17,19 @@ namespace StationScripts.SteamScripts
         private readonly SteamSettings _settings;
         private readonly Func<IRandom> _random;
         private readonly ISteamView _view;
+        private readonly IFocus _focus;
 
         public StationId Id => StationId.Steam;
 
         public SteamStation(PointerComponent pointer, FrameClock clock, SteamSettings settings,
-            Func<IRandom> random, ISteamView view)
+            Func<IRandom> random, ISteamView view, IFocus focus)
         {
             _pointer = pointer;
             _clock = clock;
             _settings = settings;
             _random = random;
             _view = view;
+            _focus = focus;
         }
 
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
@@ -36,6 +39,7 @@ namespace StationScripts.SteamScripts
             // one random draw, mirrored by the balance simulator
             var rate = Mathf.Lerp(_settings.HeatRateMin, _settings.HeatRateMax, _random().Value());
             _view.Open(_settings);
+            await _focus.Enter(Id, ct);
 
             // Phase 1: the click that opened the station is still held
             while (_pointer.Held)
@@ -69,6 +73,7 @@ namespace StationScripts.SteamScripts
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            await _focus.Exit(ct);
             _view.Close();
             return result;
         }

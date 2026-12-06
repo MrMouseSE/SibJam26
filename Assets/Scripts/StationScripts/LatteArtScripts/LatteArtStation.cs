@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using UnityEngine;
@@ -15,16 +16,18 @@ namespace StationScripts.LatteArtScripts
         private readonly FrameClock _clock;
         private readonly LatteArtSettings _settings;
         private readonly ILatteArtView _view;
+        private readonly IFocus _focus;
 
         public StationId Id => StationId.LatteArt;
 
         public LatteArtStation(PointerComponent pointer, FrameClock clock, LatteArtSettings settings,
-            ILatteArtView view)
+            ILatteArtView view, IFocus focus)
         {
             _pointer = pointer;
             _clock = clock;
             _settings = settings;
             _view = view;
+            _focus = focus;
         }
 
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
@@ -32,6 +35,7 @@ namespace StationScripts.LatteArtScripts
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
             _view.Open(_settings);
+            await _focus.Enter(Id, ct);
 
             // Phase 1: pick the pattern
             LattePattern pattern;
@@ -84,6 +88,7 @@ namespace StationScripts.LatteArtScripts
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            await _focus.Exit(ct);
             _view.Close();
             return result;
         }

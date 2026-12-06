@@ -14,5 +14,11 @@
   <Project Path="Assets/Scripts/SibJam26.Runtime.gen.csproj" />
   <Project Path="Assets/Scripts/TweenScripts/Editor/SibJam26.Editor.gen.csproj" />
   <Project Path="Assets/Tests/EditMode/SibJam26.Tests.EditMode.gen.csproj" />
+  <Project Path="Assets/Tools/BalanceSimulator/Editor/SibJam26.BalanceSimulator.gen.csproj" />
+  <Project Path="Assets/Tools/BalanceSimulator/Tests/SibJam26.BalanceSimulator.Tests.gen.csproj" />
+  <Project Path="Assets/Tools/DataValidator/Editor/SibJam26.DataValidator.gen.csproj" />
+  <Project Path="Assets/Tools/DataValidator/Tests/SibJam26.DataValidator.Tests.gen.csproj" />
+  <Project Path="Assets/Tools/SceneBuilder/Editor/SibJam26.SceneBuilder.gen.csproj" />
+  <Project Path="Assets/Tools/StateDebugger/Editor/SibJam26.StateDebugger.gen.csproj" />
   <Project Path="Main.EntryPoint.csproj" />
 </Solution>

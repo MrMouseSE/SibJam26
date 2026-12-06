@@ -1,11 +1,11 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using AnimationDescriptionsScripts;
-using CoffeeScripts;
 using Cysharp.Threading.Tasks;
 using GameStartupScripts;
-using LevelAchievementsScripts;
 using NUnit.Framework;
+using RunScripts;
 using UnityEngine;
 
 namespace Tests.EditMode
@@ -35,11 +35,8 @@ namespace Tests.EditMode
         public void Boil_IgnoresPressBeforeBoilingStarted()
         {
             // Bug #10
-            var coffee = Create<CoffeeDescription>();
-            coffee.Recipes = new CoffeeRecipeDescription[0];
-            coffee.DefaultRecipe = Create<CoffeeRecipeDescription>();
-            var game = new GameContext(Create<AnimationsDescription>(), coffee,
-                Create<DaysAchievementsDescription>(), null);
+            var game = new GameContext(Create<AnimationsDescription>(), Create<RunDescription>(), null,
+                new RunSaveStore(Path.Combine(Path.GetTempPath(), "boiling_test_run.json")), new ClockSeedSource());
             game.CompleteBoiling.IsBoilingComplete = true;
             using var cts = new CancellationTokenSource();
 

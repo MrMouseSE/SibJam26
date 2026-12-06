@@ -6,7 +6,7 @@ using GameStartupScripts;
 namespace GameFlowScripts
 {
     /// <summary>
-    /// The single readable description of the game pass.
+    /// The single readable description of the game pass: run, weeks, shifts, customers and stations.
     /// All stages are run by the flow itself (direct calls to mechanics); GameStates is only a stage label
     /// (Stage records history and time in the stage, for the crash report and the future State Machine Debugger).
     /// </summary>
@@ -26,68 +26,68 @@ namespace GameFlowScripts
             Stages.Stage(GameStates.StartGame);
             await _game.StartGameMechanic.WaitStartPressed(ct);   // main menu, "New Game"
             _game.StartGameMechanic.EnterGame();
-            while (true)
+            var run = _game.RunMechanic;
+            while (!run.IsRunComplete)
             {
-                Stages.Stage(GameStates.DrawElements);
-                _game.HandMechanic.ApplyPendingValues();   // rewards from the previous level
-                await _game.DrawMechanic.Draw();           // deal the hand, wait for the appear animation
-
-                Stages.Stage(GameStates.SelectElements);
-                await SelectElements(ct);                  // until "Confirm" with at least one ingredient
-
-                Stages.Stage(GameStates.CompareRecipe);
-                _game.CompareRecipeMechanic.Match();
-
-                Stages.Stage(GameStates.StartBoil);
-                _game.StartBoilingMechanic.Begin();
-
-                Stages.Stage(GameStates.BoilingCoffee);
-                await _game.BoilingProcessMechanic.Boil(ct);   // until the button is pressed or the coffee overboils
-                _game.CompleteBoilingMechanic.Complete();
-
-                Stages.Stage(GameStates.CalculateValue);
-                var score = _game.CalculateResultMechanic.Calculate();
-                _game.InterfaceScoreMechanic.UpdateScore(score, _game.Animations.ScoreAnimationDuration);
-
-                Stages.Stage(GameStates.ApproveRecipe);
-                _game.ApproveRecipeMechanic.Consume();
-
-                Stages.Stage(GameStates.CoffeeShow);
-                await _game.ShowCoffeeMechanic.Show();                 // coffee card appears and hides
-
-                Stages.Stage(GameStates.CompareLevelComplete);
-                bool won = _game.LevelCompleteMechanic.IsCompleted();
-
-                Stages.Stage(GameStates.RewardElements);
-                if (won) _game.RewardElementsMechanic.Grant();
-
-                Stages.Stage(GameStates.ChangeLevel);
-                _game.LevelHandlerMechanic.Advance();
-                if (_game.GameComplete.IsGameComplete)
+                Stages.Stage(GameStates.StartWeek);
+                run.StartWeek();                                   // saves the run, new week seed, new cafe state
+                bool boughtOut = false;
+                while (!boughtOut && !run.IsWeekOver)
                 {
-                    Stages.Stage(GameStates.GameOver);
-                    // TODO: GAME COMPLETE HERE (restart or something) — there is no game-over screen yet
-                    return;
+                    Stages.Stage(GameStates.Shift);
+                    _game.LevelViewMechanic.Show(run.Run.PlaceIndex + 1, run.Place.Day + 1);
+                    _game.InterfaceScoreMechanic.ShowPlace(run.Place.BuyoutPrice);
+                    await Shift(ct);
+                    // TODO: evening (shop, day report)
+                    Stages.Stage(GameStates.EndOfDay);
+                    boughtOut = run.EndDay();                      // buyout is checked at the end of the day
                 }
+                if (boughtOut)
+                {
+                    Stages.Stage(GameStates.NextPlace);
+                }
+                else
+                {
+                    Stages.Stage(GameStates.RetryWeek);
+                    run.RollbackWeek();                            // the failed week is undone and replayed with a new seed
+                }
+            }
+            Stages.Stage(GameStates.Victory);
+            run.CompleteRun();                                     // the run is over, its save is removed
+            // TODO: victory screen
+        }
 
-                Stages.Stage(GameStates.UpdateLevelView);
-                _game.LevelViewMechanic.Show();
+        /// <summary>One shift: customers are served until the ticks run out (the current drink is finished).</summary>
+        private async UniTask Shift(CancellationToken ct)
+        {
+            _game.ActionClock.StartShift(_game.Run.TicksPerShift);
+            while (!_game.ActionClock.IsShiftOver)
+            {
+                await ServeCustomer(ct);
             }
         }
 
-        /// <summary>Per-frame ingredient selection, same order as the old systems: redraw, click, confirm, fill recipe.</summary>
-        private async UniTask SelectElements(CancellationToken ct)
+        /// <summary>Order, then the player's actions at the counter until the drink is served; every action costs ticks.</summary>
+        private async UniTask ServeCustomer(CancellationToken ct)
         {
-            _game.SelectionButtonsMechanic.ShowButtons();
-            while (true)
+            Stages.Stage(GameStates.TakeOrder);
+            var drink = await _game.OrderStation.TakeOrder(ct);
+            _game.ActionClock.Spend(1);
+
+            Stages.Stage(GameStates.Prepare);
+            while (!drink.IsServed)
             {
-                await _game.Clock.NextFrame(ct);
-                _game.RedrawMechanic.Tick();
-                _game.ElementSelectionMechanic.Tick();
-                if (_game.CompleteSelectionMechanic.TryConfirm()) break;   // the old FillRecipe did not run on the confirm frame
-                _game.FillRecipeMechanic.Tick();
+                var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool
+                var result = await station.Use(drink, ct);                   // the mini-game (a stub for now)
+                _game.ActionClock.Spend(result.Ticks);
+                drink.Apply(station.Id, result);
             }
-            await _game.CompleteSelectionMechanic.Complete();
+
+            Stages.Stage(GameStates.Serve);
+            _game.RunMechanic.AddToWallet(drink.Receipt.Total);
+            _game.InterfaceScoreMechanic.ShowWallet(_game.RunMechanic.Place.Wallet, drink.Receipt.Total,
+                _game.Animations.ScoreAnimationDuration);
+            _game.ActionClock.Day.CustomersServed++;
         }
     }
 }

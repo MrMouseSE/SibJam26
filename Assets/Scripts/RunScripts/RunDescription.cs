@@ -1,0 +1,24 @@
+using System;
+using System.Collections.Generic;
+using StationScripts;
+using UnityEngine;
+
+namespace RunScripts
+{
+    [CreateAssetMenu(menuName = "SibJam26/Run Description", fileName = "RunDescription")]
+    public class RunDescription : ScriptableObject
+    {
+        public int DaysPerWeek = 5;
+        public int TicksPerShift = 40;
+        public List<PlaceInfo> Places = new();
+        public List<DrinkRecipe> Menu = new();
+    }
+
+    [Serializable]
+    public class PlaceInfo
+    {
+        public string Name;
+        public string Sprite;
+        public int BuyoutPrice;
+    }
+}

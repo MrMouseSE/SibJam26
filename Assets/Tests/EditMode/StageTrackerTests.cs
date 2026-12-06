@@ -12,9 +12,9 @@ namespace Tests.EditMode
             var tracker = new StageTracker();
 
             tracker.Stage(GameStates.StartGame);
-            tracker.Stage(GameStates.DrawElements);
+            tracker.Stage(GameStates.StartWeek);
 
-            Assert.AreEqual(GameStates.DrawElements, tracker.CurrentStage);
+            Assert.AreEqual(GameStates.StartWeek, tracker.CurrentStage);
         }
 
         [Test]
@@ -23,8 +23,8 @@ namespace Tests.EditMode
             var tracker = new StageTracker();
 
             tracker.Stage(GameStates.StartGame);
-            tracker.Stage(GameStates.DrawElements);
-            tracker.Stage(GameStates.SelectElements);
+            tracker.Stage(GameStates.StartWeek);
+            tracker.Stage(GameStates.Shift);
 
             Assert.AreEqual(2, tracker.History.Count);
             Assert.That(new System.Collections.Generic.List<string>(tracker.History)[0], Does.StartWith(nameof(GameStates.StartGame)));
@@ -35,9 +35,9 @@ namespace Tests.EditMode
         {
             var tracker = new StageTracker();
 
-            tracker.Stage(GameStates.CoffeeShow);
+            tracker.Stage(GameStates.Victory);
 
-            StringAssert.Contains(nameof(GameStates.CoffeeShow), tracker.Describe());
+            StringAssert.Contains(nameof(GameStates.Victory), tracker.Describe());
         }
     }
 }

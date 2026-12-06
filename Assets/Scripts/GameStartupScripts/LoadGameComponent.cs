@@ -2,33 +2,16 @@ using System;
 using Cysharp.Threading.Tasks;
 using AnimationDescriptionsScripts;
 using CameraScripts;
-using CoffeeScripts;
-using CoffeeScripts.ElementsInventoryScripts;
 using GameFlowScripts;
 using GameScripts;
 using GameSystemsScripts.CameraSystem;
-using GameSystemsScripts.CoffeeSystemsScripts.CalculateResultSystemScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.CompleteSelectionSystemScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsDrawScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementSelectionScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsHandSystemScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.ElementsRedrawScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.ElementSystemScripts.SelectionButtonsScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.AproveRecipeScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.CompareRecipeScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.FillRecipeScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RecipeSystemScripts.ShowCoffeScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.RewardElementsSystemScripts;
 using GameSystemsScripts.GameInputScripts;
-using GameSystemsScripts.LevelsSystemScripts.LevelCompleteScripts;
-using GameSystemsScripts.LevelsSystemScripts.LevelHandlerScripts;
 using GameSystemsScripts.ScoreViewScripts.InterfaceScoreScripts;
 using GameSystemsScripts.ScoreViewScripts.LevelViewScripts;
-using LevelAchievementsScripts;
 using MainMenuScripts.SettingsHanlderScripts;
+using RunScripts;
 using ScenesOperatingScripts;
 using SoundsComponentsScripts;
-using SupportScripts;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Audio;
@@ -43,8 +26,7 @@ namespace GameStartupScripts
         public SettingsHandlerContainer SettingsHandler;
         public CameraContainer CameraContainer;
         public AnimationsDescription AnimationsDescription;
-        public CoffeeDescription CoffeeDescription;
-        public DaysAchievementsDescription DaysAchievementsDescription;
+        public RunDescription RunDescription;
         
         private AudioMixerHandler _audioMixerHandler;
         private GameContext _context;
@@ -77,7 +59,6 @@ namespace GameStartupScripts
                 // Per-frame work, in this order; then one frame of the game flow.
                 if (_context.Camera.IsCameraUpdating) _context.CameraMechanic.Tick(deltaTime);
                 if (!_context.Input.IsInputLocked) _context.InputMechanic.Tick(deltaTime);
-                if (_flow.Stages.CurrentStage != GameStates.StartGame) _context.InterfaceScoreMechanic.Tick(deltaTime); // inventory panel, game scene only
                 _context.Clock.Tick(deltaTime);
             }
             catch (Exception exception)
@@ -96,8 +77,8 @@ namespace GameStartupScripts
         private async UniTaskVoid Bootstrap()
         {
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
-            StaticElementFactory.CoffeeDescription = CoffeeDescription;
-            _context = new GameContext(AnimationsDescription, CoffeeDescription, DaysAchievementsDescription, CameraContainer);
+            _context = new GameContext(AnimationsDescription, RunDescription, CameraContainer, new RunSaveStore(RunSaveStore.DefaultPath), new ClockSeedSource());
+            _context.RunMechanic.LoadOrNew(); // the run continues from the start of the saved week
             _flow = new CoffeeGameFlow(_context);
             GameCrashHandler.ContextProvider = () => _flow.Stages.Describe();
 
@@ -105,9 +86,6 @@ namespace GameStartupScripts
             SettingsHandler.Mixer = _audioMixerHandler;
             var scenesLoading = SceneLoadingHandler.LoadScenes(ScenesLoadAtStart);
 
-            ElementsStaticInventory.ResetToStart(CoffeeDescription); // the inventory is per launch, nothing is persisted (bug #8)
-            _context.HandMechanic.InitializeHandValues(); // was ElementsHandSystem.Initialize
-            _context.HandMechanic.FixHandCounts();
 
             await scenesLoading;
             SetMenuSceneActive();

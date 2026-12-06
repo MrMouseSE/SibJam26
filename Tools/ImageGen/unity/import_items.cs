@@ -23,6 +23,10 @@ var pivots = new Dictionary<string, Vector2>
     { "Stream_Drip", new Vector2(0.5f, 1f) },            // streams hang from the spout
     { "Stream_Good", new Vector2(0.5f, 1f) },
     { "Stream_Blond", new Vector2(0.5f, 1f) },
+    { "Grinder_Dial", new Vector2(0.5f, 0.5f) },         // turns around its center
+    { "Grinder_Button_Up", new Vector2(0.5f, 0.5f) },
+    { "Grinder_Button_Down", new Vector2(0.5f, 0.5f) },
+    { "Portafilter_Locked", new Vector2(0.5f, 1f) },     // hangs under the group head
 };
 
 AssetDatabase.Refresh();

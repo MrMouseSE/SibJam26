@@ -4,7 +4,8 @@ usage: slice_sheet.py sheet.jpg out_dir [--grid 4] [--inset 18] [--prefix Custom
                       [--plain] [--heights h1,h2,...] [--unmix 8,9,...]
 Cells are numbered row by row from 01. Grid lines drawn by the model are removed by the inset.
 Items (Docs/Items.md): --plain names files by --names only, --heights scales each cell to its sprite height (px),
---unmix keys translucent white cells (steam) by unmixing them from the background instead of a hard key.
+--unmix keys translucent white cells (steam, glass) by unmixing them from the background instead of a hard key.
+A name "-" skips the cell (taken from another sheet).
 """
 import argparse, pathlib
 import numpy as np
@@ -93,6 +94,8 @@ def main():
             y0, y1 = r * h // args.grid + args.inset, (r + 1) * h // args.grid - args.inset
             x0, x1 = c * w // args.grid + args.inset, (c + 1) * w // args.grid - args.inset
             n = r * args.grid + c + 1
+            if names and names[n - 1] == "-":  # cell not taken from this sheet
+                continue
             if n in unmix:
                 rgba = unmix_white(img[y0:y1, x0:x1])
             else:

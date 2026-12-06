@@ -30,18 +30,28 @@ WAIST_Y = 1140    # waist line (sprite bottom) of a customer standing at the cou
 # items on the counter: (sprite under ITEMS_DIR, center x, bottom y on screen[, mirrored]), drawn in this order.
 # Parts sit on machine landmarks (sprite fractions of CoffeeMachine_Body: lever bracket 0.50/0.22, spout y 0.58,
 # steam valve knob 0.95/0.35, free panel for the gauge 0.21/0.36); the machine stands at x 640, bottom 1300.
+# Grinder landmarks (Grinder_Body): hopper collar top 0.50/0.03, dial boss 0.50/0.23, button socket 0.78/0.22;
+# the grinder stands on the left wing at x 190, bottom 1420.
 ITEMS = [
-    ("Machine/KnockBox.png", 250, 1400),
+    ("Grinder/Grinder_Hopper_Full.png", 190, 1004),
+    ("Grinder/Grinder_Body.png", 190, 1420),
+    ("Grinder/Grinder_Dial.png", 190, 1124),
+    ("Grinder/Grinder_Button_Up.png", 257, 1097),
     ("Machine/SteamWand.png", 951, 1073, True),
     ("Machine/CoffeeMachine_Body.png", 640, 1300),
     ("Machine/Machine_Lever.png", 690, 764),
     ("Machine/Gauge_Dial.png", 495, 904),
     ("Machine/Gauge_Needle.png", 495, 853),
-    ("Machine/Stream_Good.png", 640, 1125),
+    ("Machine/Stream_Good.png", 640, 1143),           # from the spouts, behind the handle
+    ("Grinder/Portafilter_Locked.png", 640, 1196),
     ("Machine/Steam_Puff_2.png", 1040, 1095),
     ("Machine/Pitcher_Milk.png", 1040, 1300),
     ("Machine/Thermometer_Dial.png", 1095, 1200),
     ("Machine/Thermometer_Needle.png", 1095, 1120),
+    ("Machine/KnockBox.png", 440, 1505),
+    ("Grinder/TampingMat.png", 700, 1520),
+    ("Grinder/Portafilter_Tamped.png", 720, 1480),
+    ("Grinder/Tamper.png", 900, 1500),
 ]
 
 CAFES = {

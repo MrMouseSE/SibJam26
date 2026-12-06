@@ -44,12 +44,33 @@
 |---|---|---|
 | `CoffeeMachine_Body` | `Items/Machine/` | `prompts/coffee_machine_body.md`, Flash, вариант 1 (прямой вид спереди), `compose/cutout.py --height 1280` |
 | Лист 1 целиком | `Items/Machine/` | `prompts/items_sheet_01_extraction.md` с машиной как первым `--ref`, Flash, вариант 1 |
+| Лист 2: кофемолка | `Items/Grinder/Grinder_Body.png` | `prompts/grinder_body.md` с машиной как `--ref`, Pro, вариант 2, `cutout.py --height 780` |
+| Лист 2: детали | `Items/Grinder/` | `prompts/items_sheet_02_grind_tamp.md` с кофемолкой и машиной как `--ref`, Flash, вариант 1; холдеры с листа не взяты |
+| Лист 2: холдер | `Items/Grinder/Portafilter_*` | целый пустой холдер вырезан из пробного листа (`prompts/items_sheet_02b_portafilter.md`, Pro), все состояния — правки этой картинки (`prompts/portafilter/`) |
 
 Pro на листе 1 рисует рамки ячеек и стрелку на циферблате, Flash следует описанию точнее.
+
+**Холдер на листе 4×4** не помещается в ячейку: модель обрезает ручку о границу. Если дать готовый лист как
+`--ref`, модель копирует его сетку, даже когда просят 3×3. Поэтому состояния холдера сделаны правками одной
+картинки (`prompts/portafilter/_edit_template.md`, меняется только содержимое корзины): контур совпадает до
+пикселя, и все состояния режутся одной общей рамкой (`cutout.py --shared-box`) — в игре они сменяют друг друга
+на месте. Выбор: Pro — мало, норма, ровная, отработанная, темпер; Flash — перебор (у Pro вылез фон), кривая
+(у Pro огромный шар), вид в группе (`Portafilter_Locked.md`, сталь и медь как у оригинала).
+
+Стекло бункера поверх пурпура тоже розовое — режется с `--unmix`, как пар.
 
 **Слой стойки — отложен (2026-12-06).** Перерисовка прежней стойки игрового поля в стиле залов отклонена:
 стойка кривая. Модель на такой правке не красит пурпуром всё выше края, а перерисовывает зал, поэтому
 вырезать пришлось бы по контуру. Черновик и инструмент вырезки лежат в `Tools/ImageGen/out/items/counter_rejected/`.
+
+Нарезка листа 2 (ячейки с холдерами пропущены — имя `-`):
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/slice_sheet.py <лист.jpg> Assets/Content/Textures/Sprites/Items/Grinder --plain --peel-white 6 --unmix 2,3 --names=-,Grinder_Hopper_Empty,Grinder_Hopper_Full,Grinder_Dial,Grinder_Button_Up,Grinder_Button_Down,-,-,-,-,-,Tamper,TampingMat,GroundPile_Fine,GroundPile_Medium,GroundPile_Coarse --heights 0,440,440,125,45,32,0,0,0,0,0,220,300,90,90,90
+```
+Холдер (пары «исходник → спрайт», общая рамка, масштаб: длина холдера ≈ 260 px в сцене):
+```powershell
+uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/compose/cutout.py <пустой.png> Assets/Content/Textures/Sprites/Items/Grinder/Portafilter_Empty.png <мало.jpg> .../Portafilter_Underdosed.png ... --shared-box --scale 0.289 --peel-white 4
+```
 
 Нарезка листа 1:
 ```powershell
@@ -91,24 +112,23 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | 15 | `Pitcher_Foam` | питчер с горкой пены |
 | 16 | `KnockBox` | нок-бокс для отработанной таблетки |
 
-## Лист 2. Помол и темперовка — П1
+## Лист 2. Помол и темперовка — П1 — есть
 
-| № | Имя | Что это |
-|---|---|---|
-| 1 | `Grinder_Body` | кофемолка без бункера и рукоятки |
-| 2 | `Grinder_Hopper_Empty` | бункер пустой |
-| 3 | `Grinder_Hopper_Full` | бункер с зёрнами |
-| 4 | `Grinder_Dial` | рукоятка помола «тоньше / грубее», вращается, ось по центру |
-| 5 | `Grinder_Button_Up` | кнопка помола отжата |
-| 6 | `Grinder_Button_Down` | кнопка нажата |
-| 7 | `Portafilter_Empty` | холдер пустой |
-| 8 | `Portafilter_Ground` | холдер с горкой молотого |
-| 9 | `Portafilter_Tamped` | ровная таблетка |
-| 10 | `Portafilter_Uneven` | кривая таблетка с трещиной — риск канала |
-| 11 | `Portafilter_Spent` | отработанная мокрая таблетка |
-| 12 | `Tamper` | темпер |
-| 13 | `TampingMat` | резиновый коврик для темперовки |
-| 14–16 | `GroundPile_Fine / Medium / Coarse` | щепоть молотого кофе: тонкий, средний, грубый помол |
+Все спрайты в `Items/Grinder/`. Состояния холдера получились отдельной серией (ниже), поэтому их 9, а не 5.
+
+| Имя | Что это |
+|---|---|
+| `Grinder_Body` | кофемолка без бункера, рукоятки и кнопки (крупный предмет) |
+| `Grinder_Hopper_Empty / Full` | стеклянный бункер пустой / с зёрнами |
+| `Grinder_Dial` | рукоятка помола «тоньше / грубее», вращается, ось по центру |
+| `Grinder_Button_Up / Down` | кнопка помола отжата / нажата |
+| `Portafilter_Empty / Underdosed / Ground / Overdosed` | холдер пустой, мало кофе, норма, перебор (доза помола) |
+| `Portafilter_Tamped / Uneven / Tamping` | ровная таблетка, кривая с трещиной, темпер в холдере (идёт темперовка) |
+| `Portafilter_Spent` | отработанная мокрая таблетка |
+| `Portafilter_Locked` | холдер в группе кофемашины, вид спереди, ручка к игроку |
+| `Tamper` | темпер |
+| `TampingMat` | резиновый коврик для темперовки |
+| `GroundPile_Fine / Medium / Coarse` | щепоть молотого кофе: тонкий, средний, грубый помол |
 
 ## Лист 3. Латте-арт и молоко, вид сверху — П2
 
@@ -208,7 +228,8 @@ uv run --quiet --with pillow --with numpy --with scipy python -I Tools/ImageGen/
 | **Всего** | **126** (и столько же карт нормалей) |
 
 Для этапа 3 (П1–П2) нужны крупные предметы и листы 1–5 (85 спрайтов), из листа 6 — талон и чек. Готовы
-`CoffeeMachine_Body` и лист 1 (17 спрайтов); следующий по порядку — лист 2 (помол и темперовка).
+`CoffeeMachine_Body`, лист 1 (17 спрайтов) и лист 2 (20 спрайтов); следующий по порядку — лист 3
+(латте-арт и молоко, вид сверху).
 
 ## Открытые вопросы
 

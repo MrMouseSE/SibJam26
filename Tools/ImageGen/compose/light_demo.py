@@ -16,6 +16,9 @@ ROOT = pathlib.Path("Assets/Content/Textures/Sprites/Customers")
 VARIANTS = {"main": ROOT, "alt": ROOT / "Alternative"}
 HALF = 0.5  # the page works at half resolution of the level art
 
+BG_NORMALS = pathlib.Path("Assets/Content/Textures/Sprites/Levels/Normals")  # <Level>_Normal.png, half resolution
+COUNTER_NORMAL = pathlib.Path("Tools/ImageGen/out/bg_normals/Counter_Normal.png")  # full frame of the hall with the counter
+
 SCENES = {
     # ambient: room light on unlit sides; window: side light source (x, y, z in full-res px) and color
     "01_FirstCup": dict(title="«Первая чашка» — день", ambient=[0.62, 0.57, 0.52],
@@ -62,7 +65,10 @@ def build():
                           window=dict(pos=half(sc["window"]["pos"]), color=sc["window"]["color"], power=sc["window"]["power"]),
                           lamp=dict(pos=half(sc["lamp"]["pos"]), color=sc["lamp"]["color"]),
                           bg=uri(hw(back).convert("RGB"), "JPEG", quality=88),
-                          counter=dict(img=uri(hw(counter)), x=round(box[0] * HALF), y=round(box[1] * HALF)),
+                          bg_normal=uri(Image.open(BG_NORMALS / f"{pathlib.Path(cfg['back']).stem}_Normal.png").convert("RGB")
+                                         .resize((round(back.width * HALF), round(back.height * HALF)), Image.LANCZOS)),
+                          counter=dict(img=uri(hw(counter)), normal=uri(hw(Image.open(COUNTER_NORMAL).convert("RGB").resize(back.size).crop(box))),
+                                       x=round(box[0] * HALF), y=round(box[1] * HALF)),
                           size=[round(back.width * HALF), round(back.height * HALF)], variants=variants)
     return data
 
@@ -91,6 +97,7 @@ PAGE = r"""<!DOCTYPE html>
  <label><input type="checkbox" id="lamp" checked>подвесная лампа качается</label>
  <label><input type="checkbox" id="flicker">мерцание</label>
  <label><input type="checkbox" id="window" checked>свет из окна</label>
+ <label><input type="checkbox" id="bgn" checked>нормали зала</label>
  <label><input type="checkbox" id="idle" checked>айдл</label>
 </div>
 <div class="panel">
@@ -98,10 +105,10 @@ PAGE = r"""<!DOCTYPE html>
  <label>яркость ламп <input type="range" id="power" min="0" max="250" value="100"></label>
  <label>мягкость <input type="range" id="wrap" min="0" max="100" value="35"></label>
  <label>высота лампы у курсора <input type="range" id="height" min="20" max="600" value="140"></label>
- <label>свет на зал <input type="range" id="bgk" min="0" max="100" value="45"></label>
+ <label>свет на зал <input type="range" id="bgk" min="0" max="100" value="70"></label>
 </div>
 <div class="hint">Лампа у курсора следует за мышью, колесо — высота. Посетители освещаются по карте нормалей,
-зал и стойка — плоско и слабее (они уже нарисованы со светом). «Свет без нормалей» — для сравнения: так выглядело бы
+зал — по своей карте нормалей (сгенерирована, «нормали зала»), стойка — по своей; «свет на зал» — насколько сильно. «Свет без нормалей» — для сравнения: так выглядело бы
 простое затемнение спрайта.</div>
 </div>
 <script>
@@ -183,7 +190,7 @@ function frame(now){
  gl.uniform3fv(U.lc,col.map((c,i)=>c.map(v=>on[i]?v*k[i]:0)).flat());
  gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT);
  const bgk=$('bgk').value/100, useN=mode===3?0:1;
- draw(tex(scene.bg),null,0,0,cv.width,cv.height,0,bgk);
+ draw(tex(scene.bg),tex(scene.bg_normal),0,0,cv.width,cv.height,$('bgn').checked&&useN?1:0,bgk);
  const ppl=scene.variants[$('variant').value], idle=$('idle').checked;
  ppl.forEach((p,i)=>{
   const order=ppl.length-1-i;                 // first in line arrives first
@@ -195,7 +202,7 @@ function frame(now){
   draw(tex(p.albedo),tex(p.normal),p.x+walk+sway,p.bottom-h-step,p.w,h,useN,1);
  });
  const c=scene.counter, ct=tex(c.img);
- draw(ct,null,c.x,c.y,ct.w||0,ct.h||0,0,bgk);
+ draw(ct,tex(c.normal),c.x,c.y,ct.w||0,ct.h||0,$('bgn').checked&&useN?1:0,bgk);
  requestAnimationFrame(frame);
 }
 // counter texture needs its size

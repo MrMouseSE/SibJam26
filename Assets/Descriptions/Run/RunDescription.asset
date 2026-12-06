@@ -18,64 +18,64 @@ MonoBehaviour:
   Places:
   - Name: "\u041F\u0435\u0440\u0432\u0430\u044F \u0447\u0430\u0448\u043A\u0430"
     Sprite: Level01_FirstCup
-    BuyoutPrice: 380
+    BuyoutPrice: 480
   - Name: "\u0411\u0438\u0440\u044E\u0437\u043E\u0432\u0430\u044F \u0430\u043F\u0442\u0435\u043A\u0430"
     Sprite: Level02_TurquoisePharmacy
-    BuyoutPrice: 425
+    BuyoutPrice: 535
   - Name: "\u0421\u0438\u043D\u044F\u044F \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u043A\u0430"
     Sprite: Level03_BlueRecord
-    BuyoutPrice: 470
+    BuyoutPrice: 590
   - Name: "\u041E\u0440\u0430\u043D\u0436\u0435\u0440\u0435\u044F"
     Sprite: Level04_Orangery
-    BuyoutPrice: 515
+    BuyoutPrice: 645
   - Name: "\u041F\u0435\u0440\u0440\u043E\u043D"
     Sprite: Level05_Platform
-    BuyoutPrice: 560
+    BuyoutPrice: 700
   - Name: "\u0421\u0434\u043E\u0431\u0430"
     Sprite: Level06_SweetBun
-    BuyoutPrice: 605
+    BuyoutPrice: 755
   - Name: "\u0427\u0438\u0442\u0430\u043B\u044C\u043D\u044F"
     Sprite: Level07_ReadingRoom
-    BuyoutPrice: 650
+    BuyoutPrice: 810
   - Name: "\u0421\u0442\u0430\u0440\u0430\u044F \u043C\u0435\u043B\u044C\u043D\u0438\u0446\u0430"
     Sprite: Level08_OldMill
-    BuyoutPrice: 695
+    BuyoutPrice: 865
   - Name: "\u0423\u0440\u043E\u0436\u0430\u0439\u043D\u044B\u0439 \u0430\u043C\u0431\u0430\u0440"
     Sprite: Level09_HarvestBarn
-    BuyoutPrice: 740
+    BuyoutPrice: 920
   - Name: "\u041F\u0440\u0438\u0447\u0430\u043B"
     Sprite: Level10_Pier
-    BuyoutPrice: 785
+    BuyoutPrice: 975
   - Name: "\u0428\u0435\u0441\u0442\u0435\u0440\u0451\u043D\u043A\u0430"
     Sprite: Level11_Gear
-    BuyoutPrice: 830
+    BuyoutPrice: 1030
   - Name: "\u0420\u0430\u0442\u0443\u0448\u0430"
     Sprite: Level12_TownHall
-    BuyoutPrice: 875
+    BuyoutPrice: 1085
   - Name: "\u041A\u0430\u043C\u043F\u0443\u0441"
     Sprite: Level13_Campus
-    BuyoutPrice: 920
+    BuyoutPrice: 1140
   - Name: "\u041F\u043B\u044F\u0436"
     Sprite: Level14_RiverBeach
-    BuyoutPrice: 965
+    BuyoutPrice: 1195
   - Name: "\u041A\u0430\u0442\u043E\u043A"
     Sprite: Level15_IceRink
-    BuyoutPrice: 1010
+    BuyoutPrice: 1250
   - Name: "\u0421\u0442\u0430\u0434\u0438\u043E\u043D"
     Sprite: Level16_Stadium
-    BuyoutPrice: 1055
+    BuyoutPrice: 1305
   - Name: "\u0417\u0430 \u043A\u0443\u043B\u0438\u0441\u0430\u043C\u0438"
     Sprite: Level17_Backstage
-    BuyoutPrice: 1100
+    BuyoutPrice: 1360
   - Name: "\u0410\u044D\u0440\u043E\u043A\u043B\u0443\u0431"
     Sprite: Level18_AeroClub
-    BuyoutPrice: 1145
+    BuyoutPrice: 1415
   - Name: "\u041E\u0431\u043B\u0430\u043A\u043E"
     Sprite: Level19_Cloud
-    BuyoutPrice: 1190
+    BuyoutPrice: 1470
   - Name: "\u0417\u0432\u0435\u0437\u0434\u043E\u0447\u0451\u0442"
     Sprite: Level20_Stargazer
-    BuyoutPrice: 1235
+    BuyoutPrice: 1525
   Menu:
   - Name: "\u042D\u0441\u043F\u0440\u0435\u0441\u0441\u043E"
     BasePrice: 40
@@ -197,4 +197,19 @@ MonoBehaviour:
     OverStartShare: 0.7
     OverEndShare: 0.25
     BurntMultiplier: 0.5
+    MinWindowShare: 0.4
+    ResultSeconds: 0.8
+  Grind:
+    SettingStep: 0.1
+    Target: 0.5
+    PerfectTolerance: 0.05
+    Tolerance: 0.35
+    PerfectMultiplier: 1.1
+    TargetDose: 18
+    DoseRate: 6
+    MaxDose: 26
+    DosePerfect: 1
+    DoseWorst: 5
+    MaxPlus: 5
+    MinDoseShare: 0.2
     ResultSeconds: 0.8

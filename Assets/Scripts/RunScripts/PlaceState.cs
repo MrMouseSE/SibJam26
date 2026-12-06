@@ -9,6 +9,7 @@ namespace RunScripts
         public readonly int WeekSeed;
         public readonly int BuyoutPrice;
         public readonly IRandom Random;
+        public float GrinderSetting; // 0 = finest; the grinder keeps it for the week
 
         public int Day; // 0-based
         public int Wallet;
@@ -23,6 +24,7 @@ namespace RunScripts
             WeekSeed = weekSeed;
             BuyoutPrice = buyoutPrice;
             Random = new SeededRandom(weekSeed);
+            GrinderSetting = Random.Value();
         }
     }
 }

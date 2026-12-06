@@ -45,6 +45,20 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void RecipeStepBeforeItsPrerequisite_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1 };
+            recipe.Steps.Add(StationId.TakeCoffee);
+            recipe.Steps.Add(StationId.Tamp);
+            recipe.Steps.Add(StationId.Grind);
+            recipe.Steps.Add(StationId.Extract);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Tamp") && e.Contains("Grind")));
+        }
+
+        [Test]
         public void ExtractPeakOutOfOrder_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

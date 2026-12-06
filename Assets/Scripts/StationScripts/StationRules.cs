@@ -1,11 +1,32 @@
+using System.Collections.Generic;
+
 namespace StationScripts
 {
     /// <summary>Shared rules of the counter.</summary>
     public static class StationRules
     {
-        /// <summary>A step of the recipe not done yet; other steps go in any order, serving goes last.</summary>
-        public static bool CanDo(DrinkInProgress drink, StationId id) =>
-            drink.Recipe.Steps.Contains(id) && !drink.Done.Contains(id) &&
-            (id != StationId.Serve || drink.IsReadyToServe);
+        private static readonly Dictionary<StationId, StationId[]> PrerequisiteTable = new()
+        {
+            { StationId.Grind, new[] { StationId.TakeCoffee } },
+            { StationId.Tamp, new[] { StationId.Grind } },
+            { StationId.Extract, new[] { StationId.Tamp } },
+            { StationId.Steam, new[] { StationId.TakeMilk } },
+            { StationId.LatteArt, new[] { StationId.Extract, StationId.Steam } }
+        };
+
+        private static readonly StationId[] None = new StationId[0];
+
+        /// <summary>Steps that must be done before this one, when they are in the recipe.</summary>
+        public static IReadOnlyList<StationId> Prerequisites(StationId id) =>
+            PrerequisiteTable.TryGetValue(id, out var list) ? list : None;
+
+        /// <summary>A recipe step not done yet, all its recipe prerequisites done; serving goes last.</summary>
+        public static bool CanDo(DrinkInProgress drink, StationId id)
+        {
+            if (!drink.Recipe.Steps.Contains(id) || drink.Done.Contains(id)) return false;
+            foreach (var need in Prerequisites(id))
+                if (drink.Recipe.Steps.Contains(need) && !drink.Done.Contains(need)) return false;
+            return id != StationId.Serve || drink.IsReadyToServe;
+        }
     }
 }

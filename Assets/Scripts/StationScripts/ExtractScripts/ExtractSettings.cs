@@ -15,6 +15,7 @@ namespace StationScripts.ExtractScripts
         public float OverStartShare = 0.7f;
         public float OverEndShare = 0.25f;
         public float BurntMultiplier = 0.5f;
+        public float MinWindowShare = 0.4f;  // the green zone keeps this share of its width at grind accuracy 0
         public float ResultSeconds = 0.8f;   // the result stays on the gauge
     }
 }

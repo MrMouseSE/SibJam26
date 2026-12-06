@@ -15,7 +15,7 @@ namespace Tests.EditMode
         private class FakeExtractView : IExtractView
         {
             public readonly List<string> Calls = new();
-            public void Open(ExtractSettings settings) => Calls.Add("Open");
+            public void Open(ExtractSettings settings, float windowShare) => Calls.Add("Open");
             public void ShowFill(float v) => Calls.Add("ShowFill");
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
             public void Close() => Calls.Add("Close");
@@ -38,26 +38,41 @@ namespace Tests.EditMode
             return (station, pointer, clock, view, settings);
         }
 
-        private static DrinkInProgress NewDrink() => new(new DrinkRecipe
+        private static DrinkInProgress NewDrink()
         {
-            Name = "Test", BasePrice = 10, Steps = { StationId.Extract, StationId.Serve }
-        });
+            var drink = new DrinkInProgress(new DrinkRecipe
+            {
+                Name = "Test", BasePrice = 10, Steps = { StationId.Extract, StationId.Serve }
+            });
+            drink.Values[DrinkValues.GrindAccuracy] = 1f;
+            return drink;
+        }
 
         [Test]
         public void Evaluate_Peak_RistrettoTag()
         {
             var s = new ExtractSettings();
-            var result = ExtractMechanic.Evaluate(s, (s.PeakStart + s.PeakEnd) / 2f);
+            var result = ExtractMechanic.Evaluate(s, (s.PeakStart + s.PeakEnd) / 2f, 1f);
 
             CollectionAssert.Contains(result.Tags, "Ристретто");
             Assert.AreEqual(s.MaxPlus, result.Lines[0].Plus, 1e-4f);
         }
 
         [Test]
+        public void Evaluate_LowWindowShare_NarrowsGreenZone()
+        {
+            var s = new ExtractSettings();
+            var v = s.PeakStart + 0.01f;
+
+            CollectionAssert.Contains(ExtractMechanic.Evaluate(s, v, 1f).Tags, "Ристретто");
+            CollectionAssert.DoesNotContain(ExtractMechanic.Evaluate(s, v, 0.4f).Tags, "Ристретто");
+        }
+
+        [Test]
         public void Evaluate_Under_LessThanPeak()
         {
             var s = new ExtractSettings();
-            var result = ExtractMechanic.Evaluate(s, s.PeakStart * 0.5f);
+            var result = ExtractMechanic.Evaluate(s, s.PeakStart * 0.5f, 1f);
 
             Assert.Less(result.Lines[0].Plus, s.MaxPlus);
             Assert.IsEmpty(result.Tags);
@@ -67,7 +82,7 @@ namespace Tests.EditMode
         public void Evaluate_Over_LessThanPeakMoreThanZero()
         {
             var s = new ExtractSettings();
-            var result = ExtractMechanic.Evaluate(s, 0.9f);
+            var result = ExtractMechanic.Evaluate(s, 0.9f, 1f);
 
             Assert.Less(result.Lines[0].Plus, s.MaxPlus);
             Assert.Greater(result.Lines[0].Plus, 0f);
@@ -77,7 +92,7 @@ namespace Tests.EditMode
         public void Evaluate_Burnt_HalvesTotalAndTagged()
         {
             var s = new ExtractSettings();
-            var result = ExtractMechanic.Evaluate(s, 1f);
+            var result = ExtractMechanic.Evaluate(s, 1f, 1f);
             var receipt = new Receipt { Base = 10f };
             receipt.Lines.AddRange(result.Lines);
 

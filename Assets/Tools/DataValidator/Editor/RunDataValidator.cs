@@ -49,6 +49,7 @@ namespace DataValidator
             }
 
             ValidateExtract(run, errors);
+            ValidateGrind(run, errors);
 
             return errors;
         }
@@ -63,6 +64,22 @@ namespace DataValidator
             if (e.OverEndShare > e.OverStartShare) errors.Add("Extract.OverEndShare must be <= OverStartShare");
             if (e.BurntMultiplier <= 0 || e.BurntMultiplier > 1) errors.Add("Extract.BurntMultiplier must be in (0, 1]");
             if (e.ResultSeconds < 0) errors.Add("Extract.ResultSeconds must be >= 0");
+            if (e.MinWindowShare <= 0 || e.MinWindowShare > 1) errors.Add("Extract.MinWindowShare must be in (0, 1]");
+        }
+
+        private static void ValidateGrind(RunDescription run, List<string> errors)
+        {
+            var g = run.Grind;
+            if (g.SettingStep <= 0 || g.SettingStep > 0.5f) errors.Add("Grind.SettingStep must be in (0, 0.5]");
+            if (g.Target < 0 || g.Target > 1) errors.Add("Grind.Target must be in [0, 1]");
+            if (g.PerfectTolerance < 0 || g.PerfectTolerance >= g.Tolerance) errors.Add("Grind: need 0 <= PerfectTolerance < Tolerance");
+            if (g.PerfectMultiplier < 1) errors.Add("Grind.PerfectMultiplier must be >= 1");
+            if (g.TargetDose <= 0 || g.TargetDose >= g.MaxDose) errors.Add("Grind: need 0 < TargetDose < MaxDose");
+            if (g.DoseRate <= 0) errors.Add("Grind.DoseRate must be > 0");
+            if (g.DosePerfect < 0 || g.DosePerfect >= g.DoseWorst) errors.Add("Grind: need 0 <= DosePerfect < DoseWorst");
+            if (g.MaxPlus <= 0) errors.Add("Grind.MaxPlus must be > 0");
+            if (g.MinDoseShare < 0 || g.MinDoseShare > 1) errors.Add("Grind.MinDoseShare must be in [0, 1]");
+            if (g.ResultSeconds < 0) errors.Add("Grind.ResultSeconds must be >= 0");
         }
 
         private static void ValidateMenu(RunDescription run, List<string> errors)
@@ -91,6 +108,15 @@ namespace DataValidator
 
                 if (serveCount != 1) errors.Add($"{where}: Serve must be present exactly once");
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
+
+                for (var k = 0; k < r.Steps.Count; k++)
+                {
+                    foreach (var pre in StationRules.Prerequisites(r.Steps[k]))
+                    {
+                        var at = r.Steps.IndexOf(pre);
+                        if (at > k) errors.Add($"{where}: step {r.Steps[k]} comes before its prerequisite {pre}");
+                    }
+                }
             }
         }
 

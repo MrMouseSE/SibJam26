@@ -21,13 +21,15 @@ namespace StationScripts.ExtractScripts
             c.Root.SetActive(false);
         }
 
-        public void Open(ExtractSettings settings)
+        public void Open(ExtractSettings settings, float windowShare)
         {
             var c = _component.Container;
             c.Root.SetActive(true);
-            PlaceZone(c, c.UnderZone, 0f, settings.PeakStart);
-            PlaceZone(c, c.PeakZone, settings.PeakStart, settings.PeakEnd);
-            PlaceZone(c, c.OverZone, settings.PeakEnd, BurntStart);
+            var center = (settings.PeakStart + settings.PeakEnd) * 0.5f;
+            var half = (settings.PeakEnd - settings.PeakStart) * 0.5f * windowShare;
+            PlaceZone(c, c.UnderZone, 0f, center - half);
+            PlaceZone(c, c.PeakZone, center - half, center + half);
+            PlaceZone(c, c.OverZone, center + half, BurntStart);
             PlaceZone(c, c.BurntZone, BurntStart, 1f);
             c.Hint.text = "Зажмите кнопку мыши и отпустите на зелёной зоне";
             c.Result.text = "";

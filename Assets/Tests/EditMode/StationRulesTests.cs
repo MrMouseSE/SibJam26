@@ -1,0 +1,51 @@
+using NUnit.Framework;
+using StationScripts;
+
+namespace Tests.EditMode
+{
+    public class StationRulesTests
+    {
+        [Test]
+        public void Rules_ExtractNeedsTamp_SteamNeedsMilk_ServeLast()
+        {
+            var recipe = new DrinkRecipe
+            {
+                Name = "Latte", BasePrice = 10,
+                Steps =
+                {
+                    StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract,
+                    StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.Serve
+                }
+            };
+            var drink = new DrinkInProgress(recipe);
+
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.TakeCoffee));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Grind));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Extract));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Steam));
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.TakeMilk));
+
+            drink.Apply(StationId.TakeCoffee, new StationResult());
+            drink.Apply(StationId.Grind, new StationResult());
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Extract));
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.Tamp));
+
+            drink.Apply(StationId.Tamp, new StationResult());
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.Extract));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Steam));
+
+            drink.Apply(StationId.Extract, new StationResult());
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.LatteArt));
+            drink.Apply(StationId.TakeMilk, new StationResult());
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.Steam));
+
+            drink.Apply(StationId.Steam, new StationResult());
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.LatteArt));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve));
+
+            drink.Apply(StationId.LatteArt, new StationResult());
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Grind)); // already done
+        }
+    }
+}

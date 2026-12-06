@@ -5,6 +5,7 @@ using NUnit.Framework;
 using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
+using StationScripts.GrindScripts;
 using UnityEngine;
 
 namespace Tests.EditMode
@@ -48,6 +49,7 @@ namespace Tests.EditMode
             Assert.IsInstanceOf<ClickCounterInput>(context.Counter);
             Assert.AreEqual(8, context.Stations.Count);
 
+            Assert.IsInstanceOf<GrindStation>(context.Stations[StationId.Grind]);
             Assert.IsInstanceOf<ExtractStation>(context.Stations[StationId.Extract]);
         }
 
@@ -60,6 +62,7 @@ namespace Tests.EditMode
 
             Assert.IsInstanceOf<AutoCounterInput>(context.Counter);
             Assert.IsInstanceOf<StubOrderStation>(context.OrderStation);
+            Assert.IsInstanceOf<StubStation>(context.Stations[StationId.Grind]);
             Assert.IsInstanceOf<StubStation>(context.Stations[StationId.Extract]);
         }
     }

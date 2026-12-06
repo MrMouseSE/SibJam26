@@ -12,6 +12,7 @@ using PointerScripts;
 using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
+using StationScripts.GrindScripts;
 
 namespace GameStartupScripts
 {
@@ -37,6 +38,7 @@ namespace GameStartupScripts
         public readonly PointerComponent Pointer = new();
         public readonly CounterViewComponent CounterView = new();
         public readonly ExtractViewComponent ExtractView = new();
+        public readonly GrindViewComponent GrindView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -45,6 +47,7 @@ namespace GameStartupScripts
         public readonly PointerMechanic PointerMechanic;
         public readonly CounterViewMechanic CounterViewMechanic;
         public readonly ExtractViewMechanic ExtractViewMechanic;
+        public readonly GrindViewMechanic GrindViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -72,6 +75,7 @@ namespace GameStartupScripts
             CounterViewMechanic = new CounterViewMechanic(CounterView, run);
 
             ExtractViewMechanic = new ExtractViewMechanic(ExtractView);
+            GrindViewMechanic = new GrindViewMechanic(GrindView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -86,6 +90,8 @@ namespace GameStartupScripts
             {
                 Stations[id] = new StubStation(id, Clock, run.StubStationQuality);
             }
+            Stations[StationId.Grind] = new GrindStation(Pointer, Clock, run.Grind,
+                () => RunMechanic.Place, GrindViewMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
@@ -95,6 +101,7 @@ namespace GameStartupScripts
         /// <summary>Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click).</summary>
         public void EnableAutoPlay()
         {
+            Stations[StationId.Grind] = new StubStation(StationId.Grind, Clock, Run.StubStationQuality);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations);
             OrderStation = new StubOrderStation(Clock);

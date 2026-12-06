@@ -9,5 +9,6 @@ namespace PointerScripts
         public ClickTargetKind Kind;
         public StationId Station;
         public int QueueSlot;
+        public ControlId Control; // used when Kind == Control
     }
 }

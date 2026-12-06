@@ -1,0 +1,9 @@
+namespace StationScripts
+{
+    /// <summary>Keys of the numbers stations pass to each other through DrinkInProgress.Values.</summary>
+    public static class DrinkValues
+    {
+        /// <summary>0..1, written by Grind, read by Extract.</summary>
+        public const string GrindAccuracy = "GrindAccuracy";
+    }
+}

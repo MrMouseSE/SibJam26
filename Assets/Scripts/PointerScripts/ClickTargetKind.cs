@@ -4,6 +4,7 @@ namespace PointerScripts
     public enum ClickTargetKind
     {
         Station,
-        Customer
+        Customer,
+        Control
     }
 }

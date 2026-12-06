@@ -10,6 +10,7 @@ namespace StationScripts
         public readonly Receipt Receipt = new();
         public readonly HashSet<StationId> Done = new();
         public readonly List<string> Tags = new();
+        public readonly Dictionary<string, float> Values = new();
 
         public bool IsServed => Done.Contains(StationId.Serve);
 
@@ -27,6 +28,7 @@ namespace StationScripts
             Done.Add(id);
             Receipt.Lines.AddRange(result.Lines);
             Tags.AddRange(result.Tags);
+            foreach (var pair in result.Values) Values[pair.Key] = pair.Value;
         }
     }
 }

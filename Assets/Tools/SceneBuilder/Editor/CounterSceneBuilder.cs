@@ -9,6 +9,7 @@ using RunScripts;
 using ScenesOperatingScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
+using StationScripts.GrindScripts;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -23,6 +24,7 @@ namespace SceneBuilder
         private const string RunPath = "Assets/Descriptions/Run/RunDescription.asset";
         private const string LevelsDir = "Assets/Content/Textures/Sprites/Levels";
         private const string CustomersDir = "Assets/Content/Textures/Sprites/Customers";
+        private const string GrinderDir = "Assets/Content/Textures/Sprites/Items/Grinder";
         private const string ScenePath = "Assets/Scenes/GameScene.unity";
 
         /// <summary>World y of the counter's top edge: the guests' waist line.</summary>
@@ -84,7 +86,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
@@ -201,9 +203,16 @@ namespace SceneBuilder
                 StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.Serve
             };
             var stations = new List<StationViewContainer>();
+            var grinderGeo = default(GrinderGeometry);
             for (var i = 0; i < ids.Length; i++)
             {
                 var id = ids[i];
+                if (id == StationId.Grind)
+                {
+                    stations.Add(BuildGrinder(ct, -10.8f + i * (21.6f / 7f), -6.5f, out grinderGeo));
+                    continue;
+                }
+
                 var st = new GameObject("Station_" + id);
                 st.transform.SetParent(ct, false);
                 st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
@@ -222,10 +231,10 @@ namespace SceneBuilder
             }
 
             // Paper panel shared by the ticket and the receipt
-            Rect("PaperPanel", ct, new Vector3(-9.6f, 1.6f, -0.1f), new Vector2(5f, 6f), new Color(1f, 0.96f, 0.86f), 20);
-            var ticket = Text("Ticket", ct, new Vector3(-9.6f, 1.6f, -0.15f), new Vector2(4.6f, 5.6f),
+            Rect("PaperPanel", ct, new Vector3(-9.6f, 2.0f, -0.1f), new Vector2(5f, 5.6f), new Color(1f, 0.96f, 0.86f), 20);
+            var ticket = Text("Ticket", ct, new Vector3(-9.6f, 2.0f, -0.15f), new Vector2(4.6f, 5.2f),
                 "", 3.2f, TextAlignmentOptions.TopLeft, new Color(0.15f, 0.1f, 0.05f), 21);
-            var receipt = Text("Receipt", ct, new Vector3(-9.6f, 1.6f, -0.15f), new Vector2(4.6f, 5.6f),
+            var receipt = Text("Receipt", ct, new Vector3(-9.6f, 2.0f, -0.15f), new Vector2(4.6f, 5.2f),
                 "", 3.0f, TextAlignmentOptions.TopLeft, Color.black, 21);
 
             // HUD
@@ -282,10 +291,13 @@ namespace SceneBuilder
             overlay.SetActive(false);
             EditorUtility.SetDirty(extractView);
 
+            var grindView = BuildGrindView(ct, grinderGeo);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
             so.FindProperty("ExtractView").objectReferenceValue = extractView;
+            so.FindProperty("GrindView").objectReferenceValue = grindView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -293,6 +305,168 @@ namespace SceneBuilder
             EditorUtility.SetDirty(rootHolder);
 
             return removed;
+        }
+
+        private struct GrinderGeometry
+        {
+            public float Bx, By, W, H;
+            public Transform Dial;
+            public SpriteRenderer Button;
+            public Sprite ButtonUp;
+            public Vector3 DialPos, ButtonPos;
+        }
+
+        private static Sprite LoadGrinderSprite(string name)
+        {
+            var path = $"{GrinderDir}/{name}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new InvalidOperationException(path);
+            return sprite;
+        }
+
+        private static SpriteRenderer SpriteObject(string name, Transform parent, Vector3 localPos, Sprite sprite, float scale, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = new Vector3(scale, scale, scale);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        /// <summary>The grinder station from real sprites; returns its station view.</summary>
+        private static StationViewContainer BuildGrinder(Transform ct, float bx, float by, out GrinderGeometry geo)
+        {
+            const float scale = 0.55f;
+            var bodySprite = LoadGrinderSprite("Grinder_Body");
+            var hopperSprite = LoadGrinderSprite("Grinder_Hopper_Full");
+            var dialSprite = LoadGrinderSprite("Grinder_Dial");
+            var buttonUp = LoadGrinderSprite("Grinder_Button_Up");
+
+            var w = bodySprite.bounds.size.x * scale;
+            var h = bodySprite.bounds.size.y * scale;
+
+            // landmark as a fraction of the body sprite: x from the left, y from the top
+            Vector3 Point(float fx, float fy) => new((fx - 0.5f) * w, h * (1f - fy), 0f);
+
+            var st = new GameObject("Station_Grind");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Grind;
+
+            var body = SpriteObject("Body", st.transform, Vector3.zero, bodySprite, scale, 12);
+            var hopperPos = Point(0.50f, 0.03f);
+            SpriteObject("Hopper", st.transform, hopperPos, hopperSprite, scale, 11);
+            var dialLocal = Point(0.50f, 0.23f);
+            var dial = SpriteObject("Dial", st.transform, dialLocal, dialSprite, scale, 13);
+            var buttonLocal = Point(0.78f, 0.22f);
+            var button = SpriteObject("Button", st.transform, buttonLocal, buttonUp, scale, 13);
+
+            var hopperW = hopperSprite.bounds.size.x * scale;
+            var hopperH = hopperSprite.bounds.size.y * scale;
+            var top = Mathf.Max(h, hopperPos.y + hopperH);
+            var width = Mathf.Max(w, hopperW);
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, top / 2f, 0f);
+            col.size = new Vector3(width, top, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Grind;
+            sv.Body = body;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
+                StationTitles.Title(StationId.Grind), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+
+            geo = new GrinderGeometry
+            {
+                Bx = bx, By = by, W = w, H = h,
+                Dial = dial.transform,
+                Button = button,
+                ButtonUp = buttonUp,
+                DialPos = new Vector3(bx + dialLocal.x, by + dialLocal.y, -0.3f),
+                ButtonPos = new Vector3(bx + buttonLocal.x, by + buttonLocal.y, -0.3f)
+            };
+            return sv;
+        }
+
+        private static void ControlButton(string name, Transform parent, Vector3 pos, string label, ControlId control)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(0.6f, 0.6f, 0.2f);
+            var t = go.AddComponent<ClickTarget>();
+            t.Kind = ClickTargetKind.Control;
+            t.Control = control;
+            Rect("Back", go.transform, Vector3.zero, new Vector2(0.55f, 0.55f), new Color(0.95f, 0.9f, 0.8f), 30);
+            Text("Sign", go.transform, new Vector3(0f, 0f, -0.01f), new Vector2(0.55f, 0.55f), label, 4f,
+                TextAlignmentOptions.Center, Color.black, 31);
+        }
+
+        private static GrindViewContainer BuildGrindView(Transform ct, GrinderGeometry g)
+        {
+            var go = new GameObject("GrindView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<GrindViewContainer>();
+
+            var controls = new GameObject("Controls");
+            controls.transform.SetParent(go.transform, false);
+            ControlButton("Finer", controls.transform, new Vector3(g.DialPos.x - 0.75f, g.DialPos.y, -0.3f), "−", ControlId.GrindFiner);
+            ControlButton("Coarser", controls.transform, new Vector3(g.DialPos.x + 0.75f, g.DialPos.y, -0.3f), "+", ControlId.GrindCoarser);
+            var hit = new GameObject("ButtonHit");
+            hit.transform.SetParent(controls.transform, false);
+            hit.transform.localPosition = g.ButtonPos;
+            var hitCol = hit.AddComponent<BoxCollider>();
+            hitCol.size = new Vector3(0.7f, 0.7f, 0.2f);
+            var hitTarget = hit.AddComponent<ClickTarget>();
+            hitTarget.Kind = ClickTargetKind.Control;
+            hitTarget.Control = ControlId.GrindButton;
+
+            var pileMedium = LoadGrinderSprite("GroundPile_Medium");
+            var sample = SpriteObject("Sample", go.transform, new Vector3(g.Bx - 0.45f * g.W - 0.35f, g.By + 0.05f, -0.2f),
+                pileMedium, 0.55f, 13);
+            var portafilterEmpty = LoadGrinderSprite("Portafilter_Empty");
+            var portafilter = SpriteObject("Portafilter", go.transform, new Vector3(g.Bx + 0.05f, g.By + 0.12f, -0.2f),
+                portafilterEmpty, 0.55f, 14);
+            portafilter.enabled = false;
+
+            var panel = new GameObject("Panel");
+            panel.transform.SetParent(go.transform, false);
+            panel.transform.localPosition = new Vector3(g.Bx + 3.3f, -2.6f, -0.3f);
+            Rect("Backing", panel.transform, Vector3.zero, new Vector2(3.6f, 1.9f), new Color(0f, 0f, 0f, 0.7f), 40);
+            var hint = Text("Hint", panel.transform, new Vector3(0f, 0.6f, -0.01f), new Vector2(3.4f, 0.8f), "", 2.1f,
+                TextAlignmentOptions.Top, Color.white, 41);
+            var dose = Text("Dose", panel.transform, new Vector3(0f, 0f, -0.01f), new Vector2(3.4f, 0.6f), "", 2.6f,
+                TextAlignmentOptions.Center, Color.white, 41);
+            var result = Text("Result", panel.transform, new Vector3(0f, -0.65f, -0.01f), new Vector2(3.4f, 0.6f), "", 2.4f,
+                TextAlignmentOptions.Bottom, new Color(1f, 0.95f, 0.6f), 41);
+
+            view.Controls = controls;
+            view.Dial = g.Dial;
+            view.Button = g.Button;
+            view.ButtonUp = g.ButtonUp;
+            view.ButtonDown = LoadGrinderSprite("Grinder_Button_Down");
+            view.Sample = sample;
+            view.PileFine = LoadGrinderSprite("GroundPile_Fine");
+            view.PileMedium = pileMedium;
+            view.PileCoarse = LoadGrinderSprite("GroundPile_Coarse");
+            view.Portafilter = portafilter;
+            view.PortafilterEmpty = portafilterEmpty;
+            view.PortafilterUnder = LoadGrinderSprite("Portafilter_Underdosed");
+            view.PortafilterGround = LoadGrinderSprite("Portafilter_Ground");
+            view.PortafilterOver = LoadGrinderSprite("Portafilter_Overdosed");
+            view.Panel = panel;
+            view.Hint = hint;
+            view.Dose = dose;
+            view.Result = result;
+            controls.SetActive(false);
+            panel.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
         }
 
         private static SpriteRenderer Rect(string name, Transform parent, Vector3 pos, Vector2 size, Color color, int order)

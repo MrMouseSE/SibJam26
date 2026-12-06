@@ -1,0 +1,61 @@
+using System.Globalization;
+using UnityEngine;
+
+namespace StationScripts.GrindScripts
+{
+    /// <summary>Pure evaluation of the grind: setting and dose.</summary>
+    public static class GrindMechanic
+    {
+        public static StationResult Evaluate(GrindSettings s, float setting, float dose)
+        {
+            var result = new StationResult();
+            var error = Mathf.Abs(setting - s.Target);
+            result.Values[DrinkValues.GrindAccuracy] = Mathf.Clamp01(1f - error / s.Tolerance);
+
+            result.Lines.Add(ReceiptLine.Add("Смолоть: доза " + dose.ToString("0.0", CultureInfo.InvariantCulture) + " г",
+                s.MaxPlus * DoseShare(s, dose)));
+
+            if (error <= s.PerfectTolerance)
+            {
+                result.Lines.Add(ReceiptLine.Multiply("Смолоть: идеальный помол", s.PerfectMultiplier));
+                result.Tags.Add("Идеальный помол");
+            }
+            else
+            {
+                result.Tags.Add(setting < s.Target ? "Тонкий помол" : "Грубый помол");
+            }
+
+            return result;
+        }
+
+        public static string ResultText(GrindSettings s, float setting, float dose)
+        {
+            var text = "Доза " + dose.ToString("0.0", CultureInfo.InvariantCulture) + " г · ";
+            var error = Mathf.Abs(setting - s.Target);
+            if (error <= s.PerfectTolerance)
+                return text + "помол идеальный ×" + s.PerfectMultiplier.ToString("0.##", CultureInfo.InvariantCulture);
+            return text + (setting < s.Target ? "слишком тонко" : "слишком грубо");
+        }
+
+        public static GrindDose DoseState(GrindSettings s, float dose)
+        {
+            if (dose <= 0f) return GrindDose.Empty;
+            var error = dose - s.TargetDose;
+            if (Mathf.Abs(error) <= 2f * s.DosePerfect) return GrindDose.Good;
+            return error < 0f ? GrindDose.Under : GrindDose.Over;
+        }
+
+        public static GrindCoarseness Coarseness(GrindSettings s, float setting)
+        {
+            if (Mathf.Abs(setting - s.Target) <= s.PerfectTolerance * 2f) return GrindCoarseness.Medium;
+            return setting < s.Target ? GrindCoarseness.Fine : GrindCoarseness.Coarse;
+        }
+
+        private static float DoseShare(GrindSettings s, float dose)
+        {
+            var doseError = Mathf.Abs(dose - s.TargetDose);
+            if (doseError <= s.DosePerfect) return 1f;
+            return Mathf.Lerp(1f, s.MinDoseShare, Mathf.InverseLerp(s.DosePerfect, s.DoseWorst, doseError));
+        }
+    }
+}

@@ -34,7 +34,8 @@ namespace StationScripts.ExtractScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
-            _view.Open(_settings);
+            var windowShare = Mathf.Lerp(_settings.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy]);
+            _view.Open(_settings, windowShare);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
 
             // Phase 1: the click that opened the gauge is still held
@@ -49,7 +50,7 @@ namespace StationScripts.ExtractScripts
                 _view.ShowFill(Mathf.Min(v, 1f));
             }
 
-            var result = ExtractMechanic.Evaluate(_settings, v);
+            var result = ExtractMechanic.Evaluate(_settings, v, windowShare);
             _view.ShowResult(ResultText(result));
 
             // the result stays on the gauge for a while

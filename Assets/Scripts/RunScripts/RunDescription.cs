@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using HypeScripts;
+using QueueScripts;
 using StationScripts;
 using UnityEngine;
 
@@ -10,8 +12,12 @@ namespace RunScripts
     {
         public int DaysPerWeek = 5;
         public int TicksPerShift = 40;
+        public float StubStationQuality = 3f;
         public List<PlaceInfo> Places = new();
         public List<DrinkRecipe> Menu = new();
+        public HypeSettings Hype = new();
+        public QueueSettings Queue = new();
+        public List<GuestTypeInfo> Guests = new();
     }
 
     [Serializable]

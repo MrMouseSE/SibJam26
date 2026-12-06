@@ -1,0 +1,106 @@
+using System.Collections.Generic;
+using RunScripts;
+using StationScripts;
+using UnityEditor;
+using UnityEngine;
+
+namespace DataValidator
+{
+    /// <summary>Editor-only checks of the run data (empty collections, ranges, missing sprites).</summary>
+    public static class RunDataValidator
+    {
+        public static List<string> Validate(RunDescription run)
+        {
+            var errors = new List<string>();
+            if (run.DaysPerWeek <= 0) errors.Add("DaysPerWeek must be > 0");
+            if (run.TicksPerShift <= 0) errors.Add("TicksPerShift must be > 0");
+            if (run.StubStationQuality < 0) errors.Add("StubStationQuality must be >= 0");
+
+            if (run.Places.Count == 0) errors.Add("Places is empty");
+            for (var i = 0; i < run.Places.Count; i++)
+            {
+                var p = run.Places[i];
+                var where = $"Places[{i}] «{p.Name}»";
+                if (string.IsNullOrEmpty(p.Name)) errors.Add($"Places[{i}]: Name is empty");
+                if (p.BuyoutPrice <= 0) errors.Add($"{where}: BuyoutPrice must be > 0");
+                if (!SpriteExists("Levels", p.Sprite, "jpg")) errors.Add($"{where}: sprite '{p.Sprite}' not found in Levels");
+            }
+
+            ValidateMenu(run, errors);
+            ValidateHype(run, errors);
+
+            var q = run.Queue;
+            if (q.MaxLength < 1) errors.Add("Queue.MaxLength must be >= 1");
+            if (q.GuestsAtOpen < 0 || q.GuestsAtOpen > q.MaxLength) errors.Add("Queue.GuestsAtOpen must be in [0, MaxLength]");
+            if (q.ExpectationPerTick < 0) errors.Add("Queue.ExpectationPerTick must be >= 0");
+            if (q.TipShare < 0) errors.Add("Queue.TipShare must be >= 0");
+
+            if (run.Guests.Count == 0) errors.Add("Guests is empty");
+            for (var i = 0; i < run.Guests.Count; i++)
+            {
+                var g = run.Guests[i];
+                var where = $"Guests[{i}] «{g.Name}»";
+                if (string.IsNullOrEmpty(g.Name)) errors.Add($"Guests[{i}]: Name is empty");
+                if (g.Weight <= 0) errors.Add($"{where}: Weight must be > 0");
+                if (g.Patience <= 0) errors.Add($"{where}: Patience must be > 0");
+                if (g.Sprites.Count == 0) errors.Add($"{where}: Sprites is empty");
+                foreach (var s in g.Sprites)
+                    if (!SpriteExists("Customers", s, "png")) errors.Add($"{where}: sprite '{s}' not found in Customers");
+            }
+
+            return errors;
+        }
+
+        private static void ValidateMenu(RunDescription run, List<string> errors)
+        {
+            if (run.Menu.Count == 0) errors.Add("Menu is empty");
+            for (var i = 0; i < run.Menu.Count; i++)
+            {
+                var r = run.Menu[i];
+                var where = $"Menu[{i}] «{r.Name}»";
+                if (string.IsNullOrEmpty(r.Name)) errors.Add($"Menu[{i}]: Name is empty");
+                if (r.BasePrice < 0) errors.Add($"{where}: BasePrice must be >= 0");
+                if (r.Steps.Count == 0)
+                {
+                    errors.Add($"{where}: Steps is empty");
+                    continue;
+                }
+
+                var seen = new HashSet<StationId>();
+                var serveCount = 0;
+                foreach (var s in r.Steps)
+                {
+                    if (s == StationId.Order) errors.Add($"{where}: Order must not be a step");
+                    if (s == StationId.Serve) serveCount++;
+                    if (!seen.Add(s)) errors.Add($"{where}: duplicate step {s}");
+                }
+
+                if (serveCount != 1) errors.Add($"{where}: Serve must be present exactly once");
+                if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
+            }
+        }
+
+        private static void ValidateHype(RunDescription run, List<string> errors)
+        {
+            var h = run.Hype;
+            if (h.Bands.Count == 0) errors.Add("Hype.Bands is empty");
+            for (var i = 0; i < h.Bands.Count; i++)
+            {
+                var b = h.Bands[i];
+                var where = $"Hype.Bands[{i}] «{b.Name}»";
+                if (string.IsNullOrEmpty(b.Name)) errors.Add($"Hype.Bands[{i}]: Name is empty");
+                if (i == 0 && b.MinHype != 0) errors.Add($"{where}: first band MinHype must be 0");
+                if (i > 0 && b.MinHype <= h.Bands[i - 1].MinHype) errors.Add($"{where}: MinHype must be strictly increasing");
+                if (b.MinHype >= 100) errors.Add($"{where}: MinHype must be < 100");
+                if (b.PayMultiplier <= 0) errors.Add($"{where}: PayMultiplier must be > 0");
+                if (b.ArrivalsPerTick < 0) errors.Add($"{where}: ArrivalsPerTick must be >= 0");
+            }
+
+            if (h.CrashTo < 0 || h.CrashTo > 100) errors.Add("Hype.CrashTo must be in [0, 100]");
+            if (h.FreeQueue < 0) errors.Add("Hype.FreeQueue must be >= 0");
+        }
+
+        private static bool SpriteExists(string folder, string name, string extension) =>
+            AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Content/Textures/Sprites/{folder}/{name}.{extension}") != null;
+    }
+}

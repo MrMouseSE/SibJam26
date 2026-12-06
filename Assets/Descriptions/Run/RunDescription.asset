@@ -14,67 +14,68 @@ MonoBehaviour:
   m_EditorClassIdentifier: SibJam26.Runtime::RunScripts.RunDescription
   DaysPerWeek: 5
   TicksPerShift: 40
+  StubStationQuality: 3
   Places:
   - Name: "\u041F\u0435\u0440\u0432\u0430\u044F \u0447\u0430\u0448\u043A\u0430"
     Sprite: Level01_FirstCup
-    BuyoutPrice: 150
+    BuyoutPrice: 380
   - Name: "\u0411\u0438\u0440\u044E\u0437\u043E\u0432\u0430\u044F \u0430\u043F\u0442\u0435\u043A\u0430"
     Sprite: Level02_TurquoisePharmacy
-    BuyoutPrice: 185
+    BuyoutPrice: 425
   - Name: "\u0421\u0438\u043D\u044F\u044F \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u043A\u0430"
     Sprite: Level03_BlueRecord
-    BuyoutPrice: 220
+    BuyoutPrice: 470
   - Name: "\u041E\u0440\u0430\u043D\u0436\u0435\u0440\u0435\u044F"
     Sprite: Level04_Orangery
-    BuyoutPrice: 255
+    BuyoutPrice: 515
   - Name: "\u041F\u0435\u0440\u0440\u043E\u043D"
     Sprite: Level05_Platform
-    BuyoutPrice: 290
+    BuyoutPrice: 560
   - Name: "\u0421\u0434\u043E\u0431\u0430"
     Sprite: Level06_SweetBun
-    BuyoutPrice: 325
+    BuyoutPrice: 605
   - Name: "\u0427\u0438\u0442\u0430\u043B\u044C\u043D\u044F"
     Sprite: Level07_ReadingRoom
-    BuyoutPrice: 360
+    BuyoutPrice: 650
   - Name: "\u0421\u0442\u0430\u0440\u0430\u044F \u043C\u0435\u043B\u044C\u043D\u0438\u0446\u0430"
     Sprite: Level08_OldMill
-    BuyoutPrice: 395
+    BuyoutPrice: 695
   - Name: "\u0423\u0440\u043E\u0436\u0430\u0439\u043D\u044B\u0439 \u0430\u043C\u0431\u0430\u0440"
     Sprite: Level09_HarvestBarn
-    BuyoutPrice: 430
+    BuyoutPrice: 740
   - Name: "\u041F\u0440\u0438\u0447\u0430\u043B"
     Sprite: Level10_Pier
-    BuyoutPrice: 465
+    BuyoutPrice: 785
   - Name: "\u0428\u0435\u0441\u0442\u0435\u0440\u0451\u043D\u043A\u0430"
     Sprite: Level11_Gear
-    BuyoutPrice: 500
+    BuyoutPrice: 830
   - Name: "\u0420\u0430\u0442\u0443\u0448\u0430"
     Sprite: Level12_TownHall
-    BuyoutPrice: 535
+    BuyoutPrice: 875
   - Name: "\u041A\u0430\u043C\u043F\u0443\u0441"
     Sprite: Level13_Campus
-    BuyoutPrice: 570
+    BuyoutPrice: 920
   - Name: "\u041F\u043B\u044F\u0436"
     Sprite: Level14_RiverBeach
-    BuyoutPrice: 605
+    BuyoutPrice: 965
   - Name: "\u041A\u0430\u0442\u043E\u043A"
     Sprite: Level15_IceRink
-    BuyoutPrice: 640
+    BuyoutPrice: 1010
   - Name: "\u0421\u0442\u0430\u0434\u0438\u043E\u043D"
     Sprite: Level16_Stadium
-    BuyoutPrice: 675
+    BuyoutPrice: 1055
   - Name: "\u0417\u0430 \u043A\u0443\u043B\u0438\u0441\u0430\u043C\u0438"
     Sprite: Level17_Backstage
-    BuyoutPrice: 710
+    BuyoutPrice: 1100
   - Name: "\u0410\u044D\u0440\u043E\u043A\u043B\u0443\u0431"
     Sprite: Level18_AeroClub
-    BuyoutPrice: 745
+    BuyoutPrice: 1145
   - Name: "\u041E\u0431\u043B\u0430\u043A\u043E"
     Sprite: Level19_Cloud
-    BuyoutPrice: 780
+    BuyoutPrice: 1190
   - Name: "\u0417\u0432\u0435\u0437\u0434\u043E\u0447\u0451\u0442"
     Sprite: Level20_Stargazer
-    BuyoutPrice: 815
+    BuyoutPrice: 1235
   Menu:
   - Name: "\u042D\u0441\u043F\u0440\u0435\u0441\u0441\u043E"
     BasePrice: 40
@@ -91,3 +92,98 @@ MonoBehaviour:
   - Name: "\u041B\u0430\u0442\u0442\u0435"
     BasePrice: 50
     Steps: 0100000002000000030000000400000005000000060000000700000008000000i
+  Hype:
+    Bands:
+    - Name: "\u0410\u043D\u0442\u0438\u0445\u0430\u0439\u043F"
+      MinHype: 0
+      PayMultiplier: 0.8
+      ArrivalsPerTick: 0.12
+      StartExpectation: 6
+      LeaveCrashes: 0
+    - Name: "\u041D\u043E\u0440\u043C\u0430"
+      MinHype: 30
+      PayMultiplier: 1
+      ArrivalsPerTick: 0.22
+      StartExpectation: 10
+      LeaveCrashes: 0
+    - Name: "\u0425\u0430\u0439\u043F"
+      MinHype: 75
+      PayMultiplier: 1.5
+      ArrivalsPerTick: 0.35
+      StartExpectation: 15
+      LeaveCrashes: 0
+    - Name: "\u0410\u0436\u0438\u043E\u0442\u0430\u0436"
+      MinHype: 90
+      PayMultiplier: 2
+      ArrivalsPerTick: 0.5
+      StartExpectation: 20
+      LeaveCrashes: 1
+    FreeQueue: 2
+    QueueAdPerGuest: 0.5
+    EmptyHallPerTick: -1
+    Satisfied: 4
+    Disappointed: -6
+    GuestLeft: -8
+    CrashTo: 60
+  Queue:
+    MaxLength: 6
+    GuestsAtOpen: 1
+    ExpectationPerTick: 0.5
+    TipShare: 0.25
+  Guests:
+  - Name: "\u041F\u0435\u043D\u0441\u0438\u043E\u043D\u0435\u0440"
+    Weight: 1.2
+    Patience: 18
+    ExpectationBonus: -2
+    Sprites:
+    - Customer01_Grandma
+    - Customer02_Grandpa
+  - Name: "\u0411\u043E\u043B\u0442\u0443\u043D"
+    Weight: 1
+    Patience: 16
+    ExpectationBonus: 0
+    Sprites:
+    - Customer03_ChatterboxWoman
+    - Customer04_ChatterboxMan
+  - Name: "\u041E\u0444\u0438\u0441\u043D\u044B\u0439"
+    Weight: 1.3
+    Patience: 9
+    ExpectationBonus: 0
+    Sprites:
+    - Customer05_OfficeWoman
+    - Customer06_OfficeMan
+  - Name: "\u0421\u0442\u0443\u0434\u0435\u043D\u0442"
+    Weight: 1.3
+    Patience: 12
+    ExpectationBonus: -3
+    Sprites:
+    - Customer07_StudentBoy
+    - Customer08_StudentGirl
+  - Name: "\u0413\u0443\u0440\u043C\u0430\u043D"
+    Weight: 0.7
+    Patience: 14
+    ExpectationBonus: 5
+    Sprites:
+    - Customer09_GourmetMan
+    - Customer10_GourmetWoman
+  - Name: "\u0421\u043F\u043B\u0435\u0442\u043D\u0438\u0446\u0430"
+    Weight: 1
+    Patience: 13
+    ExpectationBonus: 1
+    Sprites:
+    - Customer11_GossipWoman
+    - Customer12_GossipMan
+  - Name: "\u0411\u043B\u043E\u0433\u0435\u0440"
+    Weight: 0.6
+    Patience: 10
+    ExpectationBonus: 4
+    Sprites:
+    - Customer13_BloggerWoman
+    - Customer14_BloggerMan
+  - Name: "\u0414\u0440\u0443\u0433 \u0434\u0435\u0442\u0441\u0442\u0432\u0430"
+    Weight: 0.5
+    Patience: 20
+    ExpectationBonus: -1
+    Sprites:
+    - Customer15_FriendMan
+    - Customer16_FriendWoman

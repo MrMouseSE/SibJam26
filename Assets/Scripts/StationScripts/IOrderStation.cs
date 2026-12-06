@@ -1,11 +1,13 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using QueueScripts;
 
 namespace StationScripts
 {
-    /// <summary>Taking an order creates the drink.</summary>
+    /// <summary>Choosing which guest of the line to serve next.</summary>
     public interface IOrderStation
     {
-        UniTask<DrinkInProgress> TakeOrder(CancellationToken ct);
+        UniTask<Guest> ChooseGuest(IReadOnlyList<Guest> queue, CancellationToken ct);
     }
 }

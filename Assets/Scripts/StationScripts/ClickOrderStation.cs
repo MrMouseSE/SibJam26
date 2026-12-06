@@ -1,38 +1,33 @@
-using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using GameFlowScripts;
 using PointerScripts;
-using RunScripts;
+using QueueScripts;
 
 namespace StationScripts
 {
-    /// <summary>Stub order: a click on the guest gives a random drink from the menu.</summary>
+    /// <summary>The player clicks a guest in the line.</summary>
     public class ClickOrderStation : IOrderStation
     {
         private readonly PointerComponent _pointer;
-        private readonly RunDescription _description;
-        private readonly Func<IRandom> _random; // the week's random changes every week
         private readonly FrameClock _clock;
 
-        public ClickOrderStation(PointerComponent pointer, RunDescription description, Func<IRandom> random,
-            FrameClock clock)
+        public ClickOrderStation(PointerComponent pointer, FrameClock clock)
         {
             _pointer = pointer;
-            _description = description;
-            _random = random;
             _clock = clock;
         }
 
-        public async UniTask<DrinkInProgress> TakeOrder(CancellationToken ct)
+        public async UniTask<Guest> ChooseGuest(IReadOnlyList<Guest> queue, CancellationToken ct)
         {
             do
             {
                 await _clock.NextFrame(ct);
-            } while (_pointer.Clicked == null || _pointer.Clicked.Kind != ClickTargetKind.Customer);
+            } while (_pointer.Clicked == null || _pointer.Clicked.Kind != ClickTargetKind.Customer ||
+                     _pointer.Clicked.QueueSlot >= queue.Count);
 
-            var recipe = _description.Menu[_random().Range(0, _description.Menu.Count)];
-            return new DrinkInProgress(recipe);
+            return queue[_pointer.Clicked.QueueSlot];
         }
     }
 }

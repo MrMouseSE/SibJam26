@@ -2,6 +2,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using GameScripts;
 using GameStartupScripts;
+using StationScripts;
 
 namespace GameFlowScripts
 {
@@ -56,46 +57,91 @@ namespace GameFlowScripts
             // TODO: victory screen
         }
 
-        /// <summary>One shift: customers are served until the ticks run out (the current drink is finished).</summary>
+        /// <summary>One shift: guests are served until the ticks run out (the current drink is finished).</summary>
         private async UniTask Shift(CancellationToken ct)
         {
+            var run = _game.RunMechanic;
             _game.ActionClock.StartShift(_game.Run.TicksPerShift);
+            _game.Queue.OpenShift(_game.ActionClock.Day, run.Place);
+            _game.CounterViewMechanic.ShowQueue(_game.ActionClock.Day.Queue);
             ShowHud();
             while (!_game.ActionClock.IsShiftOver)
             {
-                await ServeCustomer(ct);
+                if (_game.ActionClock.Day.Queue.Count == 0)
+                {
+                    await IdleTick(ct);                            // nobody in line: time passes by itself
+                    continue;
+                }
+
+                await ServeGuest(ct);
             }
         }
 
-        private void ShowHud() =>
-            _game.CounterViewMechanic.ShowHud(_game.RunMechanic.Run, _game.RunMechanic.Place, _game.ActionClock.Day);
-
-        /// <summary>Order, then the player's actions at the counter until the drink is served; every action costs ticks.</summary>
-        private async UniTask ServeCustomer(CancellationToken ct)
+        /// <summary>Time passes: the line waits, guests leave and arrive, hype moves; then the view is refreshed.</summary>
+        private void PassTicks(int ticks)
         {
-            Stages.Stage(GameStates.TakeOrder);
-            _game.CounterViewMechanic.ShowWaitingCustomer();
-            var drink = await _game.OrderStation.TakeOrder(ct);
-            _game.ActionClock.Spend(1);
-            _game.CounterViewMechanic.ShowDrink(drink);
+            var day = _game.ActionClock.Day;
+            for (var i = 0; i < ticks; i++)
+            {
+                _game.ActionClock.Spend(1);
+                var left = _game.Queue.Tick(day, _game.RunMechanic.Place);
+                day.GuestsLeft += left.Count;
+            }
+
+            _game.CounterViewMechanic.ShowQueue(day.Queue);
             ShowHud();
+        }
+
+        /// <summary>One tick with an empty line, spread over real time (IdleTickSeconds; 0 is one frame).</summary>
+        private async UniTask IdleTick(CancellationToken ct)
+        {
+            PassTicks(1);
+            var waited = 0f;
+            do
+            {
+                waited += await _game.Clock.NextFrame(ct);
+            } while (waited < _game.IdleTickSeconds);
+        }
+
+        private void ShowHud()
+        {
+            var run = _game.RunMechanic;
+            _game.CounterViewMechanic.ShowHud(run.Run, run.Place, _game.ActionClock.Day,
+                _game.Hype.Band(run.Place.Hype));
+        }
+
+        /// <summary>Choose a guest, then the player's actions at the counter until the drink is served; every action costs ticks.</summary>
+        private async UniTask ServeGuest(CancellationToken ct)
+        {
+            var run = _game.RunMechanic;
+            var day = _game.ActionClock.Day;
+
+            Stages.Stage(GameStates.TakeOrder);
+            _game.CounterViewMechanic.ShowChooseGuest();
+            var guest = await _game.OrderStation.ChooseGuest(day.Queue, ct);   // the player clicks a guest in the line
+            _game.Queue.TakeToCounter(day, guest);                              // the guest is frozen at the counter
+            var drink = new DrinkInProgress(guest.Order);
+            _game.CounterViewMechanic.ShowGuestAtCounter(guest);
+            PassTicks(1);
+            _game.CounterViewMechanic.ShowDrink(drink, guest);
 
             Stages.Stage(GameStates.Prepare);
             while (!drink.IsServed)
             {
                 var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool
                 var result = await station.Use(drink, ct);                   // the mini-game (a stub for now)
-                _game.ActionClock.Spend(result.Ticks);
+                PassTicks(result.Ticks);
                 drink.Apply(station.Id, result);
-                _game.CounterViewMechanic.ShowDrink(drink);
-                ShowHud();
+                _game.CounterViewMechanic.ShowDrink(drink, guest);
             }
 
             Stages.Stage(GameStates.Serve);
-            _game.RunMechanic.AddToWallet(drink.Receipt.Total);
-            _game.CounterViewMechanic.ShowReceipt(drink.Receipt);
+            var satisfied = _game.Serving.Settle(guest, drink, run.Place);   // tip, hype multiplier, hype change
+            if (satisfied) day.Satisfied++;
+            run.AddToWallet(drink.Receipt.Total);
+            _game.CounterViewMechanic.ShowReceipt(drink.Receipt, satisfied);
             ShowHud();
-            _game.ActionClock.Day.CustomersServed++;
+            day.CustomersServed++;
         }
     }
 }

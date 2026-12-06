@@ -25,7 +25,18 @@ namespace SceneBuilder
         private const string ScenePath = "Assets/Scenes/GameScene.unity";
 
         /// <summary>World y of the counter's top edge: the guests' waist line.</summary>
-        private const float CounterTopEdge = -3.5f;
+        private const float CounterTopEdge = -2.4f;
+
+        private const float Horizon = 2.28f;
+        private const float WaistAtCounter = -3.7f;
+        private const float GuestHeight = 7f;
+
+        private static readonly Vector2[] QueueSpots =
+        {
+            new(1.2f, 0.93f), new(3.9f, 0.87f), new(6.3f, 0.83f), new(8.6f, 0.78f), new(10.4f, 0.74f), new(-5.2f, 0.80f)
+        };
+
+        private static float Waist(float s) => Horizon + (WaistAtCounter - Horizon) * s;
 
         private static Sprite _placeholder;
 
@@ -72,7 +83,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
@@ -125,30 +136,61 @@ namespace SceneBuilder
             // one scale for every guest, so their relative sizes stay as drawn on the sheet
             var customerGo = new GameObject("Customer");
             customerGo.transform.SetParent(ct, false);
-            customerGo.transform.localPosition = new Vector3(0f, CounterTopEdge - 0.1f, -0.05f);
+            customerGo.transform.localPosition = new Vector3(-1.8f, Waist(1f), -0.06f);
             var cSprite = customerSprites[0];
-            var cScale = 7f / cSprite.bounds.size.y;
+            var cScale = GuestHeight / cSprite.bounds.size.y;
             customerGo.transform.localScale = new Vector3(cScale, cScale, cScale);
             var customerRenderer = customerGo.AddComponent<SpriteRenderer>();
             customerRenderer.sprite = cSprite;
-            customerRenderer.sortingOrder = 5;
-            var cCol = customerGo.AddComponent<BoxCollider>();
-            cCol.center = cSprite.bounds.center;
-            cCol.size = new Vector3(cSprite.bounds.size.x, cSprite.bounds.size.y, 0.2f);
-            var cTarget = customerGo.AddComponent<ClickTarget>();
-            cTarget.Kind = ClickTargetKind.Customer;
+            customerRenderer.sortingOrder = 8;
+
+            // The line: guests stand in perspective, scale and height by depth factor s
+            var queueRoot = new GameObject("Queue");
+            queueRoot.transform.SetParent(ct, false);
+            var slots = new List<QueueSlotView>();
+            for (var i = 0; i < QueueSpots.Length; i++)
+            {
+                var x = QueueSpots[i].x;
+                var s = QueueSpots[i].y;
+                var slotGo = new GameObject("Slot" + i);
+                slotGo.transform.SetParent(queueRoot.transform, false);
+                slotGo.transform.localPosition = new Vector3(x, Waist(s), -0.02f - 0.005f * (6 - i));
+                slotGo.transform.localScale = new Vector3(cScale * s, cScale * s, cScale * s);
+                var body = slotGo.AddComponent<SpriteRenderer>();
+                body.sprite = cSprite;
+                body.sortingOrder = 7 - i;
+                var col = slotGo.AddComponent<BoxCollider>();
+                col.center = cSprite.bounds.center;
+                col.size = new Vector3(cSprite.bounds.size.x * 0.7f, cSprite.bounds.size.y, 0.2f);
+                var target = slotGo.AddComponent<ClickTarget>();
+                target.Kind = ClickTargetKind.Customer;
+                target.QueueSlot = i;
+
+                // label does not inherit the slot scale
+                var labelGo = new GameObject("SlotLabel" + i);
+                labelGo.transform.SetParent(queueRoot.transform, false);
+                labelGo.transform.localPosition = new Vector3(x, Waist(s) + GuestHeight * s + 0.75f * s, -0.2f);
+                Rect("Backing", labelGo.transform, Vector3.zero, new Vector2(2.6f * s, 1.25f * s), new Color(0f, 0f, 0f, 0.6f), 24);
+                var labelText = Text("Text", labelGo.transform, Vector3.zero, new Vector2(2.5f * s, 1.15f * s), "",
+                    3.4f * s, TextAlignmentOptions.Center, Color.white, 25);
+
+                var slotView = slotGo.AddComponent<QueueSlotView>();
+                slotView.Body = body;
+                slotView.Label = labelText;
+                slots.Add(slotView);
+            }
 
             var prompt = new GameObject("CustomerPrompt");
             prompt.transform.SetParent(ct, false);
             prompt.transform.localPosition = new Vector3(0f, 6.7f, -0.2f);
             Rect("Panel", prompt.transform, Vector3.zero, new Vector2(9f, 1.0f), new Color(0f, 0f, 0f, 0.6f), 29);
             Text("Text", prompt.transform, Vector3.zero, new Vector2(8.6f, 0.9f),
-                "Нажмите на гостя, чтобы принять заказ", 4f, TextAlignmentOptions.Center, Color.white, 30);
+                "Выберите гостя в очереди", 4f, TextAlignmentOptions.Center, Color.white, 30);
 
             // Counter top: everything stays inside x ±12.3, visible from 16:10 up (vertical FOV is fixed)
-            Rect("CounterTop", ct, new Vector3(0f, CounterTopEdge - 2.1f, -0.1f), new Vector2(27.6f, 4.2f),
+            Rect("CounterTop", ct, new Vector3(0f, (-7.68f + CounterTopEdge) / 2f, -0.1f), new Vector2(27.6f, CounterTopEdge + 7.68f),
                 new Color(0.45f, 0.30f, 0.20f), 10);
-            Text("CounterLabel", ct, new Vector3(-9.3f, CounterTopEdge - 0.25f, -0.15f), new Vector2(6f, 0.5f),
+            Text("CounterLabel", ct, new Vector3(-9.3f, CounterTopEdge - 0.35f, -0.15f), new Vector2(6f, 0.5f),
                 "Стойка — заглушка", 2.6f, TextAlignmentOptions.Left, new Color(1f, 1f, 1f, 0.6f), 12);
 
             // Stations
@@ -163,7 +205,7 @@ namespace SceneBuilder
                 var id = ids[i];
                 var st = new GameObject("Station_" + id);
                 st.transform.SetParent(ct, false);
-                st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), CounterTopEdge - 2.0f, -0.12f);
+                st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
                 var target = st.AddComponent<ClickTarget>();
                 target.Kind = ClickTargetKind.Station;
                 target.Station = id;
@@ -178,28 +220,24 @@ namespace SceneBuilder
                 stations.Add(sv);
             }
 
-            // Ticket
-            // Ticket (below the settings button of the menu overlay in the top right corner)
-            Rect("TicketPanel", ct, new Vector3(9.6f, 3.5f, -0.1f), new Vector2(5f, 4.6f),
-                new Color(1f, 0.96f, 0.86f), 20);
-            var ticket = Text("Ticket", ct, new Vector3(9.6f, 3.5f, -0.15f), new Vector2(4.6f, 4.2f),
-                "", 3.3f, TextAlignmentOptions.TopLeft, new Color(0.15f, 0.1f, 0.05f), 21);
-
-            // Receipt
-            Rect("ReceiptPanel", ct, new Vector3(9.6f, -1.1f, -0.1f), new Vector2(5f, 4.2f), Color.white, 20);
-            var receipt = Text("Receipt", ct, new Vector3(9.6f, -1.1f, -0.15f), new Vector2(4.6f, 3.8f),
-                "", 3f, TextAlignmentOptions.TopLeft, Color.black, 21);
+            // Paper panel shared by the ticket and the receipt
+            Rect("PaperPanel", ct, new Vector3(-9.6f, 1.6f, -0.1f), new Vector2(5f, 6f), new Color(1f, 0.96f, 0.86f), 20);
+            var ticket = Text("Ticket", ct, new Vector3(-9.6f, 1.6f, -0.15f), new Vector2(4.6f, 5.6f),
+                "", 3.2f, TextAlignmentOptions.TopLeft, new Color(0.15f, 0.1f, 0.05f), 21);
+            var receipt = Text("Receipt", ct, new Vector3(-9.6f, 1.6f, -0.15f), new Vector2(4.6f, 5.6f),
+                "", 3.0f, TextAlignmentOptions.TopLeft, Color.black, 21);
 
             // HUD
-            Rect("HudPanel", ct, new Vector3(-8.6f, 6.3f, -0.1f), new Vector2(7.4f, 2.2f), new Color(0f, 0f, 0f, 0.55f), 20);
-            var hud = Text("Hud", ct, new Vector3(-8.6f, 6.3f, -0.15f), new Vector2(7.0f, 1.9f),
-                "", 3.2f, TextAlignmentOptions.TopLeft, Color.white, 21);
+            Rect("HudPanel", ct, new Vector3(-8.6f, 6.3f, -0.1f), new Vector2(7.4f, 2.4f), new Color(0f, 0f, 0f, 0.55f), 20);
+            var hud = Text("Hud", ct, new Vector3(-8.6f, 6.3f, -0.15f), new Vector2(7.0f, 2.2f),
+                "", 3.0f, TextAlignmentOptions.TopLeft, Color.white, 21);
 
             view.Background = bg;
             view.PlaceBackgrounds = new List<Sprite>(places);
             view.Customer = customerRenderer;
             view.CustomerSprites = new List<Sprite>(customerSprites);
             view.CustomerPrompt = prompt;
+            view.QueueSlots = slots;
             view.Stations = stations;
             view.Ticket = ticket;
             view.Receipt = receipt;

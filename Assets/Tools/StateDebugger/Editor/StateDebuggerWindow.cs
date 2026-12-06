@@ -1,0 +1,78 @@
+using System.Linq;
+using System.Reflection;
+using GameFlowScripts;
+using GameStartupScripts;
+using UnityEditor;
+using UnityEngine;
+
+namespace StateDebugger
+{
+    /// <summary>Live view of the game pass: stage, history, run, day and the queue.</summary>
+    public class StateDebuggerWindow : EditorWindow
+    {
+        private static readonly FieldInfo ContextField =
+            typeof(LoadGameComponent).GetField("_context", BindingFlags.NonPublic | BindingFlags.Instance);
+        private static readonly FieldInfo FlowField =
+            typeof(LoadGameComponent).GetField("_flow", BindingFlags.NonPublic | BindingFlags.Instance);
+
+        private LoadGameComponent _runner;
+        private Vector2 _scroll;
+
+        [MenuItem("SibJam26/State Debugger")]
+        public static void Open() => GetWindow<StateDebuggerWindow>("State Debugger");
+
+        private void Update()
+        {
+            if (Application.isPlaying) Repaint();
+        }
+
+        private void OnGUI()
+        {
+            if (!Application.isPlaying)
+            {
+                EditorGUILayout.HelpBox("Enter play mode to see the game state.", MessageType.Info);
+                return;
+            }
+
+            if (_runner == null) _runner = Object.FindAnyObjectByType<LoadGameComponent>();
+            var context = _runner == null ? null : (GameContext)ContextField.GetValue(_runner);
+            var flow = _runner == null ? null : (CoffeeGameFlow)FlowField.GetValue(_runner);
+            if (context == null || flow == null)
+            {
+                EditorGUILayout.HelpBox("Game runner is not ready yet.", MessageType.Info);
+                return;
+            }
+
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            EditorGUILayout.LabelField("Stage", $"{flow.Stages.CurrentStage} ({Time.realtimeSinceStartup - flow.Stages.StageStartTime:F1}s)");
+            EditorGUILayout.LabelField("History");
+            foreach (var h in flow.Stages.History.Reverse().Take(15)) EditorGUILayout.LabelField("   " + h);
+
+            var place = context.RunMechanic.Place;
+            if (place != null)
+            {
+                var info = context.Run.Places[place.PlaceIndex];
+                var day = context.ActionClock.Day;
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField("Place", $"{place.PlaceIndex}: {info.Name}");
+                EditorGUILayout.LabelField("Day", $"{place.Day + 1} / {context.Run.DaysPerWeek}");
+                EditorGUILayout.LabelField("Wallet / buyout", $"{place.Wallet} / {place.BuyoutPrice}");
+                EditorGUILayout.LabelField("Hype", $"{place.Hype:F1} ({context.Hype.Band(place.Hype).Name})");
+                EditorGUILayout.LabelField("Week seed", place.WeekSeed.ToString());
+                if (day != null)
+                {
+                    EditorGUILayout.LabelField("Ticks left", day.TicksLeft.ToString());
+                    EditorGUILayout.LabelField("Served / satisfied / left", $"{day.CustomersServed} / {day.Satisfied} / {day.GuestsLeft}");
+                    EditorGUILayout.Space();
+                    EditorGUILayout.LabelField("Queue", $"{day.Queue.Count} guests");
+                    foreach (var g in day.Queue)
+                        EditorGUILayout.LabelField($"   {g.Type.Name}", $"{g.Order.Name}  patience {g.Patience}  expects {g.Expectation:F1}");
+                }
+            }
+
+            EditorGUILayout.Space();
+            if (GUILayout.Button("Auto-play")) context.EnableAutoPlay();
+            EditorGUILayout.EndScrollView();
+        }
+    }
+}

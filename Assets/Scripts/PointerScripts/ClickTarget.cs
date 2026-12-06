@@ -8,5 +8,6 @@ namespace PointerScripts
     {
         public ClickTargetKind Kind;
         public StationId Station;
+        public int QueueSlot;
     }
 }

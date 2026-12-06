@@ -3,6 +3,7 @@ using System.Threading;
 using GameFlowScripts;
 using NUnit.Framework;
 using PointerScripts;
+using QueueScripts;
 using RunScripts;
 using StationScripts;
 using UnityEngine;
@@ -36,12 +37,12 @@ namespace Tests.EditMode
         {
             var clock = new FrameClock();
             var pointer = new PointerComponent();
-            var grind = new StubStation(StationId.Grind, clock);
+            var grind = new StubStation(StationId.Grind, clock, 3f);
             var stations = new Dictionary<StationId, IStation>
             {
                 { StationId.Grind, grind },
-                { StationId.Steam, new StubStation(StationId.Steam, clock) },
-                { StationId.Serve, new StubStation(StationId.Serve, clock) },
+                { StationId.Steam, new StubStation(StationId.Steam, clock, 3f) },
+                { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
             var drink = new DrinkInProgress(new DrinkRecipe
             {
@@ -65,7 +66,7 @@ namespace Tests.EditMode
         public void StubServe_OnlyAfterOtherRecipeSteps()
         {
             var clock = new FrameClock();
-            var serve = new StubStation(StationId.Serve, clock);
+            var serve = new StubStation(StationId.Serve, clock, 3f);
             var drink = new DrinkInProgress(new DrinkRecipe
             {
                 Name = "Test",
@@ -78,25 +79,34 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void ClickOrder_WaitsForClickOnCustomer()
+        public void ClickOrder_WaitsForClickOnCustomer_ReturnsGuestOfSlot()
         {
             var clock = new FrameClock();
             var pointer = new PointerComponent();
-            var description = ScriptableObject.CreateInstance<RunDescription>();
-            _created.Add(description);
             var recipe = new DrinkRecipe { Name = "Espresso", BasePrice = 10, Steps = { StationId.Serve } };
-            description.Menu.Add(recipe);
-            var order = new ClickOrderStation(pointer, description, () => new SeededRandom(1), clock);
+            var type = new GuestTypeInfo();
+            var queue = new List<Guest>
+            {
+                new Guest(type, recipe, "A", 5, 1f),
+                new Guest(type, recipe, "B", 5, 1f),
+            };
+            var order = new ClickOrderStation(pointer, clock);
 
-            var task = order.TakeOrder(CancellationToken.None);
+            var task = order.ChooseGuest(queue, CancellationToken.None);
             pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.Grind);
             clock.Tick(0.016f);
             Assert.AreNotEqual(UniTaskStatus.Succeeded, task.Status);
 
-            pointer.Clicked = NewTarget(ClickTargetKind.Customer);
+            var customer = NewTarget(ClickTargetKind.Customer);
+            customer.QueueSlot = 5; // an empty slot of the line
+            pointer.Clicked = customer;
+            clock.Tick(0.016f);
+            Assert.AreNotEqual(UniTaskStatus.Succeeded, task.Status);
+
+            customer.QueueSlot = 1;
             clock.Tick(0.016f);
             Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
-            Assert.AreSame(recipe, task.GetAwaiter().GetResult().Recipe);
+            Assert.AreSame(queue[1], task.GetAwaiter().GetResult());
         }
     }
 }

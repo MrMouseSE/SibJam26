@@ -73,8 +73,19 @@ LoadGameComponent (раннер, composition root):
 шаги в любом порядке, подача последней); клики — `PointerScripts` (`PointerMechanic`, `ClickTarget` на
 коллайдере). Экран — `CounterScripts` (`CounterViewMechanic`: фон помещения, гость, подсветка станций, талон,
 чек, HUD) в `GameScene`, собранной `Tools/SceneBuilder`. Данные забега —
-`Assets/Descriptions/Run/RunDescription.asset` (20 помещений, 5 напитков; цены — заглушки). Варка ещё в коде,
-но не в проходе (станет станцией пролива). Вечера, экранов переезда/повтора и очереди пока нет.
+`Assets/Descriptions/Run/RunDescription.asset` (20 помещений, 5 напитков, полосы хайпа, очередь, 8 типов
+гостей; числа — черновик по отчёту симулятора). Этап 2 (v0): каждый ход очередь ждёт и уходит, приходят
+новые по полосе хайпа (`QueueScripts`, `HypeScripts`); игрок выбирает любого гостя в очереди; подача
+сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Варка ещё в коде, но не в
+проходе (станет станцией пролива). Вечера и экранов переезда/повтора пока нет.
+
+Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,
+блокирует Play Mode при ошибках данных), `BalanceSimulator` (боты Fifo/Fast/Greedy без сцены, отчёт
+`Docs/Balance/BalanceReport.md`, меню `SibJam26/Balance Simulator/Run Report`), `StateDebugger` (окно
+`SibJam26/State Debugger`: стадия, хайп, очередь, ходы, кошелёк, сид). Тесты тула — в
+`Assets/Tools/<Tool>/Tests` со своей сборкой; прогон — по сборкам: `SibJam26.Tests.EditMode`,
+`SibJam26.DataValidator.Tests`, `SibJam26.BalanceSimulator.Tests`. Смена симулятора `BalanceSim.Shift`
+повторяет `CoffeeGameFlow.Shift`/`ServeGuest`: правишь одно — правь другое.
 
 Анимации: своя библиотека `TweenScripts/*`, `UniTaskAnimationLazyObject.PlayAsync()` (`Play()` — обёртка
 с `Forget()`).

@@ -1,0 +1,170 @@
+using System;
+using System.Collections.Generic;
+using HypeScripts;
+using NUnit.Framework;
+using QueueScripts;
+using RunScripts;
+using StationScripts;
+using UnityEngine;
+
+namespace Tests.EditMode
+{
+    public class QueueModelTests
+    {
+        private RunDescription _run;
+        private HypeMechanic _hype;
+        private QueueMechanic _queue;
+        private ServeMechanic _serving;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Hype.Bands.Add(new HypeBand { Name = "Норма", MinHype = 0f, PayMultiplier = 1f, ArrivalsPerTick = 0f, StartExpectation = 10f });
+            _run.Hype.Bands.Add(new HypeBand { Name = "Ажиотаж", MinHype = 90f, PayMultiplier = 2f, ArrivalsPerTick = 0f, StartExpectation = 20f, LeaveCrashes = true });
+            _run.Guests.Add(new GuestTypeInfo { Name = "Тест", Patience = 3, Sprites = { "A" } });
+            _run.Menu.Add(new DrinkRecipe { Name = "Espresso", BasePrice = 10, Steps = { StationId.Serve } });
+            Rebuild();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            UnityEngine.Object.DestroyImmediate(_run);
+        }
+
+        private void Rebuild()
+        {
+            _hype = new HypeMechanic(_run.Hype);
+            _queue = new QueueMechanic(_run, _hype);
+            _serving = new ServeMechanic(_run, _hype);
+        }
+
+        private static PlaceState NewPlace(int seed = 1) => new PlaceState(0, seed, 100);
+
+        [Test]
+        public void Tick_GuestLosesPatienceAndLeaves_HypeDrops()
+        {
+            var day = new DayState(40);
+            var place = NewPlace();
+            var guest = _queue.Arrive(day, place);
+
+            Assert.AreEqual(0, _queue.Tick(day, place).Count);
+            Assert.AreEqual(0, _queue.Tick(day, place).Count);
+            var left = _queue.Tick(day, place);
+
+            Assert.AreEqual(0, day.Queue.Count);
+            Assert.AreEqual(1, left.Count);
+            Assert.AreSame(guest, left[0]);
+            Assert.Less(place.Hype, 50f);
+        }
+
+        [Test]
+        public void Tick_ExpectationGrowsWhileWaiting()
+        {
+            var day = new DayState(40);
+            var place = NewPlace();
+            var guest = _queue.Arrive(day, place);
+            var before = guest.Expectation;
+
+            _queue.Tick(day, place);
+
+            Assert.AreEqual(before + _run.Queue.ExpectationPerTick, guest.Expectation, 1e-4f);
+        }
+
+        [Test]
+        public void Arrivals_FollowBandRate_AndRespectMaxLength()
+        {
+            _run.Hype.Bands[0].ArrivalsPerTick = 1f;
+            _run.Queue.MaxLength = 2;
+            _run.Guests[0].Patience = 100;
+            var day = new DayState(40);
+            var place = NewPlace();
+
+            for (var i = 0; i < 5; i++) _queue.Tick(day, place);
+
+            Assert.AreEqual(2, day.Queue.Count);
+        }
+
+        [Test]
+        public void Frenzy_GuestLeaving_CrashesHype()
+        {
+            _run.Guests[0].Patience = 1;
+            var day = new DayState(40);
+            var place = NewPlace();
+            place.Hype = 95f;
+            _queue.Arrive(day, place);
+
+            _queue.Tick(day, place);
+
+            Assert.LessOrEqual(place.Hype, _run.Hype.CrashTo);
+        }
+
+        private DrinkInProgress DrinkWithQuality(float quality)
+        {
+            var drink = new DrinkInProgress(_run.Menu[0]);
+            drink.Receipt.Lines.Add(ReceiptLine.Add("станция", quality));
+            return drink;
+        }
+
+        [Test]
+        public void Settle_QualityBelowExpectation_NoTipAndHypeDown()
+        {
+            var place = NewPlace();
+            var guest = new Guest(_run.Guests[0], _run.Menu[0], "A", 3, 50f);
+            var drink = DrinkWithQuality(5f);
+
+            var satisfied = _serving.Settle(guest, drink, place);
+
+            Assert.IsFalse(satisfied);
+            Assert.AreEqual(50f + _run.Hype.Disappointed, place.Hype, 1e-4f);
+            Assert.AreEqual(2, drink.Receipt.Lines.Count, "the station line and the hype multiplier, no tip");
+        }
+
+        [Test]
+        public void Settle_Satisfied_TipAndBandMultiplier()
+        {
+            _run.Hype.Bands[0].PayMultiplier = 1.5f;
+            var place = NewPlace();
+            var guest = new Guest(_run.Guests[0], _run.Menu[0], "A", 3, 4f);
+            var drink = DrinkWithQuality(8f);
+
+            var satisfied = _serving.Settle(guest, drink, place);
+
+            Assert.IsTrue(satisfied);
+            var tip = Mathf.Round(8f * _run.Queue.TipShare);
+            Assert.AreEqual((10f + 8f + tip) * 1.5f, drink.Receipt.Total, 1e-4f);
+            Assert.AreEqual(50f + _run.Hype.Satisfied, place.Hype, 1e-4f);
+        }
+
+        [Test]
+        public void TakeToCounter_GuestNotInLine_Throws()
+        {
+            var day = new DayState(40);
+            var stranger = new Guest(_run.Guests[0], _run.Menu[0], "A", 3, 1f);
+
+            Assert.Throws<InvalidOperationException>(() => _queue.TakeToCounter(day, stranger));
+        }
+
+        [Test]
+        public void SameSeed_SameArrivals()
+        {
+            _run.Hype.Bands[0].ArrivalsPerTick = 0.5f;
+            _run.Guests[0].Patience = 100;
+            var dayA = new DayState(40);
+            var dayB = new DayState(40);
+            var placeA = NewPlace(7);
+            var placeB = NewPlace(7);
+
+            for (var i = 0; i < 20; i++)
+            {
+                _queue.Tick(dayA, placeA);
+                _queue.Tick(dayB, placeB);
+                Assert.AreEqual(dayA.Queue.Count, dayB.Queue.Count);
+            }
+
+            for (var i = 0; i < dayA.Queue.Count; i++)
+                Assert.AreSame(dayA.Queue[i].Order, dayB.Queue[i].Order);
+        }
+    }
+}

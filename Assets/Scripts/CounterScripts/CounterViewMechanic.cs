@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using System.Text;
+using HypeScripts;
+using QueueScripts;
 using RunScripts;
 using StationScripts;
 using UnityEngine;
@@ -6,13 +9,14 @@ using UnityEngine;
 namespace CounterScripts
 {
     /// <summary>
-    /// Interim counter view with placeholder art (Docs/MissingAssets.md): background of the cafe, the guest,
-    /// station highlight, order ticket, receipt and HUD.
+    /// Interim counter view with placeholder art (Docs/MissingAssets.md): background of the cafe, the line,
+    /// the guest at the counter, station highlight, order ticket, receipt and HUD.
     /// </summary>
     public class CounterViewMechanic
     {
         public CounterViewComponent Component;
         private readonly RunDescription _run;
+        private readonly Dictionary<string, Sprite> _sprites = new();
 
         public CounterViewMechanic(CounterViewComponent component, RunDescription run)
         {
@@ -25,10 +29,13 @@ namespace CounterScripts
         public void SetContainer(CounterViewContainer c)
         {
             Component.Container = c;
+            _sprites.Clear();
+            foreach (var sprite in c.CustomerSprites) _sprites.Add(sprite.name, sprite);
             c.Customer.enabled = false;
             c.CustomerPrompt.SetActive(false);
             c.Ticket.text = string.Empty;
             c.Receipt.text = string.Empty;
+            ShowQueue(new List<Guest>());
         }
 
         public void ShowPlace(int placeIndex)
@@ -36,33 +43,55 @@ namespace CounterScripts
             View.Background.sprite = View.PlaceBackgrounds[placeIndex];
         }
 
-        public void ShowHud(RunState run, PlaceState place, DayState day)
+        public void ShowHud(RunState run, PlaceState place, DayState day, HypeBand band)
         {
             View.Hud.text = $"Кофейня {run.PlaceIndex + 1}/{_run.Places.Count} «{_run.Places[run.PlaceIndex].Name}»\n" +
                             $"День {place.Day + 1}/{_run.DaysPerWeek} · ходы {Mathf.Max(day.TicksLeft, 0)}/{_run.TicksPerShift}\n" +
-                            $"Касса {place.Wallet}/{place.BuyoutPrice}";
+                            $"Касса {place.Wallet}/{place.BuyoutPrice}\n" +
+                            $"Хайп {place.Hype:0} · {band.Name} ×{band.PayMultiplier:0.##} · очередь {day.Queue.Count} · ушли {day.GuestsLeft}";
         }
 
-        public void ShowWaitingCustomer()
+        public void ShowQueue(IReadOnlyList<Guest> queue)
         {
-            // cosmetic choice, does not use the game's random
-            View.Customer.sprite = View.CustomerSprites[Component.CustomersShown % View.CustomerSprites.Count];
-            Component.CustomersShown++;
-            View.Customer.enabled = true;
+            for (var i = 0; i < View.QueueSlots.Count; i++)
+            {
+                var slot = View.QueueSlots[i];
+                var has = i < queue.Count;
+                slot.Body.enabled = has;
+                slot.GetComponent<BoxCollider>().enabled = has;
+                slot.Label.transform.parent.gameObject.SetActive(has);
+                if (!has) continue;
+                var g = queue[i];
+                slot.Body.sprite = _sprites[g.Sprite];
+                slot.Label.text = $"терпение {g.Patience}\nждёт {g.Expectation:0}";
+            }
+        }
+
+        public void ShowChooseGuest()
+        {
             View.CustomerPrompt.SetActive(true);
+            View.Customer.enabled = false;
             View.Ticket.text = string.Empty;
             foreach (var station in View.Stations) station.Body.color = new Color(1f, 1f, 1f, 0.35f);
         }
 
-        public void ShowDrink(DrinkInProgress drink)
+        public void ShowGuestAtCounter(Guest guest)
         {
+            View.Customer.sprite = _sprites[guest.Sprite];
+            View.Customer.enabled = true;
             View.CustomerPrompt.SetActive(false);
+        }
+
+        public void ShowDrink(DrinkInProgress drink, Guest guest)
+        {
+            View.Receipt.text = string.Empty;
             var ticket = new StringBuilder(drink.Recipe.Name);
             foreach (var step in drink.Recipe.Steps)
             {
                 ticket.Append('\n').Append(drink.Done.Contains(step) ? "✓ " : "• ").Append(StationTitles.Title(step));
             }
 
+            ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");
             View.Ticket.text = ticket.ToString();
             foreach (var station in View.Stations)
             {
@@ -73,8 +102,9 @@ namespace CounterScripts
             }
         }
 
-        public void ShowReceipt(Receipt receipt)
+        public void ShowReceipt(Receipt receipt, bool satisfied)
         {
+            View.Ticket.text = string.Empty;
             var text = new StringBuilder($"Чек\nБаза {receipt.Base:0}");
             foreach (var line in receipt.Lines)
             {
@@ -85,6 +115,7 @@ namespace CounterScripts
             }
 
             text.Append($"\nИтого {receipt.Total:0}");
+            text.Append(satisfied ? "\nГость доволен" : "\nГость разочарован");
             View.Receipt.text = text.ToString();
             View.Customer.enabled = false;
         }

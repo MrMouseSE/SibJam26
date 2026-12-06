@@ -4,6 +4,8 @@ using CameraScripts;
 using CounterScripts;
 using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
+using HypeScripts;
+using QueueScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
 using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoilingScripts;
@@ -56,6 +58,10 @@ namespace GameStartupScripts
         public readonly Dictionary<StationId, IStation> Stations = new();
         public IOrderStation OrderStation { get; private set; }
         public ICounterInput Counter { get; private set; }
+        public readonly HypeMechanic Hype;
+        public readonly QueueMechanic Queue;
+        public readonly ServeMechanic Serving;
+        public float IdleTickSeconds { get; private set; } = 0.4f;
 
         public GameContext(AnimationsDescription animations, RunDescription run, CameraContainer camera,
             RunSaveStore saveStore, ISeedSource seeds)
@@ -82,15 +88,18 @@ namespace GameStartupScripts
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
+            Hype = new HypeMechanic(run.Hype);
+            Queue = new QueueMechanic(run, Hype);
+            Serving = new ServeMechanic(run, Hype);
             foreach (var id in new[]
                      {
                          StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract,
                          StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.Serve
                      })
             {
-                Stations[id] = new StubStation(id, Clock);
+                Stations[id] = new StubStation(id, Clock, run.StubStationQuality);
             }
-            OrderStation = new ClickOrderStation(Pointer, run, () => RunMechanic.Place.Random, Clock);
+            OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, Stations);
         }
 
@@ -98,7 +107,8 @@ namespace GameStartupScripts
         public void EnableAutoPlay()
         {
             Counter = new AutoCounterInput(Stations);
-            OrderStation = new StubOrderStation(Run, () => RunMechanic.Place.Random, Clock);
+            OrderStation = new StubOrderStation(Clock);
+            IdleTickSeconds = 0f;
         }
     }
 }

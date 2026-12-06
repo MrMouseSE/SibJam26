@@ -11,13 +11,15 @@ namespace StationScripts
     public class StubStation : IStation
     {
         private readonly FrameClock _clock;
+        private readonly float _quality;
 
         public StationId Id { get; }
 
-        public StubStation(StationId id, FrameClock clock)
+        public StubStation(StationId id, FrameClock clock, float quality)
         {
             Id = id;
             _clock = clock;
+            _quality = quality;
         }
 
         /// <summary>A step of this recipe not done yet; other steps go in any order, serving goes last.</summary>
@@ -29,7 +31,7 @@ namespace StationScripts
         {
             await _clock.NextFrame(ct); // the place of the future mini-game
             var result = new StationResult();
-            result.Lines.Add(ReceiptLine.Add($"{StationTitles.Title(Id)} (заглушка)", 0f));
+            result.Lines.Add(ReceiptLine.Add($"{StationTitles.Title(Id)} (заглушка)", _quality));
             return result;
         }
     }

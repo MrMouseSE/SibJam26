@@ -40,9 +40,9 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var stations = new Dictionary<StationId, IStation>
             {
-                { StationId.TakeCoffee, new StubStation(StationId.TakeCoffee, clock) },
-                { StationId.Grind, new StubStation(StationId.Grind, clock) },
-                { StationId.Serve, new StubStation(StationId.Serve, clock) },
+                { StationId.TakeCoffee, new StubStation(StationId.TakeCoffee, clock, 3f) },
+                { StationId.Grind, new StubStation(StationId.Grind, clock, 3f) },
+                { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
             var recipe = new DrinkRecipe
             {

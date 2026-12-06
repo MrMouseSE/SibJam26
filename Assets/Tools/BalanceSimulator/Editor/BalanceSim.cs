@@ -1,0 +1,286 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using HypeScripts;
+using QueueScripts;
+using RunScripts;
+using StationScripts;
+using UnityEditor;
+using UnityEngine;
+
+namespace BalanceSimulator
+{
+    /// <summary>How the bot picks the next guest from the line.</summary>
+    public enum BotStrategy { Fifo, Fast, Greedy }
+
+    /// <summary>Deterministic seed sequence from a start seed.</summary>
+    public class SimSeedSource : ISeedSource
+    {
+        private readonly System.Random _random;
+
+        public SimSeedSource(int startSeed)
+        {
+            _random = new System.Random(startSeed);
+        }
+
+        public int NextSeed() => _random.Next();
+    }
+
+    /// <summary>Stats of one cafe in one simulated run.</summary>
+    public class PlaceStats
+    {
+        public int PlaceIndex;
+        public int WeeksPlayed;
+        public int DaysInSuccessfulWeek; // 0 when the run got stuck here
+        public bool Stuck;
+        public readonly List<int> IncomePerDay = new();
+        public int Served;
+        public int Satisfied;
+        public int Left;
+        public readonly Dictionary<string, int> TicksPerBand = new();
+    }
+
+    /// <summary>Result of one simulated run.</summary>
+    public class SimRunResult
+    {
+        public readonly List<PlaceStats> Places = new();
+        public bool Stuck;
+        public bool Completed;
+        public int TotalDays;
+        public int TotalIncome;
+    }
+
+    /// <summary>Plays the game model with bots, without the scene.</summary>
+    public static class BalanceSim
+    {
+        public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
+        {
+            var dir = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "BalanceSim");
+            Directory.CreateDirectory(dir);
+            var store = new RunSaveStore(Path.Combine(dir, "run.json"));
+            store.Delete();
+
+            var runMech = new RunMechanic(run, store, new SimSeedSource(seed));
+            runMech.LoadOrNew();
+            var hype = new HypeMechanic(run.Hype);
+            var queue = new QueueMechanic(run, hype);
+            var serving = new ServeMechanic(run, hype);
+            var clock = new ActionClock();
+            var result = new SimRunResult();
+
+            // Mirrors CoffeeGameFlow.Run: keep in step.
+            while (!runMech.IsRunComplete)
+            {
+                var placeIndex = runMech.Run.PlaceIndex;
+                var stats = result.Places.FirstOrDefault(p => p.PlaceIndex == placeIndex);
+                if (stats == null)
+                {
+                    stats = new PlaceStats { PlaceIndex = placeIndex };
+                    result.Places.Add(stats);
+                }
+
+                if (stats.WeeksPlayed >= maxWeeksPerPlace)
+                {
+                    stats.Stuck = true;
+                    result.Stuck = true;
+                    break;
+                }
+
+                runMech.StartWeek();
+                stats.WeeksPlayed++;
+                var boughtOut = false;
+                while (!boughtOut && !runMech.IsWeekOver)
+                {
+                    var walletBefore = runMech.Place.Wallet;
+                    Shift(run, bot, runMech, hype, queue, serving, clock, stats);
+                    stats.IncomePerDay.Add(runMech.Place.Wallet - walletBefore);
+                    boughtOut = runMech.EndDay();
+                }
+
+                if (boughtOut) stats.DaysInSuccessfulWeek = runMech.Place.Day;
+                else runMech.RollbackWeek();
+            }
+
+            result.Completed = runMech.IsRunComplete;
+            result.TotalDays = result.Places.Sum(p => p.DaysInSuccessfulWeek);
+            result.TotalIncome = result.Places.Sum(p => p.IncomePerDay.Sum());
+            store.Delete();
+            return result;
+        }
+
+        /// <summary>Synchronous copy of CoffeeGameFlow.Shift/ServeGuest (stub stations, 1 tick each). Keep in step.</summary>
+        private static void Shift(RunDescription run, BotStrategy bot, RunMechanic runMech, HypeMechanic hype,
+            QueueMechanic queue, ServeMechanic serving, ActionClock clock, PlaceStats stats)
+        {
+            var place = runMech.Place;
+            clock.StartShift(run.TicksPerShift);
+            var day = clock.Day;
+            queue.OpenShift(day, place);
+            while (!clock.IsShiftOver)
+            {
+                if (day.Queue.Count == 0)
+                {
+                    PassTick(1, hype, queue, clock, place, stats);
+                    continue;
+                }
+
+                var guest = Choose(bot, day.Queue, run.StubStationQuality);
+                queue.TakeToCounter(day, guest);
+                var drink = new DrinkInProgress(guest.Order);
+                PassTick(1, hype, queue, clock, place, stats);
+                foreach (var step in guest.Order.Steps)
+                {
+                    var stepResult = new StationResult();
+                    stepResult.Lines.Add(ReceiptLine.Add($"{StationTitles.Title(step)} (заглушка)", run.StubStationQuality));
+                    drink.Apply(step, stepResult);
+                    PassTick(stepResult.Ticks, hype, queue, clock, place, stats);
+                }
+
+                var satisfied = serving.Settle(guest, drink, place);
+                runMech.AddToWallet(drink.Receipt.Total);
+                day.CustomersServed++;
+                stats.Served++;
+                if (satisfied)
+                {
+                    day.Satisfied++;
+                    stats.Satisfied++;
+                }
+            }
+        }
+
+        private static void PassTick(int ticks, HypeMechanic hype, QueueMechanic queue, ActionClock clock,
+            PlaceState place, PlaceStats stats)
+        {
+            for (var i = 0; i < ticks; i++)
+            {
+                var band = hype.Band(place.Hype).Name;
+                stats.TicksPerBand[band] = stats.TicksPerBand.GetValueOrDefault(band) + 1;
+                clock.Spend(1);
+                var left = queue.Tick(clock.Day, place);
+                clock.Day.GuestsLeft += left.Count;
+                stats.Left += left.Count;
+            }
+        }
+
+        private static Guest Choose(BotStrategy bot, List<Guest> line, float stubQuality)
+        {
+            switch (bot)
+            {
+                case BotStrategy.Fifo:
+                    return line[0];
+                case BotStrategy.Fast:
+                    return Best(line, g => -g.Order.Steps.Count);
+                case BotStrategy.Greedy:
+                    return Best(line, g => g.Order.BasePrice + g.Order.Steps.Count * stubQuality);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(bot), bot, null);
+            }
+        }
+
+        private static Guest Best(List<Guest> line, Func<Guest, float> score)
+        {
+            var best = line[0];
+            var bestScore = score(best);
+            for (var i = 1; i < line.Count; i++)
+            {
+                var s = score(line[i]);
+                if (s > bestScore)
+                {
+                    best = line[i];
+                    bestScore = s;
+                }
+            }
+
+            return best;
+        }
+
+        public static string Report(RunDescription run, int runsPerBot = 100, int startSeed = 1)
+        {
+            var sb = new StringBuilder();
+            var violations = new List<string>();
+            var incomePerDayByBot = new Dictionary<BotStrategy, float>();
+            sb.AppendLine("# Balance report");
+            sb.AppendLine();
+            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, " +
+                          $"{run.TicksPerShift} ticks per shift, {run.DaysPerWeek} days per week.");
+
+            foreach (BotStrategy bot in Enum.GetValues(typeof(BotStrategy)))
+            {
+                var results = new List<SimRunResult>();
+                for (var i = 0; i < runsPerBot; i++) results.Add(RunOne(run, bot, startSeed + i));
+
+                sb.AppendLine();
+                sb.AppendLine($"## Bot: {bot}");
+                sb.AppendLine();
+                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+                for (var p = 0; p < run.Places.Count; p++)
+                {
+                    var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
+                    if (stats.Count == 0) continue;
+                    var ok = stats.Where(s => !s.Stuck && s.DaysInSuccessfulWeek > 0).ToList();
+                    var avgDays = ok.Count == 0 ? 0f : (float)ok.Average(s => s.DaysInSuccessfulWeek);
+                    var firstDay = ok.Count == 0 ? 0f : 100f * ok.Count(s => s.DaysInSuccessfulWeek == 1) / ok.Count;
+                    var retries = ok.Count == 0 ? 0f : (float)ok.Average(s => s.WeeksPlayed - 1);
+                    var days = stats.SelectMany(s => s.IncomePerDay).ToList();
+                    var income = days.Count == 0 ? 0f : (float)days.Average();
+                    var served = stats.Sum(s => s.Served);
+                    var left = stats.Sum(s => s.Left);
+                    var satisfiedPct = served == 0 ? 0f : 100f * stats.Sum(s => s.Satisfied) / served;
+                    var leftPct = served + left == 0 ? 0f : 100f * left / (served + left);
+                    var stuckPct = 100f * stats.Count(s => s.Stuck) / stats.Count;
+                    var name = run.Places[p].Name;
+                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {stuckPct:F0} |");
+
+                    if (stuckPct > 0) violations.Add($"{bot}: «{name}» impossible within the retry limit ({stuckPct:F0}% of runs stuck)");
+                    else if (avgDays < 1.5f) violations.Add($"{bot}: «{name}» trivial (avg {avgDays:F2} days)");
+                    if (retries > 1f) violations.Add($"{bot}: «{name}» too hard (avg {retries:F2} failed weeks)");
+                }
+
+                var allDays = results.SelectMany(r => r.Places).SelectMany(s => s.IncomePerDay).ToList();
+                incomePerDayByBot[bot] = allDays.Count == 0 ? 0f : (float)allDays.Average();
+                var stuckRuns = 100f * results.Count(r => r.Stuck) / results.Count;
+                sb.AppendLine();
+                sb.AppendLine($"Totals: avg days for the run (bought-out weeks) {results.Average(r => r.TotalDays):F1}, " +
+                              $"avg income/day {incomePerDayByBot[bot]:F1}, runs stuck {stuckRuns:F0}%.");
+                sb.AppendLine();
+                sb.AppendLine("Ticks per hype band: " + string.Join(", ",
+                    results.SelectMany(r => r.Places).SelectMany(s => s.TicksPerBand)
+                        .GroupBy(kv => kv.Key).Select(g => $"{g.Key} {g.Sum(kv => kv.Value)}")));
+            }
+
+            sb.AppendLine();
+            sb.AppendLine("## Цели баланса");
+            sb.AppendLine();
+            var greedy = incomePerDayByBot[BotStrategy.Greedy];
+            var fast = incomePerDayByBot[BotStrategy.Fast];
+            sb.AppendLine($"Greedy income/day {greedy:F1} vs Fast {fast:F1} (neither should dominate).");
+            if (greedy > fast * 1.3f) violations.Add("Greedy dominates Fast (income/day > 1.3x)");
+            if (fast > greedy * 1.3f) violations.Add("Fast dominates Greedy (income/day > 1.3x)");
+            sb.AppendLine();
+            if (violations.Count == 0) sb.AppendLine("No violations.");
+            foreach (var v in violations.Distinct()) sb.AppendLine("- " + v);
+            return sb.ToString();
+        }
+
+        public static string WriteReport(RunDescription run, int runsPerBot = 100, int startSeed = 1)
+        {
+            var report = Report(run, runsPerBot, startSeed);
+            var dir = Path.Combine(Directory.GetCurrentDirectory(), "Docs", "Balance");
+            Directory.CreateDirectory(dir);
+            var path = Path.Combine(dir, "BalanceReport.md");
+            File.WriteAllText(path, report);
+            var violations = report.Split('\n').Count(l => l.StartsWith("- "));
+            return $"{path}: {violations} balance violations";
+        }
+
+        [MenuItem("SibJam26/Balance Simulator/Run Report")]
+        public static void RunReportMenu()
+        {
+            var run = AssetDatabase.LoadAssetAtPath<RunDescription>("Assets/Descriptions/Run/RunDescription.asset");
+            Debug.Log(WriteReport(run));
+        }
+    }
+}

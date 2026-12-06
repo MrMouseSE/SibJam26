@@ -1,0 +1,57 @@
+using System.Linq;
+using HypeScripts;
+using NUnit.Framework;
+using RunScripts;
+using StationScripts;
+using UnityEditor;
+using UnityEngine;
+
+namespace DataValidator.Tests
+{
+    public class RunDataValidatorTests
+    {
+        private RunDescription _run;
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_run != null) Object.DestroyImmediate(_run);
+        }
+
+        [Test]
+        public void RealRunDescription_IsValid()
+        {
+            var run = AssetDatabase.LoadAssetAtPath<RunDescription>("Assets/Descriptions/Run/RunDescription.asset");
+            var errors = RunDataValidator.Validate(run);
+            Assert.IsEmpty(errors, string.Join("\n", errors));
+        }
+
+        [Test]
+        public void EmptyMenu_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Menu is empty")));
+        }
+
+        [Test]
+        public void RecipeWithoutServeLast_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1 };
+            recipe.Steps.Add(StationId.Serve);
+            recipe.Steps.Add(StationId.Grind);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("last step must be Serve")));
+        }
+
+        [Test]
+        public void HypeBandsNotSorted_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Hype.Bands.Add(new HypeBand { Name = "A", MinHype = 0 });
+            _run.Hype.Bands.Add(new HypeBand { Name = "B", MinHype = 50 });
+            _run.Hype.Bands.Add(new HypeBand { Name = "C", MinHype = 30 });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("strictly increasing")));
+        }
+    }
+}

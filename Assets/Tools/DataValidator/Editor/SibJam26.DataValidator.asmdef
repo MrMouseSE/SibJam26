@@ -1,0 +1,1 @@
+{ "name": "SibJam26.DataValidator", "rootNamespace": "", "references": ["SibJam26.Runtime"], "includePlatforms": ["Editor"], "excludePlatforms": [], "allowUnsafeCode": false, "overrideReferences": false, "precompiledReferences": [], "autoReferenced": false, "defineConstraints": [], "versionDefines": [], "noEngineReferences": false }

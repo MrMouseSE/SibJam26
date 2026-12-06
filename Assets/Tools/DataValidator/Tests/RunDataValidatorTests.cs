@@ -68,6 +68,15 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void TampGreenOutOfOrder_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Tamp.GreenStart = 0.9f;
+            _run.Tamp.GreenEnd = 0.5f;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("GreenStart < GreenEnd")));
+        }
+
+        [Test]
         public void HypeBandsNotSorted_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

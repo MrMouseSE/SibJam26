@@ -77,9 +77,9 @@ LoadGameComponent (раннер, composition root):
 `Assets/Descriptions/Run/RunDescription.asset` (20 помещений, 5 напитков, полосы хайпа, очередь, 8 типов
 гостей; числа — черновик по отчёту симулятора). Этап 2 (v0): каждый ход очередь ждёт и уходит, приходят
 новые по полосе хайпа (`QueueScripts`, `HypeScripts`); игрок выбирает любого гостя в очереди; подача
-сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Настоящие мини-игры: «Пролить» (`StationScripts/ExtractScripts`) и «Смолоть» (`GrindScripts`: помол −/+
-хранится в `PlaceState`, доза удержанием; точность помола через `DrinkInProgress.Values` сужает окно пролива),
-остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
+сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Настоящие мини-игры: «Пролить» (`StationScripts/ExtractScripts`), «Смолоть» (`GrindScripts`: помол −/+
+хранится в `PlaceState`, доза удержанием) и «Спрессовать» (`TampScripts`: нажатие по пузырьку уровня, давление
+удержанием); точности помола и темперовки через `DrinkInProgress.Values` сужают окно пролива; остальные — заглушки; шаги ждут предпосылок (`StationRules.Prerequisites`);
 варка джема удалена. Вечера и экранов переезда/повтора пока нет.
 
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,
@@ -128,6 +128,8 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
   продолжит тестовый забег.
 - Сцена стойки собирается `Assets/Tools/SceneBuilder/Editor/CounterSceneBuilder.Build()` (меню
   `SibJam26/Build Counter Scene`), сборка идемпотентна: правки раскладки — в билдере, затем пересборка.
+  Play Mode стартует с открытой в редакторе сцены: для смоука должна быть открыта `StartScene` (если скрипт
+  открывал `GameScene` — вернуть `StartScene`). Камеру создаёт игра: в режиме редактора `capture game_view` чёрный.
 - Не менять `.meta` файлы и GUID. Новые скрипты — без .meta (Unity создаст сам).
 - Каждый фикс бага — отдельный коммит + EditMode-тест, воспроизводящий баг, + пункт в чек-листе аудита.
 - Editor-тулы — в `Assets/Tools/<ToolName>/` с собственным `.asmdef` (Editor-only платформа),

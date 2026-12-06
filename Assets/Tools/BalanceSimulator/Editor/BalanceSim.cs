@@ -9,6 +9,7 @@ using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.TampScripts;
 using UnityEditor;
 using UnityEngine;
 
@@ -62,6 +63,7 @@ namespace BalanceSimulator
 
         /// <summary>How precisely the bots dose the grinder: max deviation from TargetDose, in grams.</summary>
         public static float DoseSpread = 2.5f;
+        public static float TiltSpread = 0.5f;
 
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
         {
@@ -148,6 +150,16 @@ namespace BalanceSimulator
                         var dose = run.Grind.TargetDose + (botRandom.Value() * 2f - 1f) * DoseSpread;
                         stepResult = GrindMechanic.Evaluate(run.Grind, run.Grind.Target, dose);
                     }
+                    else if (step == StationId.Tamp)
+                    {
+                        // the game's TampStation draws the swing phase and the pressure rate from the week random: keep it aligned
+                        place.Random.Value();
+                        place.Random.Value();
+                        var t = run.Tamp;
+                        var pressure = (t.GreenStart + t.GreenEnd) / 2f + (botRandom.Value() * 2f - 1f) * BotSpread;
+                        var tilt = (botRandom.Value() * 2f - 1f) * TiltSpread;
+                        stepResult = TampMechanic.Evaluate(t, pressure, tilt);
+                    }
                     else if (step == StationId.Extract)
                     {
                         // the game's ExtractStation picks the fill speed from the week random: keep the sequence aligned
@@ -155,7 +167,7 @@ namespace BalanceSimulator
                         var e = run.Extract;
                         var peakCenter = (e.PeakStart + e.PeakEnd) / 2f;
                         var v = peakCenter + (botRandom.Value() * 2f - 1f) * BotSpread;
-                        var windowShare = Mathf.Lerp(e.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy]);
+                        var windowShare = Mathf.Lerp(e.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
                         stepResult = ExtractMechanic.Evaluate(e, v, windowShare);
                     }
                     else
@@ -233,7 +245,7 @@ namespace BalanceSimulator
             var incomePerDayByBot = new Dictionary<BotStrategy, float>();
             sb.AppendLine("# Balance report");
             sb.AppendLine();
-            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, " +
+            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, " +
                           $"{run.TicksPerShift} ticks per shift, {run.DaysPerWeek} days per week.");
 
             foreach (BotStrategy bot in Enum.GetValues(typeof(BotStrategy)))

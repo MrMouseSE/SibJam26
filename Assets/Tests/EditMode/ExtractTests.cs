@@ -45,6 +45,7 @@ namespace Tests.EditMode
                 Name = "Test", BasePrice = 10, Steps = { StationId.Extract, StationId.Serve }
             });
             drink.Values[DrinkValues.GrindAccuracy] = 1f;
+            drink.Values[DrinkValues.TampAccuracy] = 1f;
             return drink;
         }
 

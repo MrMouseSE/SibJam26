@@ -5,6 +5,7 @@ using QueueScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.TampScripts;
 using UnityEngine;
 
 namespace RunScripts
@@ -22,6 +23,7 @@ namespace RunScripts
         public List<GuestTypeInfo> Guests = new();
         public ExtractSettings Extract = new();
         public GrindSettings Grind = new();
+        public TampSettings Tamp = new();
     }
 
     [Serializable]

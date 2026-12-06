@@ -213,3 +213,16 @@ MonoBehaviour:
     MaxPlus: 5
     MinDoseShare: 0.2
     ResultSeconds: 0.8
+  Tamp:
+    SwingPeriod: 2.4
+    PressureRateMin: 0.45
+    PressureRateMax: 0.7
+    GreenStart: 0.43
+    GreenEnd: 0.86
+    MinPressureShare: 0.2
+    MinEvenShare: 0.4
+    PerfectEvenness: 0.85
+    ChannelEvenness: 0.4
+    MaxPlus: 5
+    PerfectMultiplier: 1.1
+    ResultSeconds: 0.8

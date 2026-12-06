@@ -13,6 +13,7 @@ using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.TampScripts;
 
 namespace GameStartupScripts
 {
@@ -39,6 +40,7 @@ namespace GameStartupScripts
         public readonly CounterViewComponent CounterView = new();
         public readonly ExtractViewComponent ExtractView = new();
         public readonly GrindViewComponent GrindView = new();
+        public readonly TampViewComponent TampView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -48,6 +50,7 @@ namespace GameStartupScripts
         public readonly CounterViewMechanic CounterViewMechanic;
         public readonly ExtractViewMechanic ExtractViewMechanic;
         public readonly GrindViewMechanic GrindViewMechanic;
+        public readonly TampViewMechanic TampViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -76,6 +79,7 @@ namespace GameStartupScripts
 
             ExtractViewMechanic = new ExtractViewMechanic(ExtractView);
             GrindViewMechanic = new GrindViewMechanic(GrindView);
+            TampViewMechanic = new TampViewMechanic(TampView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -92,6 +96,8 @@ namespace GameStartupScripts
             }
             Stations[StationId.Grind] = new GrindStation(Pointer, Clock, run.Grind,
                 () => RunMechanic.Place, GrindViewMechanic);
+            Stations[StationId.Tamp] = new TampStation(Pointer, Clock, run.Tamp,
+                () => RunMechanic.Place.Random, TampViewMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
@@ -102,6 +108,7 @@ namespace GameStartupScripts
         public void EnableAutoPlay()
         {
             Stations[StationId.Grind] = new StubStation(StationId.Grind, Clock, Run.StubStationQuality);
+            Stations[StationId.Tamp] = new StubStation(StationId.Tamp, Clock, Run.StubStationQuality);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations);
             OrderStation = new StubOrderStation(Clock);

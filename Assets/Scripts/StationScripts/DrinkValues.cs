@@ -5,5 +5,8 @@ namespace StationScripts
     {
         /// <summary>0..1, written by Grind, read by Extract.</summary>
         public const string GrindAccuracy = "GrindAccuracy";
+
+        /// <summary>0..1, written by Tamp, read by Extract.</summary>
+        public const string TampAccuracy = "TampAccuracy";
     }
 }

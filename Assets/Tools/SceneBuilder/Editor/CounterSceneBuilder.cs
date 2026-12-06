@@ -10,6 +10,7 @@ using ScenesOperatingScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.TampScripts;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -86,7 +87,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
@@ -213,6 +214,12 @@ namespace SceneBuilder
                     continue;
                 }
 
+                if (id == StationId.Tamp)
+                {
+                    stations.Add(BuildTampStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    continue;
+                }
+
                 var st = new GameObject("Station_" + id);
                 st.transform.SetParent(ct, false);
                 st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
@@ -293,11 +300,14 @@ namespace SceneBuilder
 
             var grindView = BuildGrindView(ct, grinderGeo);
 
+            var tampView = BuildTampView(ct);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
             so.FindProperty("ExtractView").objectReferenceValue = extractView;
             so.FindProperty("GrindView").objectReferenceValue = grindView;
+            so.FindProperty("TampView").objectReferenceValue = tampView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -390,6 +400,120 @@ namespace SceneBuilder
                 ButtonPos = new Vector3(bx + buttonLocal.x, by + buttonLocal.y, -0.3f)
             };
             return sv;
+        }
+
+        private static Sprite LoadMachineSprite(string name)
+        {
+            var path = $"Assets/Content/Textures/Sprites/Items/Machine/{name}.png";
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new InvalidOperationException(path);
+            return sprite;
+        }
+
+        /// <summary>The tamp station from real sprites: the mat with the tamper standing on it.</summary>
+        private static StationViewContainer BuildTampStation(Transform ct, float bx, float by)
+        {
+            const float matScale = 0.4f;
+            const float tamperScale = 0.45f;
+            var matSprite = LoadGrinderSprite("TampingMat");
+            var tamperSprite = LoadGrinderSprite("Tamper");
+
+            var st = new GameObject("Station_Tamp");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Tamp;
+
+            var matY = -matSprite.bounds.min.y * matScale;
+            var matTop = matY + matSprite.bounds.max.y * matScale;
+            var mat = SpriteObject("Mat", st.transform, new Vector3(0f, matY, 0f), matSprite, matScale, 12);
+            var tamperY = matTop - tamperSprite.bounds.min.y * tamperScale;
+            SpriteObject("Tamper", st.transform, new Vector3(0f, tamperY, -0.01f), tamperSprite, tamperScale, 13);
+
+            var width = Mathf.Max(matSprite.bounds.size.x * matScale, tamperSprite.bounds.size.x * tamperScale);
+            var top = tamperY + tamperSprite.bounds.max.y * tamperScale;
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, top / 2f, 0f);
+            col.size = new Vector3(width, top, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Tamp;
+            sv.Body = mat;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
+                StationTitles.Title(StationId.Tamp), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+            return sv;
+        }
+
+        private static TampViewContainer BuildTampView(Transform ct)
+        {
+            var go = new GameObject("TampView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<TampViewContainer>();
+
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            var rt = root.transform;
+            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Темперовка", 3.2f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            // gauge: the needle pivot is its hub, placed at the dial center
+            var dial = SpriteObject("Dial", rt, new Vector3(-1.3f, 1.6f, 0f), LoadMachineSprite("Gauge_Dial"), 0.9f, 41);
+            var needle = SpriteObject("Needle", dial.transform, Vector3.zero, LoadMachineSprite("Gauge_Needle"), 1f, 42);
+            needle.transform.localRotation = Quaternion.Euler(0f, 0f, 128f);
+
+            // mat, portafilter on it, tamper above
+            var matSprite = LoadGrinderSprite("TampingMat");
+            var matPos = new Vector3(0.9f, -0.6f, 0f);
+            SpriteObject("Mat", rt, matPos, matSprite, 0.5f, 41);
+            // the mat is drawn in perspective: the portafilter stands on its surface, not on its top edge
+            var matH = matSprite.bounds.size.y * 0.5f;
+            var pfSprite = LoadGrinderSprite("Portafilter_Ground");
+            const float pfScale = 0.45f;
+            var pfW = pfSprite.bounds.size.x * pfScale;
+            var pfH = pfSprite.bounds.size.y * pfScale;
+            var pfY = matPos.y + matH * 0.3f; // pivot: bottom center
+            var portafilter = SpriteObject("Portafilter", rt, new Vector3(matPos.x, pfY, 0f), pfSprite, pfScale, 42);
+            // the basket is left of the sprite center (the handle points right)
+            var basketX = matPos.x - 0.33f * pfW;
+            var basketTop = pfY + pfH * 0.55f;
+            var tamperSprite = LoadGrinderSprite("Tamper");
+            var tamperUpY = basketTop + 0.6f;
+            var tamperDownY = basketTop - 0.35f;
+            var tamper = SpriteObject("Tamper", rt, new Vector3(basketX, tamperUpY, 0f), tamperSprite, 0.55f, 43);
+
+            // level bar with the swinging bubble
+            Rect("LevelBar", rt, new Vector3(0f, -2.1f, 0f), new Vector2(3.6f, 0.3f), new Color(0.25f, 0.25f, 0.25f), 41);
+            Rect("CenterMark", rt, new Vector3(0f, -2.1f, 0f), new Vector2(0.5f, 0.3f), new Color(0.3f, 0.8f, 0.35f), 42);
+            var bubble = Rect("Bubble", rt, new Vector3(0f, -2.1f, 0f), new Vector2(0.32f, 0.32f), new Color(0.95f, 0.95f, 0.9f), 43);
+
+            var result = Text("Result", rt, new Vector3(0f, -1.65f, 0f), new Vector2(4.6f, 0.5f), "", 2.6f,
+                TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
+            var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
+                TextAlignmentOptions.Center, Color.white, 43);
+
+            view.Root = root;
+            view.Portafilter = portafilter;
+            view.PortafilterGround = pfSprite;
+            view.PortafilterTamping = LoadGrinderSprite("Portafilter_Tamping");
+            view.PortafilterTamped = LoadGrinderSprite("Portafilter_Tamped");
+            view.PortafilterUneven = LoadGrinderSprite("Portafilter_Uneven");
+            view.Tamper = tamper.transform;
+            view.TamperUpY = tamperUpY;
+            view.TamperDownY = tamperDownY;
+            view.MaxTiltDegrees = 12f;
+            view.Needle = needle.transform;
+            view.NeedleEmptyAngle = 128f;
+            view.NeedleFullAngle = -170f;
+            view.Bubble = bubble.transform;
+            view.BubbleRange = 1.6f;
+            view.Hint = hint;
+            view.Result = result;
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
         }
 
         private static void ControlButton(string name, Transform parent, Vector3 pos, string label, ControlId control)

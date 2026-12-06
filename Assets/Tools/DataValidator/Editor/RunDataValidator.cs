@@ -50,8 +50,23 @@ namespace DataValidator
 
             ValidateExtract(run, errors);
             ValidateGrind(run, errors);
+            ValidateTamp(run, errors);
 
             return errors;
+        }
+
+        private static void ValidateTamp(RunDescription run, List<string> errors)
+        {
+            var t = run.Tamp;
+            if (t.SwingPeriod <= 0) errors.Add("Tamp.SwingPeriod must be > 0");
+            if (t.PressureRateMin <= 0 || t.PressureRateMin > t.PressureRateMax) errors.Add("Tamp: need 0 < PressureRateMin <= PressureRateMax");
+            if (t.GreenStart <= 0 || t.GreenStart >= t.GreenEnd || t.GreenEnd >= 1) errors.Add("Tamp: need 0 < GreenStart < GreenEnd < 1");
+            if (t.MinPressureShare < 0 || t.MinPressureShare > 1) errors.Add("Tamp.MinPressureShare must be in [0, 1]");
+            if (t.MinEvenShare < 0 || t.MinEvenShare > 1) errors.Add("Tamp.MinEvenShare must be in [0, 1]");
+            if (t.ChannelEvenness < 0 || t.ChannelEvenness >= t.PerfectEvenness || t.PerfectEvenness > 1) errors.Add("Tamp: need 0 <= ChannelEvenness < PerfectEvenness <= 1");
+            if (t.MaxPlus < 0) errors.Add("Tamp.MaxPlus must be >= 0");
+            if (t.PerfectMultiplier < 1) errors.Add("Tamp.PerfectMultiplier must be >= 1");
+            if (t.ResultSeconds < 0) errors.Add("Tamp.ResultSeconds must be >= 0");
         }
 
         private static void ValidateExtract(RunDescription run, List<string> errors)

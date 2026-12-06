@@ -52,6 +52,12 @@ ITEMS = [
     ("Grinder/TampingMat.png", 700, 1520),
     ("Grinder/Portafilter_Tamped.png", 720, 1480),
     ("Grinder/Tamper.png", 900, 1500),
+    # coffee on the back edge of the counter, one per tier (until the shelf is drawn)
+    ("Coffee/Jar_Light_Regular.png", 1230, 1075),
+    ("Coffee/Jar_Medium_Specialty.png", 1380, 1075),
+    ("Coffee/Origin_2.png", 1380, 1010),
+    ("Coffee/Jar_Dark_Premium.png", 1530, 1075),
+    ("Coffee/FreshnessTag.png", 1610, 1075),
 ]
 
 CAFES = {

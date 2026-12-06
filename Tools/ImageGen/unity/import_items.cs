@@ -27,6 +27,13 @@ var pivots = new Dictionary<string, Vector2>
     { "Grinder_Button_Up", new Vector2(0.5f, 0.5f) },
     { "Grinder_Button_Down", new Vector2(0.5f, 0.5f) },
     { "Portafilter_Locked", new Vector2(0.5f, 1f) },     // hangs under the group head
+    { "Origin_1", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
+    { "Origin_2", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
+    { "Origin_3", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
+    { "Origin_4", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
+    { "Origin_5", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
+    { "Origin_6", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
+    { "FreshnessTag", new Vector2(0.5f, 0.5f) },
 };
 
 AssetDatabase.Refresh();

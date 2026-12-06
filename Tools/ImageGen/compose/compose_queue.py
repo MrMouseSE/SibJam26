@@ -1,10 +1,11 @@
-"""Mock-up: a queue of customers standing behind the barista counter of a level.
+"""Mock-up of the counter scene: a queue of customers behind the barista counter of a level, items on the counter.
 
 usage: compose_queue.py sliced_dir out_dir [cafe ...]
-Layers, back to front: level hall (no counter) -> customers (farthest first) -> counter.
+Layers, back to front: level hall (no counter) -> customers (farthest first) -> counter -> items (ITEMS).
 
 One counter for every cafe: cut from the original hall image that still has it, by a hand-traced outline
-of its top edge, and tinted toward the room's overall light.
+of its top edge, and tinted toward the room's overall light (a temporary counter: the real counter layer is
+still to be drawn). Items use the same SCALE as the customers and the counter's tint.
 
 Scale: every sprite gets the same factor SCALE (sizes from the sheet are kept as drawn); the only change
 is perspective. A customer at depth factor s (1 = at the counter, smaller = deeper in the room) is shrunk
@@ -17,6 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 GF = "Tools/ImageGen/out/game_field/v2_pro/"
 LEVELS = "Assets/Content/Textures/Sprites/Levels/"
+ITEMS_DIR = "Assets/Content/Textures/Sprites/Items/"
 
 COUNTER = GF + "game_field_v2_hall_20261205_221233_1.jpg"
 COUNTER_OUTLINE = [(0, 1200), (975, 1012), (2752, 1012)]
@@ -24,6 +26,23 @@ LIGHT_REF = LEVELS + "Level01_FirstCup.jpg"  # the room the counter was drawn in
 
 SCALE = 0.55      # sprite px -> scene px at the counter, the same for every customer
 WAIST_Y = 1140    # waist line (sprite bottom) of a customer standing at the counter
+
+# items on the counter: (sprite under ITEMS_DIR, center x, bottom y on screen[, mirrored]), drawn in this order.
+# Parts sit on machine landmarks (sprite fractions of CoffeeMachine_Body: lever bracket 0.50/0.22, spout y 0.58,
+# steam valve knob 0.95/0.35, free panel for the gauge 0.21/0.36); the machine stands at x 640, bottom 1300.
+ITEMS = [
+    ("Machine/KnockBox.png", 250, 1400),
+    ("Machine/SteamWand.png", 951, 1073, True),
+    ("Machine/CoffeeMachine_Body.png", 640, 1300),
+    ("Machine/Machine_Lever.png", 690, 764),
+    ("Machine/Gauge_Dial.png", 495, 904),
+    ("Machine/Gauge_Needle.png", 495, 853),
+    ("Machine/Stream_Good.png", 640, 1125),
+    ("Machine/Steam_Puff_2.png", 1040, 1095),
+    ("Machine/Pitcher_Milk.png", 1040, 1300),
+    ("Machine/Thermometer_Dial.png", 1095, 1200),
+    ("Machine/Thermometer_Needle.png", 1095, 1120),
+]
 
 CAFES = {
     # horizon: eye-level line read from the room's vanishing lines
@@ -108,6 +127,13 @@ def main():
         for sprite, pos in reversed(layers):  # draw farthest first
             scene.alpha_composite(sprite, pos)
         scene.alpha_composite(counter)
+        gain = light_gain(scene, 0.8)
+        for path, cx, bottom, *mirrored in ITEMS:
+            item = Image.open(ITEMS_DIR + path).convert("RGBA")
+            if mirrored and mirrored[0]:
+                item = item.transpose(Image.FLIP_LEFT_RIGHT)
+            item = tint(item.resize((round(item.width * SCALE), round(item.height * SCALE)), Image.LANCZOS), gain)
+            scene.alpha_composite(item, (cx - item.width // 2, bottom - item.height))
         scene.convert("RGB").save(out / f"queue_{name}.jpg", quality=92)
 
 

@@ -58,6 +58,12 @@ ITEMS = [
     ("Coffee/Origin_2.png", 1380, 1010),
     ("Coffee/Jar_Dark_Premium.png", 1530, 1075),
     ("Coffee/FreshnessTag.png", 1610, 1075),
+    # milk and the served drinks, right of the steam wand
+    ("Serve/Milk_Oat.png", 1190, 1310),
+    ("Serve/Cup_Cappuccino_Full.png", 1360, 1300),
+    ("Serve/Glass_Latte_Full.png", 1490, 1305),
+    ("Serve/Cup_Espresso_Full.png", 1600, 1300),
+    ("Serve/Compliment_Cookie.png", 1690, 1300),
 ]
 
 CAFES = {

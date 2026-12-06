@@ -34,6 +34,7 @@ var pivots = new Dictionary<string, Vector2>
     { "Origin_5", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
     { "Origin_6", new Vector2(0.5f, 0.5f) },              // stuck onto a jar by its center
     { "FreshnessTag", new Vector2(0.5f, 0.5f) },
+    { "Coin", new Vector2(0.5f, 0.5f) },                  // flies to the wallet, spins around its center
 };
 
 AssetDatabase.Refresh();

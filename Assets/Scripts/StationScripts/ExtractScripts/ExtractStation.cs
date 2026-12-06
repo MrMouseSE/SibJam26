@@ -1,0 +1,74 @@
+using System;
+using System.Globalization;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using GameFlowScripts;
+using PointerScripts;
+using RunScripts;
+using UnityEngine;
+
+namespace StationScripts.ExtractScripts
+{
+    /// <summary>Hold the mouse button and release on the green zone of the gauge.</summary>
+    public class ExtractStation : IStation
+    {
+        private readonly PointerComponent _pointer;
+        private readonly FrameClock _clock;
+        private readonly ExtractSettings _settings;
+        private readonly Func<IRandom> _random;
+        private readonly IExtractView _view;
+
+        public StationId Id => StationId.Extract;
+
+        public ExtractStation(PointerComponent pointer, FrameClock clock, ExtractSettings settings,
+            Func<IRandom> random, IExtractView view)
+        {
+            _pointer = pointer;
+            _clock = clock;
+            _settings = settings;
+            _random = random;
+            _view = view;
+        }
+
+        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
+
+        public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
+        {
+            _view.Open(_settings);
+            var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
+
+            // Phase 1: the click that opened the gauge is still held
+            while (_pointer.Held) await _clock.NextFrame(ct);
+            // Phase 2: wait for the player to press the button again
+            while (!_pointer.Held) await _clock.NextFrame(ct);
+            // Phase 3: the gauge fills while held; reaching 1 stops it (burnt)
+            var v = 0f;
+            while (_pointer.Held && v < 1f)
+            {
+                v += speed * await _clock.NextFrame(ct);
+                _view.ShowFill(Mathf.Min(v, 1f));
+            }
+
+            var result = ExtractMechanic.Evaluate(_settings, v);
+            _view.ShowResult(ResultText(result));
+
+            // the result stays on the gauge for a while
+            var shown = 0f;
+            while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            _view.Close();
+            return result;
+        }
+
+        private static string ResultText(StationResult result)
+        {
+            var label = result.Lines[0].Label;
+            label = label.Substring(label.IndexOf(": ", StringComparison.Ordinal) + 2);
+            var text = char.ToUpperInvariant(label[0]) + label.Substring(1);
+            var plus = result.Lines[0].Plus;
+            if (plus > 0f) text += " +" + plus.ToString("0", CultureInfo.InvariantCulture);
+            var multiplier = result.Lines[result.Lines.Count - 1].Multiplier;
+            if (multiplier != 1f) text += " ×" + multiplier.ToString("0.##", CultureInfo.InvariantCulture);
+            return text;
+        }
+    }
+}

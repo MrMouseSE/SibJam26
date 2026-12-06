@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HypeScripts;
 using QueueScripts;
 using StationScripts;
+using StationScripts.ExtractScripts;
 using UnityEngine;
 
 namespace RunScripts
@@ -18,6 +19,7 @@ namespace RunScripts
         public HypeSettings Hype = new();
         public QueueSettings Queue = new();
         public List<GuestTypeInfo> Guests = new();
+        public ExtractSettings Extract = new();
     }
 
     [Serializable]

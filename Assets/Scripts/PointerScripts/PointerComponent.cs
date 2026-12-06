@@ -5,5 +5,11 @@ namespace PointerScripts
     {
         public ClickTarget Clicked;
         public ClickTarget PendingClick;
+
+        /// <summary>The left button is down this frame.</summary>
+        public bool Held;
+
+        /// <summary>Injected button state; null means the real mouse.</summary>
+        public bool? HeldOverride;
     }
 }

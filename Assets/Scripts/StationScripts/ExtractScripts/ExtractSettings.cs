@@ -1,0 +1,20 @@
+using System;
+
+namespace StationScripts.ExtractScripts
+{
+    /// <summary>Balance of the extraction gauge.</summary>
+    [Serializable]
+    public class ExtractSettings
+    {
+        public float FillSpeedMin = 0.45f;   // gauge per second
+        public float FillSpeedMax = 0.7f;
+        public float PeakStart = 0.62f;      // green zone
+        public float PeakEnd = 0.74f;
+        public float MaxPlus = 8f;           // quality at the peak
+        public float UnderShare = 0.6f;      // under-extraction at v = PeakStart gives MaxPlus * UnderShare
+        public float OverStartShare = 0.7f;
+        public float OverEndShare = 0.25f;
+        public float BurntMultiplier = 0.5f;
+        public float ResultSeconds = 0.8f;   // the result stays on the gauge
+    }
+}

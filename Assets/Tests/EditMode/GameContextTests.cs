@@ -4,6 +4,7 @@ using GameStartupScripts;
 using NUnit.Framework;
 using RunScripts;
 using StationScripts;
+using StationScripts.ExtractScripts;
 using UnityEngine;
 
 namespace Tests.EditMode
@@ -39,9 +40,6 @@ namespace Tests.EditMode
             Assert.IsNotNull(context.CameraMechanic);
             Assert.IsNotNull(context.PointerMechanic);
             Assert.IsNotNull(context.CounterViewMechanic);
-            Assert.IsNotNull(context.CompleteBoilingMechanic);
-            Assert.IsNotNull(context.StartBoilingMechanic);
-            Assert.IsNotNull(context.BoilingProcessMechanic);
             Assert.IsNotNull(context.StartGameMechanic);
             Assert.IsNotNull(context.ExitGameMechanic);
             Assert.IsNotNull(context.RunMechanic);
@@ -50,8 +48,7 @@ namespace Tests.EditMode
             Assert.IsInstanceOf<ClickCounterInput>(context.Counter);
             Assert.AreEqual(8, context.Stations.Count);
 
-            Assert.AreSame(context.BoilingProcess, context.BoilingProcessMechanic.Component);
-            Assert.AreSame(context.CompleteBoiling, context.CompleteBoilingMechanic.Component);
+            Assert.IsInstanceOf<ExtractStation>(context.Stations[StationId.Extract]);
         }
 
         [Test]
@@ -63,6 +60,7 @@ namespace Tests.EditMode
 
             Assert.IsInstanceOf<AutoCounterInput>(context.Counter);
             Assert.IsInstanceOf<StubOrderStation>(context.OrderStation);
+            Assert.IsInstanceOf<StubStation>(context.Stations[StationId.Extract]);
         }
     }
 }

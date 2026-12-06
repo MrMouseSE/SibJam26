@@ -8,8 +8,6 @@ namespace AnimationDescriptionsScripts
     {
         public ElementsAnimationDescription ElementsAnimationDescription;
         
-        public BoilDescription Boil;
-
         public CameraAnimationDescription Camera;
         
         [Space] [Header("Button Settings")] [Space]

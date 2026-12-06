@@ -23,9 +23,7 @@ namespace StationScripts
         }
 
         /// <summary>A step of this recipe not done yet; other steps go in any order, serving goes last.</summary>
-        public bool CanUse(DrinkInProgress drink) =>
-            drink.Recipe.Steps.Contains(Id) && !drink.Done.Contains(Id) &&
-            (Id != StationId.Serve || drink.IsReadyToServe);
+        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {

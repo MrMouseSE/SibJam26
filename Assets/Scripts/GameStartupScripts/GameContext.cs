@@ -6,14 +6,12 @@ using GameFlowScripts;
 using GameSystemsScripts.CameraSystem;
 using HypeScripts;
 using QueueScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.BoilingProcessScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.CompleteBoilingScripts;
-using GameSystemsScripts.CoffeeSystemsScripts.BoilingSystemScripts.StartBoilingScripts;
 using GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts;
 using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
 using PointerScripts;
 using RunScripts;
 using StationScripts;
+using StationScripts.ExtractScripts;
 
 namespace GameStartupScripts
 {
@@ -38,10 +36,7 @@ namespace GameStartupScripts
         public readonly ExitGameComponent ExitGame = new();
         public readonly PointerComponent Pointer = new();
         public readonly CounterViewComponent CounterView = new();
-        // Boiling: becomes the Extract station (phase 3); not in the flow yet
-        public readonly StartBoilingComponent StartBoiling = new();
-        public readonly BoilingProcessComponent BoilingProcess;
-        public readonly CompleteBoilingComponent CompleteBoiling = new();
+        public readonly ExtractViewComponent ExtractView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -49,9 +44,7 @@ namespace GameStartupScripts
         public readonly ExitGameMechanic ExitGameMechanic;
         public readonly PointerMechanic PointerMechanic;
         public readonly CounterViewMechanic CounterViewMechanic;
-        public readonly CompleteBoilingMechanic CompleteBoilingMechanic;
-        public readonly StartBoilingMechanic StartBoilingMechanic;
-        public readonly BoilingProcessMechanic BoilingProcessMechanic;
+        public readonly ExtractViewMechanic ExtractViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -70,7 +63,6 @@ namespace GameStartupScripts
             Run = run;
 
             Camera = new GameCameraComponent(camera);
-            BoilingProcess = new BoilingProcessComponent(animations.Boil);
 
             // Infrastructure
             CameraMechanic = new GameCameraMechanic(Camera);
@@ -79,12 +71,7 @@ namespace GameStartupScripts
             PointerMechanic = new PointerMechanic(Pointer, Camera);
             CounterViewMechanic = new CounterViewMechanic(CounterView, run);
 
-            // Boiling: becomes the Extract station (phase 3); not in the flow yet
-            CompleteBoilingMechanic = new CompleteBoilingMechanic(CompleteBoiling, animations);
-            StartBoilingMechanic = new StartBoilingMechanic(StartBoiling, CompleteBoilingMechanic, BoilingProcess,
-                CameraMechanic, animations);
-            BoilingProcessMechanic = new BoilingProcessMechanic(BoilingProcess, CompleteBoiling, CameraMechanic, animations,
-                Clock);
+            ExtractViewMechanic = new ExtractViewMechanic(ExtractView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -99,6 +86,8 @@ namespace GameStartupScripts
             {
                 Stations[id] = new StubStation(id, Clock, run.StubStationQuality);
             }
+            Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
+                () => RunMechanic.Place.Random, ExtractViewMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, Stations);
         }
@@ -106,6 +95,7 @@ namespace GameStartupScripts
         /// <summary>Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click).</summary>
         public void EnableAutoPlay()
         {
+            Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations);
             OrderStation = new StubOrderStation(Clock);
             IdleTickSeconds = 0f;

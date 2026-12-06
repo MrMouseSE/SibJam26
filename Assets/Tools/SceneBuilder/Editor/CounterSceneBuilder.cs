@@ -8,6 +8,7 @@ using PointerScripts;
 using RunScripts;
 using ScenesOperatingScripts;
 using StationScripts;
+using StationScripts.ExtractScripts;
 using TMPro;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -83,7 +84,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
@@ -216,7 +217,7 @@ namespace SceneBuilder
                 sv.Body = Rect("Body", st.transform, Vector3.zero, new Vector2(2.8f, 2.2f),
                     Color.white, 11); // CounterViewMechanic tints it by the order (to do / done / not in recipe)
                 sv.Label = Text("Label", st.transform, Vector3.zero, new Vector2(2.6f, 2.0f),
-                    StationTitles.Title(id) + "\n(заглушка)", 3.2f, TextAlignmentOptions.Center, Color.black, 12);
+                    StationTitles.Title(id) + (id == StationId.Extract ? "" : "\n(заглушка)"), 3.2f, TextAlignmentOptions.Center, Color.black, 12);
                 stations.Add(sv);
             }
 
@@ -244,9 +245,47 @@ namespace SceneBuilder
             view.Hud = hud;
             EditorUtility.SetDirty(view);
 
+            // Extract gauge overlay: the container sits on an always-active object, Root is its inactive child
+            var extractGo = new GameObject("ExtractView");
+            extractGo.transform.SetParent(ct, false);
+            var extractView = extractGo.AddComponent<ExtractViewContainer>();
+            var overlay = new GameObject("Overlay");
+            overlay.transform.SetParent(extractGo.transform, false);
+            overlay.transform.position = new Vector3(-5.6f, 0.4f, -0.3f);
+            var ot = overlay.transform;
+            Rect("Backing", ot, Vector3.zero, new Vector2(3.2f, 7.6f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", ot, new Vector3(0f, 3.4f, 0f), new Vector2(3f, 0.6f), "Пролив", 3.2f,
+                TextAlignmentOptions.Center, Color.white, 43);
+            var gaugeBottom = new GameObject("GaugeBottom");
+            gaugeBottom.transform.SetParent(ot, false);
+            gaugeBottom.transform.localPosition = new Vector3(0f, -2.6f, 0f);
+            var gb = gaugeBottom.transform;
+            var underZone = Rect("UnderZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.75f, 0.35f), 41);
+            var peakZone = Rect("PeakZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.3f, 0.8f, 0.35f), 41);
+            var overZone = Rect("OverZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.9f, 0.55f, 0.25f), 41);
+            var burntZone = Rect("BurntZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.2f, 0.2f), 41);
+            var marker = Rect("Marker", gb, Vector3.zero, new Vector2(1.6f, 0.08f), Color.white, 42);
+            var hint = Text("Hint", ot, new Vector3(0f, -3.15f, 0f), new Vector2(3f, 0.9f), "", 2.2f,
+                TextAlignmentOptions.Center, Color.white, 43);
+            var result = Text("Result", ot, new Vector3(0f, 2.85f, 0f), new Vector2(3f, 0.6f), "", 2.8f,
+                TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
+            extractView.Root = overlay;
+            extractView.GaugeBottom = gb;
+            extractView.GaugeHeight = 5f;
+            extractView.UnderZone = underZone;
+            extractView.PeakZone = peakZone;
+            extractView.OverZone = overZone;
+            extractView.BurntZone = burntZone;
+            extractView.Marker = marker.transform;
+            extractView.Hint = hint;
+            extractView.Result = result;
+            overlay.SetActive(false);
+            EditorUtility.SetDirty(extractView);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
+            so.FindProperty("ExtractView").objectReferenceValue = extractView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();

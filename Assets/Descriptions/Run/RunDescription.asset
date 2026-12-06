@@ -187,3 +187,14 @@ MonoBehaviour:
     Sprites:
     - Customer15_FriendMan
     - Customer16_FriendWoman
+  Extract:
+    FillSpeedMin: 0.45
+    FillSpeedMax: 0.7
+    PeakStart: 0.62
+    PeakEnd: 0.74
+    MaxPlus: 8
+    UnderShare: 0.6
+    OverStartShare: 0.7
+    OverEndShare: 0.25
+    BurntMultiplier: 0.5
+    ResultSeconds: 0.8

@@ -7,6 +7,7 @@ using HypeScripts;
 using QueueScripts;
 using RunScripts;
 using StationScripts;
+using StationScripts.ExtractScripts;
 using UnityEditor;
 using UnityEngine;
 
@@ -55,6 +56,9 @@ namespace BalanceSimulator
     /// <summary>Plays the game model with bots, without the scene.</summary>
     public static class BalanceSim
     {
+        /// <summary>How precisely the bots release the extract lever: max deviation from the peak center (gauge units).</summary>
+        public static float BotSpread = 0.12f;
+
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
         {
             var dir = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "BalanceSim");
@@ -69,6 +73,7 @@ namespace BalanceSimulator
             var serving = new ServeMechanic(run, hype);
             var clock = new ActionClock();
             var result = new SimRunResult();
+            var botRandom = new SeededRandom(seed * 7919 + 13); // the bot's hands, not the game's random
 
             // Mirrors CoffeeGameFlow.Run: keep in step.
             while (!runMech.IsRunComplete)
@@ -94,7 +99,7 @@ namespace BalanceSimulator
                 while (!boughtOut && !runMech.IsWeekOver)
                 {
                     var walletBefore = runMech.Place.Wallet;
-                    Shift(run, bot, runMech, hype, queue, serving, clock, stats);
+                    Shift(run, bot, runMech, hype, queue, serving, clock, stats, botRandom);
                     stats.IncomePerDay.Add(runMech.Place.Wallet - walletBefore);
                     boughtOut = runMech.EndDay();
                 }
@@ -112,7 +117,7 @@ namespace BalanceSimulator
 
         /// <summary>Synchronous copy of CoffeeGameFlow.Shift/ServeGuest (stub stations, 1 tick each). Keep in step.</summary>
         private static void Shift(RunDescription run, BotStrategy bot, RunMechanic runMech, HypeMechanic hype,
-            QueueMechanic queue, ServeMechanic serving, ActionClock clock, PlaceStats stats)
+            QueueMechanic queue, ServeMechanic serving, ActionClock clock, PlaceStats stats, IRandom botRandom)
         {
             var place = runMech.Place;
             clock.StartShift(run.TicksPerShift);
@@ -132,8 +137,22 @@ namespace BalanceSimulator
                 PassTick(1, hype, queue, clock, place, stats);
                 foreach (var step in guest.Order.Steps)
                 {
-                    var stepResult = new StationResult();
-                    stepResult.Lines.Add(ReceiptLine.Add($"{StationTitles.Title(step)} (заглушка)", run.StubStationQuality));
+                    StationResult stepResult;
+                    if (step == StationId.Extract)
+                    {
+                        // the game's ExtractStation picks the fill speed from the week random: keep the sequence aligned
+                        place.Random.Value();
+                        var e = run.Extract;
+                        var peakCenter = (e.PeakStart + e.PeakEnd) / 2f;
+                        var v = peakCenter + (botRandom.Value() * 2f - 1f) * BotSpread;
+                        stepResult = ExtractMechanic.Evaluate(e, v);
+                    }
+                    else
+                    {
+                        stepResult = new StationResult();
+                        stepResult.Lines.Add(ReceiptLine.Add($"{StationTitles.Title(step)} (заглушка)", run.StubStationQuality));
+                    }
+
                     drink.Apply(step, stepResult);
                     PassTick(stepResult.Ticks, hype, queue, clock, place, stats);
                 }
@@ -203,7 +222,7 @@ namespace BalanceSimulator
             var incomePerDayByBot = new Dictionary<BotStrategy, float>();
             sb.AppendLine("# Balance report");
             sb.AppendLine();
-            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, " +
+            sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, " +
                           $"{run.TicksPerShift} ticks per shift, {run.DaysPerWeek} days per week.");
 
             foreach (BotStrategy bot in Enum.GetValues(typeof(BotStrategy)))

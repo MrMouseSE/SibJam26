@@ -1,0 +1,147 @@
+using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using GameFlowScripts;
+using NUnit.Framework;
+using PointerScripts;
+using RunScripts;
+using StationScripts;
+using StationScripts.ExtractScripts;
+
+namespace Tests.EditMode
+{
+    public class ExtractTests
+    {
+        private class FakeExtractView : IExtractView
+        {
+            public readonly List<string> Calls = new();
+            public void Open(ExtractSettings settings) => Calls.Add("Open");
+            public void ShowFill(float v) => Calls.Add("ShowFill");
+            public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
+            public void Close() => Calls.Add("Close");
+        }
+
+        private class ZeroRandom : IRandom
+        {
+            public int Range(int minInclusive, int maxExclusive) => minInclusive;
+            public float Value() => 0f;
+        }
+
+        private static (ExtractStation station, PointerComponent pointer, FrameClock clock, FakeExtractView view,
+            ExtractSettings settings) Build()
+        {
+            var settings = new ExtractSettings { FillSpeedMin = 1f, FillSpeedMax = 1f, ResultSeconds = 0.1f };
+            var pointer = new PointerComponent { Held = true }; // the opening click
+            var clock = new FrameClock();
+            var view = new FakeExtractView();
+            var station = new ExtractStation(pointer, clock, settings, () => new ZeroRandom(), view);
+            return (station, pointer, clock, view, settings);
+        }
+
+        private static DrinkInProgress NewDrink() => new(new DrinkRecipe
+        {
+            Name = "Test", BasePrice = 10, Steps = { StationId.Extract, StationId.Serve }
+        });
+
+        [Test]
+        public void Evaluate_Peak_RistrettoTag()
+        {
+            var s = new ExtractSettings();
+            var result = ExtractMechanic.Evaluate(s, (s.PeakStart + s.PeakEnd) / 2f);
+
+            CollectionAssert.Contains(result.Tags, "Ристретто");
+            Assert.AreEqual(s.MaxPlus, result.Lines[0].Plus, 1e-4f);
+        }
+
+        [Test]
+        public void Evaluate_Under_LessThanPeak()
+        {
+            var s = new ExtractSettings();
+            var result = ExtractMechanic.Evaluate(s, s.PeakStart * 0.5f);
+
+            Assert.Less(result.Lines[0].Plus, s.MaxPlus);
+            Assert.IsEmpty(result.Tags);
+        }
+
+        [Test]
+        public void Evaluate_Over_LessThanPeakMoreThanZero()
+        {
+            var s = new ExtractSettings();
+            var result = ExtractMechanic.Evaluate(s, 0.9f);
+
+            Assert.Less(result.Lines[0].Plus, s.MaxPlus);
+            Assert.Greater(result.Lines[0].Plus, 0f);
+        }
+
+        [Test]
+        public void Evaluate_Burnt_HalvesTotalAndTagged()
+        {
+            var s = new ExtractSettings();
+            var result = ExtractMechanic.Evaluate(s, 1f);
+            var receipt = new Receipt { Base = 10f };
+            receipt.Lines.AddRange(result.Lines);
+
+            CollectionAssert.Contains(result.Tags, "Брак");
+            Assert.AreEqual(10f * s.BurntMultiplier, receipt.Total, 1e-4f);
+        }
+
+        [Test]
+        public void Station_HoldAndReleaseOnPeak_Ristretto()
+        {
+            var (station, pointer, clock, view, _) = Build();
+            var drink = NewDrink();
+
+            var task = station.Use(drink, CancellationToken.None);
+            for (var i = 0; i < 3; i++) clock.Tick(0.016f);
+            Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+
+            pointer.Held = false;
+            clock.Tick(0.016f); // phase 1 done
+            pointer.Held = true;
+            clock.Tick(0.016f); // phase 2 done
+            for (var i = 0; i < 6; i++) clock.Tick(0.1f); // v = 0.6, still held
+            pointer.Held = false;
+            clock.Tick(0.05f); // v = 0.65: inside the peak (0.62..0.74)
+            Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+            clock.Tick(0.2f);
+
+            Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
+            CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, "Ристретто");
+            Assert.AreEqual("Open", view.Calls[0]);
+            Assert.IsTrue(view.Calls.Exists(c => c.StartsWith("ShowResult")));
+            Assert.AreEqual("Close", view.Calls[view.Calls.Count - 1]);
+        }
+
+        [Test]
+        public void Station_HeldTooLong_BurntAutoStop()
+        {
+            var (station, pointer, clock, _, _) = Build();
+            var drink = NewDrink();
+
+            var task = station.Use(drink, CancellationToken.None);
+            pointer.Held = false;
+            clock.Tick(0.016f);
+            pointer.Held = true;
+            clock.Tick(0.016f);
+            for (var i = 0; i < 12; i++) clock.Tick(0.1f); // held the whole time
+            clock.Tick(0.2f);
+
+            Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
+            CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, "Брак");
+        }
+
+        [Test]
+        public void Pointer_InjectHold_OverridesMouse()
+        {
+            var pointer = new PointerMechanic(new PointerComponent(), null);
+
+            pointer.InjectHold(true);
+            pointer.Tick();
+            Assert.IsTrue(pointer.Component.Held);
+
+            pointer.InjectHold(false);
+            pointer.Tick();
+            Assert.IsFalse(pointer.Component.Held);
+        }
+    }
+}

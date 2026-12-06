@@ -48,7 +48,21 @@ namespace DataValidator
                     if (!SpriteExists("Customers", s, "png")) errors.Add($"{where}: sprite '{s}' not found in Customers");
             }
 
+            ValidateExtract(run, errors);
+
             return errors;
+        }
+
+        private static void ValidateExtract(RunDescription run, List<string> errors)
+        {
+            var e = run.Extract;
+            if (e.FillSpeedMin <= 0 || e.FillSpeedMin > e.FillSpeedMax) errors.Add("Extract: need 0 < FillSpeedMin <= FillSpeedMax");
+            if (e.PeakStart <= 0 || e.PeakStart >= e.PeakEnd || e.PeakEnd >= 1) errors.Add("Extract: need 0 < PeakStart < PeakEnd < 1");
+            if (e.MaxPlus <= 0) errors.Add("Extract.MaxPlus must be > 0");
+            if (e.UnderShare < 0 || e.UnderShare > 1) errors.Add("Extract.UnderShare must be in [0, 1]");
+            if (e.OverEndShare > e.OverStartShare) errors.Add("Extract.OverEndShare must be <= OverStartShare");
+            if (e.BurntMultiplier <= 0 || e.BurntMultiplier > 1) errors.Add("Extract.BurntMultiplier must be in (0, 1]");
+            if (e.ResultSeconds < 0) errors.Add("Extract.ResultSeconds must be >= 0");
         }
 
         private static void ValidateMenu(RunDescription run, List<string> errors)

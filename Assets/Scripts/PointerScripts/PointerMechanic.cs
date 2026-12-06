@@ -19,8 +19,12 @@ namespace PointerScripts
         /// <summary>CLI scripts and tests click a target without a mouse; it is seen on the next Tick.</summary>
         public void InjectClick(ClickTarget target) => Component.PendingClick = target;
 
+        /// <summary>CLI scripts and tests hold the button without a mouse; null returns the real mouse.</summary>
+        public void InjectHold(bool? held) => Component.HeldOverride = held;
+
         public void Tick()
         {
+            Component.Held = Component.HeldOverride ?? Mouse.current.leftButton.isPressed;
             Component.Clicked = null; // a click lives exactly one frame (audit: stale data between frames)
             if (Component.PendingClick != null)
             {

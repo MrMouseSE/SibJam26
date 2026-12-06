@@ -45,6 +45,15 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void ExtractPeakOutOfOrder_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Extract.PeakStart = 0.8f;
+            _run.Extract.PeakEnd = 0.5f;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("PeakStart < PeakEnd")));
+        }
+
+        [Test]
         public void HypeBandsNotSorted_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

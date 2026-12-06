@@ -77,8 +77,8 @@ LoadGameComponent (раннер, composition root):
 `Assets/Descriptions/Run/RunDescription.asset` (20 помещений, 5 напитков, полосы хайпа, очередь, 8 типов
 гостей; числа — черновик по отчёту симулятора). Этап 2 (v0): каждый ход очередь ждёт и уходит, приходят
 новые по полосе хайпа (`QueueScripts`, `HypeScripts`); игрок выбирает любого гостя в очереди; подача
-сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Варка ещё в коде, но не в
-проходе (станет станцией пролива). Вечера и экранов переезда/повтора пока нет.
+сравнивает качество с ожиданием (`ServeMechanic`: чаевые, множитель хайпа). Станция «Пролить» — настоящая мини-игра (`StationScripts/ExtractScripts`), остальные — заглушки;
+варка джема удалена. Вечера и экранов переезда/повтора пока нет.
 
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,
 блокирует Play Mode при ошибках данных), `BalanceSimulator` (боты Fifo/Fast/Greedy без сцены, отчёт
@@ -120,7 +120,7 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 - Ограничение CLI: `runtime simulate_pointer` не доходит до игрового опроса `Mouse.current`; кнопки с
   `OnMouse*` нажимаются. Смоук: «Новая игра» кликом, дальше клики по стойке подаются через `script eval`
   (контекст — приватное поле `_context` у `LoadGameComponent`): `ctx.PointerMechanic.InjectClick(ClickTarget)`
-  — клик виден на следующем кадре; `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа.
+  — клик виден на следующем кадре; `ctx.PointerMechanic.InjectHold(true/false/null)` — зажатая кнопка для мини-игр (null — снова мышь; задержка CLI ~1 с, точное попадание в зону проверяют тесты); `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа.
   Состояние и экран (`ctx.CounterView.Container`) читаются тем же `script eval`, лог `[Flow]` проверяется по
   стадиям. После прогона удалить тестовое сохранение (`Application.persistentDataPath/run.json`), иначе игра
   продолжит тестовый забег.

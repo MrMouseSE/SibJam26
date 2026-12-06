@@ -34,7 +34,8 @@ namespace StationScripts.GrindScripts
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
             var setting = _place().GrinderSetting;
-            _view.Open(_settings, setting);
+            var target = drink.Values[DrinkValues.GrindTarget];
+            _view.Open(_settings, setting, target);
 
             // Phase 1: dial the setting until the grinder button is pressed
             while (true)
@@ -60,8 +61,8 @@ namespace StationScripts.GrindScripts
             }
 
             dose = Mathf.Min(dose, _settings.MaxDose);
-            var result = GrindMechanic.Evaluate(_settings, setting, dose);
-            _view.ShowResult(GrindMechanic.ResultText(_settings, setting, dose));
+            var result = GrindMechanic.Evaluate(_settings, target, setting, dose);
+            _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);

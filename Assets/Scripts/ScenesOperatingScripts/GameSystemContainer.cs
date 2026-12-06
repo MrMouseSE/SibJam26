@@ -3,6 +3,7 @@ using GameStartupScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PantryScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 
@@ -16,6 +17,7 @@ namespace ScenesOperatingScripts
         public TampViewContainer TampView;
         public SteamViewContainer SteamView;
         public LatteArtViewContainer LatteArtView;
+        public PantryViewContainer PantryView;
 
         public override void InitializeSceneSystems(GameContext context)
         {
@@ -25,6 +27,8 @@ namespace ScenesOperatingScripts
             context.TampViewMechanic.SetContainer(TampView);
             context.SteamViewMechanic.SetContainer(SteamView);
             context.LatteArtViewMechanic.SetContainer(LatteArtView);
+            context.PantryViewMechanic.SetContainer(PantryView);
+            context.DragMechanic.Register(PantryView.Items);
         }
     }
 }

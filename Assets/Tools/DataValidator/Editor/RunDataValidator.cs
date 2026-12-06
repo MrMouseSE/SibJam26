@@ -53,8 +53,42 @@ namespace DataValidator
             ValidateTamp(run, errors);
             ValidateSteam(run, errors);
             ValidateLatteArt(run, errors);
+            ValidatePantry(run, errors);
 
             return errors;
+        }
+
+        private static void ValidatePantry(RunDescription run, List<string> errors)
+        {
+            var p = run.Pantry;
+            if (p.Jars.Count == 0) errors.Add("Pantry.Jars is empty");
+            for (var i = 0; i < p.Jars.Count; i++)
+            {
+                var j = p.Jars[i];
+                var where = $"Pantry.Jars[{i}] «{j.Name}»";
+                if (string.IsNullOrEmpty(j.Name)) errors.Add($"Pantry.Jars[{i}]: Name is empty");
+                if (string.IsNullOrEmpty(j.Tag)) errors.Add($"{where}: Tag is empty");
+                if (j.Sprite == null) errors.Add($"{where}: Sprite is not set");
+                if (j.Plus < 0) errors.Add($"{where}: Plus must be >= 0");
+                if (j.GrindTarget <= 0 || j.GrindTarget >= 1) errors.Add($"{where}: GrindTarget must be in (0, 1)");
+                if (j.GrindTarget - run.Grind.PerfectTolerance < 0 || j.GrindTarget + run.Grind.PerfectTolerance > 1)
+                    errors.Add($"{where}: GrindTarget ± Grind.PerfectTolerance must stay inside [0, 1]");
+            }
+
+            if (p.Milks.Count == 0) errors.Add("Pantry.Milks is empty");
+            for (var i = 0; i < p.Milks.Count; i++)
+            {
+                var m = p.Milks[i];
+                var where = $"Pantry.Milks[{i}] «{m.Name}»";
+                if (string.IsNullOrEmpty(m.Name)) errors.Add($"Pantry.Milks[{i}]: Name is empty");
+                if (string.IsNullOrEmpty(m.Tag)) errors.Add($"{where}: Tag is empty");
+                if (m.Sprite == null) errors.Add($"{where}: Sprite is not set");
+                if (m.Plus < 0) errors.Add($"{where}: Plus must be >= 0");
+            }
+
+            if (p.FlySeconds <= 0) errors.Add("Pantry.FlySeconds must be > 0");
+            if (p.TiltSeconds <= 0) errors.Add("Pantry.TiltSeconds must be > 0");
+            if (p.PourSeconds <= 0) errors.Add("Pantry.PourSeconds must be > 0");
         }
 
         private static void ValidateLatteArt(RunDescription run, List<string> errors)
@@ -121,7 +155,6 @@ namespace DataValidator
         {
             var g = run.Grind;
             if (g.SettingStep <= 0 || g.SettingStep > 0.5f) errors.Add("Grind.SettingStep must be in (0, 0.5]");
-            if (g.Target < 0 || g.Target > 1) errors.Add("Grind.Target must be in [0, 1]");
             if (g.PerfectTolerance < 0 || g.PerfectTolerance >= g.Tolerance) errors.Add("Grind: need 0 <= PerfectTolerance < Tolerance");
             if (g.PerfectMultiplier < 1) errors.Add("Grind.PerfectMultiplier must be >= 1");
             if (g.TargetDose <= 0 || g.TargetDose >= g.MaxDose) errors.Add("Grind: need 0 < TargetDose < MaxDose");

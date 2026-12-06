@@ -10,6 +10,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PantryScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using UnityEditor;
@@ -165,7 +166,17 @@ namespace BalanceSimulator
                     {
                         // the bot sets the dial once, on the target; the dose is off by up to DoseSpread grams
                         var dose = run.Grind.TargetDose + (botRandom.Value() * 2f - 1f) * DoseSpread;
-                        stepResult = GrindMechanic.Evaluate(run.Grind, run.Grind.Target, dose);
+                        var target = drink.Values[DrinkValues.GrindTarget];
+                        stepResult = GrindMechanic.Evaluate(run.Grind, target, target, dose);
+                    }
+                    else if (step == StationId.TakeCoffee)
+                    {
+                        // the bot always takes the medium roast
+                        stepResult = PantryMechanic.TakeCoffee(run.Pantry.Jars[1]);
+                    }
+                    else if (step == StationId.TakeMilk)
+                    {
+                        stepResult = PantryMechanic.TakeMilk(run.Pantry.Milks[0]);
                     }
                     else if (step == StationId.Tamp)
                     {

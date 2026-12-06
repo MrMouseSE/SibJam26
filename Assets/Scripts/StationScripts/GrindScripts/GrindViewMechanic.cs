@@ -7,6 +7,7 @@ namespace StationScripts.GrindScripts
     {
         private readonly GrindViewComponent _component;
         private GrindSettings _settings;
+        private float _target;
 
         public GrindViewMechanic(GrindViewComponent component)
         {
@@ -22,10 +23,11 @@ namespace StationScripts.GrindScripts
             c.Button.sprite = c.ButtonUp;
         }
 
-        public void Open(GrindSettings s, float setting)
+        public void Open(GrindSettings s, float setting, float target)
         {
             var c = _component.Container;
             _settings = s;
+            _target = target;
             c.Controls.SetActive(true);
             c.Panel.SetActive(true);
             c.Portafilter.enabled = true;
@@ -41,7 +43,7 @@ namespace StationScripts.GrindScripts
         {
             var c = _component.Container;
             c.Dial.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, setting));
-            var coarseness = GrindMechanic.Coarseness(_settings, setting);
+            var coarseness = GrindMechanic.Coarseness(_settings, _target, setting);
             c.Sample.sprite = coarseness == GrindCoarseness.Fine ? c.PileFine
                 : coarseness == GrindCoarseness.Medium ? c.PileMedium
                 : c.PileCoarse;

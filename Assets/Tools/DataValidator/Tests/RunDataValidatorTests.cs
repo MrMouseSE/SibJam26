@@ -107,6 +107,22 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void EmptyJars_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Pantry.Jars.Clear();
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Pantry.Jars is empty")));
+        }
+
+        [Test]
+        public void JarGrindTargetOutOfRange_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Pantry.Jars[0].GrindTarget = 1.2f;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("GrindTarget must be in (0, 1)")));
+        }
+
+        [Test]
         public void HypeBandsNotSorted_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

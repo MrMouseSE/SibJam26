@@ -56,6 +56,7 @@ namespace GameStartupScripts
                 // Per-frame work, in this order; then one frame of the game flow.
                 if (_context.Camera.IsCameraUpdating) _context.CameraMechanic.Tick(deltaTime);
                 _context.PointerMechanic.Tick();
+                _context.DragMechanic.Tick();
                 _context.Clock.Tick(deltaTime);
             }
             catch (Exception exception)

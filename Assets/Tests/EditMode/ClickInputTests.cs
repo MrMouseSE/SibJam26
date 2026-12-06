@@ -49,7 +49,7 @@ namespace Tests.EditMode
                 Name = "Test",
                 Steps = { StationId.Grind, StationId.Serve }
             });
-            var input = new ClickCounterInput(pointer, clock, stations);
+            var input = new ClickCounterInput(pointer, clock, new DragMechanic(new DragComponent(), pointer, null), stations);
 
             var task = input.NextAction(drink, CancellationToken.None);
             pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.Steam);

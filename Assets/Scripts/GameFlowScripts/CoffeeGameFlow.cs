@@ -124,6 +124,7 @@ namespace GameFlowScripts
             _game.CounterViewMechanic.ShowGuestAtCounter(guest);
             PassTicks(1);
             _game.CounterViewMechanic.ShowDrink(drink, guest);
+            _game.PantryViewMechanic.ShowDrink(drink);
 
             Stages.Stage(GameStates.Prepare);
             while (!drink.IsServed)
@@ -133,6 +134,7 @@ namespace GameFlowScripts
                 PassTicks(result.Ticks);
                 drink.Apply(station.Id, result);
                 _game.CounterViewMechanic.ShowDrink(drink, guest);
+                _game.PantryViewMechanic.ShowDrink(drink);
             }
 
             Stages.Stage(GameStates.Serve);

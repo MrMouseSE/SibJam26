@@ -11,6 +11,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PantryScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using TMPro;
@@ -45,6 +46,8 @@ namespace SceneBuilder
         private static float Waist(float s) => Horizon + (WaistAtCounter - Horizon) * s;
 
         private static Sprite _placeholder;
+        private static SpriteRenderer _hopperRenderer;
+        private static SpriteRenderer _pitcherRenderer;
 
         [MenuItem("SibJam26/Build Counter Scene")]
         public static void BuildMenu() => Debug.Log(Build());
@@ -83,16 +86,16 @@ namespace SceneBuilder
             var wasLoaded = existing.isLoaded;
             var scene = wasLoaded ? existing : EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
 
-            var removed = BuildScene(scene, places, customerSprites);
+            var removed = BuildScene(scene, places, customerSprites, run);
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry, removed {removed} missing scripts";
         }
 
-        private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites)
+        private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites, RunDescription run)
         {
             var roots = scene.GetRootGameObjects();
             var logicRoot = roots.First(r => r.name == "----Logic----");
@@ -207,6 +210,7 @@ namespace SceneBuilder
             };
             var stations = new List<StationViewContainer>();
             var grinderGeo = default(GrinderGeometry);
+            var pantryItems = new List<DragItem>();
             for (var i = 0; i < ids.Length; i++)
             {
                 var id = ids[i];
@@ -225,6 +229,20 @@ namespace SceneBuilder
                 if (id == StationId.Steam)
                 {
                     stations.Add(BuildSteamStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    continue;
+                }
+
+                if (id == StationId.TakeCoffee)
+                {
+                    stations.Add(BuildShelf(ct, id, -10.8f + i * (21.6f / 7f), -6.5f, "Кофе", 0.85f, 0.92f,
+                        run.Pantry.Jars.Select(j => j.Sprite).ToList(), DragItemKind.CoffeeJar, "Jar", pantryItems));
+                    continue;
+                }
+
+                if (id == StationId.TakeMilk)
+                {
+                    stations.Add(BuildShelf(ct, id, -10.8f + i * (21.6f / 7f), -6.5f, "Молоко", 0.66f, 0.7f,
+                        run.Pantry.Milks.Select(m => m.Sprite).ToList(), DragItemKind.MilkCarton, "Milk", pantryItems));
                     continue;
                 }
 
@@ -320,6 +338,8 @@ namespace SceneBuilder
 
             var latteArtView = BuildLatteArtView(ct);
 
+            var pantryView = BuildPantryView(ct, pantryItems);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
@@ -328,6 +348,7 @@ namespace SceneBuilder
             so.FindProperty("TampView").objectReferenceValue = tampView;
             so.FindProperty("SteamView").objectReferenceValue = steamView;
             so.FindProperty("LatteArtView").objectReferenceValue = latteArtView;
+            so.FindProperty("PantryView").objectReferenceValue = pantryView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -371,7 +392,7 @@ namespace SceneBuilder
         {
             const float scale = 0.55f;
             var bodySprite = LoadGrinderSprite("Grinder_Body");
-            var hopperSprite = LoadGrinderSprite("Grinder_Hopper_Full");
+            var hopperSprite = LoadGrinderSprite("Grinder_Hopper_Empty");
             var dialSprite = LoadGrinderSprite("Grinder_Dial");
             var buttonUp = LoadGrinderSprite("Grinder_Button_Up");
 
@@ -390,7 +411,7 @@ namespace SceneBuilder
 
             var body = SpriteObject("Body", st.transform, Vector3.zero, bodySprite, scale, 12);
             var hopperPos = Point(0.50f, 0.03f);
-            SpriteObject("Hopper", st.transform, hopperPos, hopperSprite, scale, 11);
+            _hopperRenderer = SpriteObject("Hopper", st.transform, hopperPos, hopperSprite, scale, 11);
             var dialLocal = Point(0.50f, 0.23f);
             var dial = SpriteObject("Dial", st.transform, dialLocal, dialSprite, scale, 13);
             var buttonLocal = Point(0.78f, 0.22f);
@@ -420,6 +441,72 @@ namespace SceneBuilder
                 ButtonPos = new Vector3(bx + buttonLocal.x, by + buttonLocal.y, -0.3f)
             };
             return sv;
+        }
+
+        /// <summary>A shelf slot: a board with draggable items (jars / cartons) standing on it. The shelf itself is not clickable.</summary>
+        private static StationViewContainer BuildShelf(Transform ct, StationId id, float bx, float by, string title,
+            float itemWidth, float spacing, List<Sprite> sprites, DragItemKind kind, string itemName, List<DragItem> items)
+        {
+            const float boardH = 0.18f;
+            var st = new GameObject("Station_" + id);
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = id;
+            sv.Body = Rect("Board", st.transform, new Vector3(0f, boardH / 2f, 0f), new Vector2(2.8f, boardH),
+                new Color(0.45f, 0.30f, 0.20f), 11);
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
+                title, 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+
+            for (var i = 0; i < sprites.Count; i++)
+            {
+                var sprite = sprites[i] != null ? sprites[i] : _placeholder; // real art is assigned in the asset later
+                var scale = itemWidth / sprite.bounds.size.x;
+                var x = (i - (sprites.Count - 1) / 2f) * spacing;
+                var y = boardH - sprite.bounds.min.y * scale; // stands on the board
+                var sr = SpriteObject($"{itemName}_{i}", st.transform, new Vector3(x, y, -0.02f), sprite, scale, 14);
+                var col = sr.gameObject.AddComponent<BoxCollider>();
+                col.center = sprite.bounds.center;
+                col.size = new Vector3(sprite.bounds.size.x, sprite.bounds.size.y, 0.2f);
+                var item = sr.gameObject.AddComponent<DragItem>();
+                item.Kind = kind;
+                item.Index = i;
+                item.Renderer = sr;
+                items.Add(item);
+            }
+
+            return sv;
+        }
+
+        /// <summary>The pantry view: grinder hopper, steam pitcher, pour points and all draggable items.</summary>
+        private static PantryViewContainer BuildPantryView(Transform ct, List<DragItem> items)
+        {
+            var go = new GameObject("Pantry");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<PantryViewContainer>();
+
+            var hopperTop = _hopperRenderer.transform.TransformPoint(new Vector3(0f, _hopperRenderer.sprite.bounds.max.y, 0f));
+            var pitcherTop = _pitcherRenderer.transform.TransformPoint(new Vector3(0f, _pitcherRenderer.sprite.bounds.max.y, 0f));
+
+            var hopperPour = new GameObject("HopperPour");
+            hopperPour.transform.SetParent(go.transform, false);
+            hopperPour.transform.position = new Vector3(hopperTop.x + 0.4f, hopperTop.y + 0.5f, -0.3f);
+            var pitcherPour = new GameObject("PitcherPour");
+            pitcherPour.transform.SetParent(go.transform, false);
+            pitcherPour.transform.position = new Vector3(pitcherTop.x + 0.35f, pitcherTop.y + 0.6f, -0.3f);
+
+            view.Hopper = _hopperRenderer;
+            view.HopperEmpty = LoadGrinderSprite("Grinder_Hopper_Empty");
+            view.HopperFull = LoadGrinderSprite("Grinder_Hopper_Full");
+            view.Pitcher = _pitcherRenderer;
+            view.PitcherEmpty = LoadMachineSprite("Pitcher_Empty");
+            view.PitcherMilk = LoadMachineSprite("Pitcher_Milk");
+            view.HopperPour = hopperPour.transform;
+            view.PitcherPour = pitcherPour.transform;
+            view.Items = new List<DragItem>(items);
+            EditorUtility.SetDirty(view);
+            return view;
         }
 
         private static Sprite LoadMachineSprite(string name)
@@ -549,7 +636,7 @@ namespace SceneBuilder
         {
             const float pitcherScale = 0.4f;
             const float wandScale = 0.3f;
-            var pitcherSprite = LoadMachineSprite("Pitcher_Milk");
+            var pitcherSprite = LoadMachineSprite("Pitcher_Empty");
             var wandSprite = LoadMachineSprite("SteamWand");
 
             var st = new GameObject("Station_Steam");
@@ -563,6 +650,7 @@ namespace SceneBuilder
             var pitcherW = pitcherSprite.bounds.size.x * pitcherScale;
             var pitcherH = pitcherSprite.bounds.size.y * pitcherScale;
             var pitcher = SpriteObject("Pitcher", st.transform, Vector3.zero, pitcherSprite, pitcherScale, 12);
+            _pitcherRenderer = pitcher;
             var wandPos = new Vector3(0.45f * pitcherW, pitcherH + 0.9f * wandSprite.bounds.size.y * wandScale, -0.01f);
             SpriteObject("Wand", st.transform, wandPos, wandSprite, wandScale, 13);
 

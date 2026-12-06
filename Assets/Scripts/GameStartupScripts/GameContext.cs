@@ -14,6 +14,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PantryScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 
@@ -45,6 +46,8 @@ namespace GameStartupScripts
         public readonly TampViewComponent TampView = new();
         public readonly SteamViewComponent SteamView = new();
         public readonly LatteArtViewComponent LatteArtView = new();
+        public readonly DragComponent Drag = new();
+        public readonly PantryViewComponent PantryView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -57,6 +60,8 @@ namespace GameStartupScripts
         public readonly TampViewMechanic TampViewMechanic;
         public readonly SteamViewMechanic SteamViewMechanic;
         public readonly LatteArtViewMechanic LatteArtViewMechanic;
+        public readonly DragMechanic DragMechanic;
+        public readonly PantryViewMechanic PantryViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -88,6 +93,8 @@ namespace GameStartupScripts
             TampViewMechanic = new TampViewMechanic(TampView);
             SteamViewMechanic = new SteamViewMechanic(SteamView);
             LatteArtViewMechanic = new LatteArtViewMechanic(LatteArtView, Camera);
+            DragMechanic = new DragMechanic(Drag, Pointer, Camera);
+            PantryViewMechanic = new PantryViewMechanic(PantryView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -102,6 +109,8 @@ namespace GameStartupScripts
             {
                 Stations[id] = new StubStation(id, Clock, run.StubStationQuality);
             }
+            Stations[StationId.TakeCoffee] = new TakeCoffeeStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic);
+            Stations[StationId.TakeMilk] = new TakeMilkStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic);
             Stations[StationId.Grind] = new GrindStation(Pointer, Clock, run.Grind,
                 () => RunMechanic.Place, GrindViewMechanic);
             Stations[StationId.Tamp] = new TampStation(Pointer, Clock, run.Tamp,
@@ -112,12 +121,14 @@ namespace GameStartupScripts
             Stations[StationId.Extract] = new ExtractStation(Pointer, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic);
             OrderStation = new ClickOrderStation(Pointer, Clock);
-            Counter = new ClickCounterInput(Pointer, Clock, Stations);
+            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations);
         }
 
         /// <summary>Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click).</summary>
         public void EnableAutoPlay()
         {
+            Stations[StationId.TakeCoffee] = new StubStation(StationId.TakeCoffee, Clock, Run.StubStationQuality);
+            Stations[StationId.TakeMilk] = new StubStation(StationId.TakeMilk, Clock, Run.StubStationQuality);
             Stations[StationId.Grind] = new StubStation(StationId.Grind, Clock, Run.StubStationQuality);
             Stations[StationId.Tamp] = new StubStation(StationId.Tamp, Clock, Run.StubStationQuality);
             Stations[StationId.Steam] = new StubStation(StationId.Steam, Clock, Run.StubStationQuality);

@@ -4,7 +4,7 @@ namespace StationScripts.GrindScripts
     public interface IGrindView
     {
         /// <summary>Controls on, dial angle, sample sprite, empty portafilter, hint, readout.</summary>
-        void Open(GrindSettings settings, float setting);
+        void Open(GrindSettings settings, float setting, float target);
 
         /// <summary>Dial angle and sample sprite for the setting 0..1.</summary>
         void ShowSetting(float setting);

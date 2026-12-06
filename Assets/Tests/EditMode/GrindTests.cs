@@ -16,7 +16,7 @@ namespace Tests.EditMode
         private class FakeGrindView : IGrindView
         {
             public readonly List<string> Calls = new();
-            public void Open(GrindSettings settings, float setting) => Calls.Add("Open");
+            public void Open(GrindSettings settings, float setting, float target) => Calls.Add("Open");
             public void ShowSetting(float setting) => Calls.Add("ShowSetting");
             public void ShowDose(float dose) => Calls.Add("ShowDose");
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
@@ -44,14 +44,14 @@ namespace Tests.EditMode
 
         private static DrinkInProgress NewDrink() => new(new DrinkRecipe
         {
-            Name = "Test", BasePrice = 10, Steps = { StationId.Grind, StationId.Serve }
-        });
+            Name = "Test", BasePrice = 10, Steps = { StationId.Grind, StationId.Serve },
+        }) { Values = { [DrinkValues.GrindTarget] = 0.5f } };
 
         [Test]
         public void Evaluate_PerfectGrindAndDose_MultiplierAndFullPlus()
         {
             var s = new GrindSettings();
-            var result = GrindMechanic.Evaluate(s, s.Target, s.TargetDose);
+            var result = GrindMechanic.Evaluate(s, 0.5f, 0.5f, s.TargetDose);
 
             Assert.AreEqual(s.MaxPlus, result.Lines[0].Plus, 1e-4f);
             Assert.AreEqual(s.PerfectMultiplier, result.Lines[result.Lines.Count - 1].Multiplier, 1e-4f);
@@ -63,7 +63,7 @@ namespace Tests.EditMode
         public void Evaluate_DoseOff_LessPlus()
         {
             var s = new GrindSettings();
-            var result = GrindMechanic.Evaluate(s, s.Target, s.TargetDose - 3f);
+            var result = GrindMechanic.Evaluate(s, 0.5f, 0.5f, s.TargetDose - 3f);
 
             Assert.Less(result.Lines[0].Plus, s.MaxPlus);
             Assert.GreaterOrEqual(result.Lines[0].Plus, s.MaxPlus * s.MinDoseShare - 1e-4f);
@@ -73,7 +73,7 @@ namespace Tests.EditMode
         public void Evaluate_SettingOff_LowerAccuracy_Tagged()
         {
             var s = new GrindSettings();
-            var result = GrindMechanic.Evaluate(s, s.Target - 0.2f, s.TargetDose);
+            var result = GrindMechanic.Evaluate(s, 0.5f, 0.3f, s.TargetDose);
 
             Assert.Less(result.Values[DrinkValues.GrindAccuracy], 1f);
             Assert.Greater(result.Values[DrinkValues.GrindAccuracy], 0f);

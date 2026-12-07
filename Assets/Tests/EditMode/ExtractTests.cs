@@ -21,6 +21,9 @@ namespace Tests.EditMode
             public void PlacePortafilter(DragItem item) => Calls.Add("Place");
             public void EmptyPortafilter() => Calls.Add("Empty");
             public void ShowHint(string text) => Calls.Add("Hint:" + text);
+            public void PlaceCup(DragItem cup) => Calls.Add("PlaceCup");
+            public void FillCup(UnityEngine.Sprite sprite) => Calls.Add("FillCup");
+            public void ReleaseCup() => Calls.Add("ReleaseCup");
             public void Close() => Calls.Add("Close");
         }
 
@@ -56,6 +59,13 @@ namespace Tests.EditMode
             _placeDrag.Component.Claimed = pf; // claimed by ClickCounterInput before the station starts
             var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
             return (station, pointer, clock, view, settings);
+        }
+
+        /// <summary>The player drops the cup on the drip tray slot; the station places it and waits for the gauge phases.</summary>
+        private void DropCup(FrameClock clock)
+        {
+            PortafilterTests.SetDrop(_placeDrag, DragItemKind.Cup, ControlId.ExtractCup, _created);
+            clock.Tick(0.016f);
         }
 
         private static DrinkInProgress NewDrink()
@@ -128,6 +138,10 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
+            clock.Tick(0.016f); // no cup yet: the station waits for it
+            CollectionAssert.DoesNotContain(view.Calls, "PlaceCup");
+            DropCup(clock);
+            CollectionAssert.Contains(view.Calls, "PlaceCup");
             for (var i = 0; i < 3; i++) clock.Tick(0.016f);
             Assert.AreEqual(UniTaskStatus.Pending, task.Status);
 
@@ -147,6 +161,8 @@ namespace Tests.EditMode
             Assert.IsTrue(view.Calls.Exists(c => c.StartsWith("ShowResult")));
             CollectionAssert.Contains(view.Calls, "Place");
             CollectionAssert.Contains(view.Calls, "Empty");
+            CollectionAssert.Contains(view.Calls, "FillCup");
+            CollectionAssert.Contains(view.Calls, "ReleaseCup");
             Assert.AreEqual("Close", view.Calls[view.Calls.Count - 1]);
         }
 
@@ -157,7 +173,7 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
-            clock.Tick(0.016f); // placed; the opening click is still held
+            DropCup(clock); // placed; the opening click is still held
             pointer.Held = false;
             clock.Tick(0.016f);
             pointer.Held = true;

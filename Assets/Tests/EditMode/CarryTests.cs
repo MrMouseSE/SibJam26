@@ -111,6 +111,22 @@ namespace Tests.EditMode
             Assert.AreEqual(StationId.Grind, CarryRules.StepFor(DragItemKind.Portafilter, StationId.Grind));
             Assert.IsNull(CarryRules.StepFor(DragItemKind.Portafilter, StationId.Serve));
             Assert.IsNull(CarryRules.StepFor(DragItemKind.CoffeeJar, StationId.Tamp));
+            Assert.AreEqual(StationId.LatteArt, CarryRules.StepFor(DragItemKind.Cup, StationId.LatteArt));
+            Assert.AreEqual(StationId.Serve, CarryRules.StepFor(DragItemKind.Cup, StationId.Serve));
+            Assert.IsNull(CarryRules.StepFor(DragItemKind.Cup, StationId.Tamp));
+        }
+
+        [Test]
+        public void StartsByDrop_ServeClickOnlyForWater()
+        {
+            var coffee = new DrinkInProgress(new DrinkRecipe { Name = "Test", Steps = { StationId.Extract, StationId.Serve } });
+            var water = new DrinkInProgress(new DrinkRecipe { Name = "Water", Steps = { StationId.Water, StationId.Serve } });
+
+            Assert.IsTrue(CarryRules.StartsByDrop(StationId.Serve, coffee));
+            Assert.IsFalse(CarryRules.StartsByDrop(StationId.Serve, water));
+            Assert.IsTrue(CarryRules.StartsByDrop(StationId.LatteArt, coffee));
+            Assert.IsTrue(CarryRules.StartsByDrop(StationId.Extract, coffee));
+            Assert.IsFalse(CarryRules.StartsByDrop(StationId.Steam, coffee));
         }
 
         [Test]

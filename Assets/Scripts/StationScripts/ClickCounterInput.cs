@@ -48,7 +48,7 @@ namespace StationScripts
                 }
 
                 var target = _pointer.Clicked;
-                if (target != null && target.Kind == ClickTargetKind.Station && !CarryRules.StartsByDrop(target.Station)
+                if (target != null && target.Kind == ClickTargetKind.Station && !CarryRules.StartsByDrop(target.Station, drink)
                     && _stations[target.Station].CanUse(drink))
                     return _stations[target.Station];
             }

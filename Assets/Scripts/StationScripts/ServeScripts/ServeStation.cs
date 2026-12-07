@@ -41,6 +41,7 @@ namespace StationScripts.ServeScripts
         {
             var stock = _place().Stock;
             _view.Open(drink.Recipe, stock.Cookies, stock.Chocolates);
+            _view.BringCup(drink.Recipe.Cup);
             await _focus.Enter(Id, ct);
             _view.ShowHint(DefaultHint);
             var saucerOn = false;

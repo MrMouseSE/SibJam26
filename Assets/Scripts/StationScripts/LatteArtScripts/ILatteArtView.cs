@@ -9,6 +9,15 @@ namespace StationScripts.LatteArtScripts
         /// <summary>Shows the overlay with the pattern buttons.</summary>
         void Open(LatteArtSettings s);
 
+        /// <summary>The carried cup snaps to the latte art cup spot on the counter (stays locked).</summary>
+        void PlaceCup(PointerScripts.DragItem cup);
+
+        /// <summary>The cup shows the finished drink.</summary>
+        void FinishCup(Sprite sprite);
+
+        /// <summary>The cup is unlocked; its Home is the latte art cup spot.</summary>
+        void ReleaseCup();
+
         /// <summary>Hides the buttons and places the guide dots (cup units).</summary>
         void ShowPattern(IReadOnlyList<Vector2> dots);
 

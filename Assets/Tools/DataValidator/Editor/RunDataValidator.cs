@@ -277,6 +277,8 @@ namespace DataValidator
 
                 if (serveCount != 1) errors.Add($"{where}: Serve must be present exactly once");
                 if (serveCount > 0 && r.Cup == null) errors.Add($"{where}: Cup is not set");
+                if (r.CupEmpty == null) errors.Add($"{where}: CupEmpty is not set");
+                if (r.Steps.Contains(StationId.Extract) && r.CupEspresso == null) errors.Add($"{where}: CupEspresso is not set");
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
                 if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
                     errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");

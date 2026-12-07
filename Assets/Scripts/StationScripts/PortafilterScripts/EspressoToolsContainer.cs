@@ -9,6 +9,12 @@ namespace StationScripts.PortafilterScripts
         public DragItem Portafilter;
         public DragItem Tamper;
 
+        /// <summary>The one cup of the counter.</summary>
+        public DragItem Cup;
+
+        /// <summary>The cup warmer on top of the machine: where the cup waits.</summary>
+        public Transform CupRest;
+
         /// <summary>Where the empty portafilter rests next to the grinder.</summary>
         public Transform PortafilterRest;
 

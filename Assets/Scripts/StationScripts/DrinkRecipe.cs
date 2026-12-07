@@ -12,7 +12,13 @@ namespace StationScripts
         public int BasePrice;
         public List<StationId> Steps = new();
 
-        /// <summary>The cup the drink is served in (shown on the serving tray).</summary>
+        /// <summary>The empty cup of the drink: waits on the cup warmer.</summary>
+        public Sprite CupEmpty;
+
+        /// <summary>The cup with the espresso shot.</summary>
+        public Sprite CupEspresso;
+
+        /// <summary>The finished drink in its cup (shown on the serving tray).</summary>
         public Sprite Cup;
     }
 }

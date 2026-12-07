@@ -12,6 +12,9 @@ namespace StationScripts.LatteArtScripts
         /// <summary>The three pattern buttons.</summary>
         public GameObject Buttons;
 
+        /// <summary>Where the carried cup stands on the counter during the latte art and after it.</summary>
+        public Transform LatteCupSlot;
+
         /// <summary>The cup sprite.</summary>
         public Transform Cup;
 

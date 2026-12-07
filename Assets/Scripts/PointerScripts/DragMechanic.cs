@@ -31,6 +31,13 @@ namespace PointerScripts
             }
         }
 
+        /// <summary>Changes the sprite of an item and keeps its visual center at the item origin.</summary>
+        public static void SetSprite(DragItem item, Sprite sprite)
+        {
+            item.Renderer.sprite = sprite;
+            item.Renderer.transform.localPosition = -sprite.bounds.center;
+        }
+
         /// <summary>Neither animated by a station nor out of stock.</summary>
         public static bool CanGrab(DragItem item) => !item.Locked && !item.Empty;
 

@@ -6,7 +6,7 @@ namespace StationScripts.ExtractScripts
         /// <summary>Shows the gauge with the zones (green zone shrunk by windowShare), hint text, v = 0.</summary>
         void Open(ExtractSettings settings, float windowShare);
 
-        /// <summary>Gauge value 0..1.</summary>
+        /// <summary>Gauge value 0..1; the stream runs into the cup, its sprite follows the zone.</summary>
         void ShowFill(float v);
 
         void ShowResult(string text);
@@ -16,6 +16,15 @@ namespace StationScripts.ExtractScripts
 
         /// <summary>Empty portafilter sprite; its Home is the rest spot by the grinder.</summary>
         void EmptyPortafilter();
+
+        /// <summary>The cup snaps onto the drip tray under the group (stays locked); shows the gauge hint.</summary>
+        void PlaceCup(PointerScripts.DragItem cup);
+
+        /// <summary>The stream stops and the cup shows the shot.</summary>
+        void FillCup(UnityEngine.Sprite sprite);
+
+        /// <summary>The cup is unlocked; its Home is the drip tray slot.</summary>
+        void ReleaseCup();
 
         /// <summary>Replaces the hint text.</summary>
         void ShowHint(string text);

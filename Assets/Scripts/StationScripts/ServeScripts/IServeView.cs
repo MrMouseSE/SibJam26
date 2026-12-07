@@ -8,8 +8,11 @@ namespace StationScripts.ServeScripts
     /// <summary>What the serving station needs from the screen.</summary>
     public interface IServeView
     {
-        /// <summary>Show the panel: cup sprite, compliment items visible by stock, "×N" labels, hint.</summary>
+        /// <summary>Show the panel: compliment items visible by stock, "×N" labels, hint.</summary>
         void Open(DrinkRecipe recipe, int cookies, int chocolates);
+
+        /// <summary>The persistent cup snaps to the cup spot (Home too), shows the finished drink, is unlocked.</summary>
+        void BringCup(Sprite sprite);
 
         /// <summary>World point of the saucer center on the tray.</summary>
         Vector3 TrayPoint { get; }

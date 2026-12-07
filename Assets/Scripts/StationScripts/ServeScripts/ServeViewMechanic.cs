@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace StationScripts.ServeScripts
 {
-    /// <summary>Draws the serving panel: the tray, the saucer with its cup, spoon and compliment, the flight to the guest.</summary>
+    /// <summary>Draws the serving panel: the tray, the saucer with the persistent cup, spoon and compliment, the flight to the guest.</summary>
     public class ServeViewMechanic : IServeView
     {
         private const int CupOrder = 101;
@@ -54,14 +54,22 @@ namespace StationScripts.ServeScripts
         {
             var c = _component.Container;
             c.Root.SetActive(true);
-            c.Cup.Renderer.sprite = recipe.Cup;
-            c.Cup.Renderer.transform.localPosition = -recipe.Cup.bounds.center; // the cup pivot is the visual center
             c.Cookie.gameObject.SetActive(cookies > 0);
             c.Chocolate.gameObject.SetActive(chocolates > 0);
             c.CookieCount.gameObject.SetActive(cookies > 0);
             c.ChocolateCount.gameObject.SetActive(chocolates > 0);
             c.CookieCount.text = $"×{cookies}";
             c.ChocolateCount.text = $"×{chocolates}";
+        }
+
+        public void BringCup(Sprite sprite)
+        {
+            var c = _component.Container;
+            var cup = c.Cup;
+            cup.transform.position = c.CupSpot.position;
+            cup.Home = c.CupSpot.position;
+            DragMechanic.SetSprite(cup, sprite);
+            cup.Locked = false;
         }
 
         public void PlaceSaucer(DragItem saucer)

@@ -151,6 +151,17 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void MenuRecipeWithoutEmptyCup_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1 };
+            recipe.Steps.Add(StationId.TakeCoffee);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("CupEmpty is not set")));
+        }
+
+        [Test]
         public void ServeMaxBelowMin_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

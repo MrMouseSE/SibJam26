@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using GameSystemsScripts.CameraSystem;
+using PointerScripts;
 using UnityEngine;
 
 namespace StationScripts.LatteArtScripts
@@ -11,6 +12,7 @@ namespace StationScripts.LatteArtScripts
         private readonly GameCameraComponent _camera;
         private readonly List<SpriteRenderer> _dots = new();
         private readonly List<bool> _lit = new();
+        private DragItem _cup;
 
         public LatteArtViewMechanic(LatteArtViewComponent component, GameCameraComponent camera)
         {
@@ -34,6 +36,23 @@ namespace StationScripts.LatteArtScripts
             ClearDots();
             c.Hint.text = "Выберите узор";
             c.Result.text = "";
+        }
+
+        public void PlaceCup(DragItem cup)
+        {
+            _cup = cup;
+            cup.transform.position = _component.Container.LatteCupSlot.position;
+        }
+
+        public void FinishCup(Sprite sprite)
+        {
+            DragMechanic.SetSprite(_cup, sprite);
+        }
+
+        public void ReleaseCup()
+        {
+            _cup.Home = _component.Container.LatteCupSlot.position;
+            _cup.Locked = false;
         }
 
         public void ShowPattern(IReadOnlyList<Vector2> dots)

@@ -13,6 +13,9 @@ namespace StationScripts.ServeScripts
         public DragItem Saucer, Cup, Spoon, Cookie, Chocolate;
         public TMP_Text CookieCount, ChocolateCount, Hint;
 
+        /// <summary>Where the carried cup stands in the serve close-up before it goes onto the saucer.</summary>
+        public Transform CupSpot;
+
         /// <summary>The saucer center on the tray.</summary>
         public Transform TrayCenter;
 

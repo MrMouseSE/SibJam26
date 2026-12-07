@@ -47,6 +47,13 @@ namespace StationScripts.ExtractScripts
             await _focus.Enter(Id, ct);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
 
+            // Phase 0: the player carries the cup from the warmer to the drip tray
+            _view.ShowHint("Поставьте чашку под группу");
+            DragItem cup;
+            while (!PortafilterMechanic.TryPlace(_drag, DragItemKind.Cup, ControlId.ExtractCup, out cup))
+                await _clock.NextFrame(ct);
+            _view.PlaceCup(cup);
+
             // Phase 1: the click that opened the gauge is still held
             while (_pointer.Held) await _clock.NextFrame(ct);
             // Phase 2: wait for the player to press the button again
@@ -61,12 +68,14 @@ namespace StationScripts.ExtractScripts
 
             var result = ExtractMechanic.Evaluate(_settings, v, windowShare);
             _view.ShowResult(ResultText(result));
+            _view.FillCup(drink.Recipe.CupEspresso);
 
             // the result stays on the gauge for a while
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
             _view.EmptyPortafilter();
             _drag.Release(portafilter);
+            _view.ReleaseCup();
             await _focus.Exit(ct);
             _view.Close();
             return result;

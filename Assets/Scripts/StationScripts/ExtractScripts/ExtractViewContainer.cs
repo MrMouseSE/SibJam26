@@ -31,6 +31,17 @@ namespace StationScripts.ExtractScripts
         /// <summary>Where the emptied portafilter goes back: the rest spot by the grinder.</summary>
         public Transform PortafilterRest;
 
+        /// <summary>On the drip tray under the group: where the cup stands during the shot.</summary>
+        public Transform CupSlot;
+
+        /// <summary>The coffee stream from the basket into the cup (hidden by default) and its sprites by gauge zone.</summary>
+        public SpriteRenderer Stream;
+
+        public Sprite StreamDrip, StreamGood, StreamBlond;
+
+        /// <summary>World size the stream sprite is fitted to (basket bottom to cup top).</summary>
+        public Vector2 StreamSize;
+
         public TMP_Text Hint;
         public TMP_Text Result;
     }

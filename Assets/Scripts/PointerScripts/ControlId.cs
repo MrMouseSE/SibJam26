@@ -31,6 +31,9 @@ namespace PointerScripts
         ExtractGroup, // unused since the tactile counter (2026-12-07)
 
         // the tamper basket slot (appended: scene ints depend on the order)
-        TampBasket
+        TampBasket,
+
+        // the drip tray slot of the cup under the group (appended: scene ints depend on the order)
+        ExtractCup
     }
 }

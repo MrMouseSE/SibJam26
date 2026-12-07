@@ -137,7 +137,7 @@ namespace GameStartupScripts
                 () => RunMechanic.Place.Random, TampViewMechanic, FocusMechanic);
             Stations[StationId.Steam] = new SteamStation(Pointer, Clock, run.Steam,
                 () => RunMechanic.Place.Random, SteamViewMechanic, FocusMechanic);
-            Stations[StationId.LatteArt] = new LatteArtStation(Pointer, Clock, run.LatteArt, LatteArtViewMechanic, FocusMechanic);
+            Stations[StationId.LatteArt] = new LatteArtStation(Pointer, DragMechanic, Clock, run.LatteArt, LatteArtViewMechanic, FocusMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, DragMechanic, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic);
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,

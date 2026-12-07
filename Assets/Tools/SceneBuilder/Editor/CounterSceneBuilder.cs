@@ -309,11 +309,11 @@ namespace SceneBuilder
 
             var steamView = BuildSteamView(ct);
 
-            var latteArtView = BuildLatteArtView(ct);
+            var latteArtView = BuildLatteArtView(ct, ct.Find("Station_LatteArt/LatteCupSlot"));
 
             var pantryView = BuildPantryView(ct, pantryItems, pantryCounts);
 
-            var serveView = BuildServeView(ct);
+            var serveView = BuildServeView(ct, tools);
 
             var shopView = BuildShopView(ct);
 
@@ -406,18 +406,20 @@ namespace SceneBuilder
             var extractBounds = new Bounds(extractGeo.StationBounds.center, extractGeo.StationBounds.size);
             extractBounds.Encapsulate(new Bounds(extractGeo.GroupSlot, tools.Portafilter.Renderer.bounds.size));
             extractBounds.Encapsulate(new Bounds(extractGeo.PanelPos, new Vector3(extractGeo.PanelSize.x, extractGeo.PanelSize.y, 0f)));
+            extractBounds.Encapsulate(new Bounds(extractGeo.CupRest, new Vector3(extractGeo.CupSize.x, extractGeo.CupSize.y, 0f))); // the cup on the warmer
+            extractBounds.Encapsulate(new Bounds(extractGeo.CupSlot, new Vector3(extractGeo.CupSize.x, extractGeo.CupSize.y, 0f))); // and on the drip tray
 
             focus.Frames = new[]
             {
                 Frame(StationId.Extract, extractBounds.center, extractBounds.size, extractStation, extract.transform,
-                    tools.Portafilter.transform),
+                    tools.Portafilter.transform, tools.Cup.transform),
                 Frame(StationId.Grind, grindBounds.Value.center, grindBounds.Value.size, station, grind.transform,
                     tools.Portafilter.transform),
                 Frame(StationId.Tamp, tampBounds.center, tampBounds.size, tampStation, tamp.transform,
                     tools.Portafilter.transform, tools.Tamper.transform),
                 Frame(StationId.Steam, steam.Root.transform.position, panelSize),
-                Frame(StationId.LatteArt, latteArt.Root.transform.position, panelSize),
-                Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer)
+                Frame(StationId.LatteArt, latteArt.Root.transform.position, panelSize, tools.Cup.transform),
+                Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer, tools.Cup.transform)
             };
             EditorUtility.SetDirty(focus);
             return focus;
@@ -591,6 +593,9 @@ namespace SceneBuilder
             return sprite;
         }
 
+        /// <summary>World width of the persistent cup.</summary>
+        private const float CupWidth = 1.1f;
+
         private const float PortafilterScale = 0.55f;
         private const float TamperScale = 0.55f;
 
@@ -614,6 +619,11 @@ namespace SceneBuilder
             public Bounds StationBounds;
             public Vector3 PanelPos;    // world: center of the gauge backing
             public Vector2 PanelSize;
+            public Vector3 CupRest;     // world: item origin of the cup on the cup warmer
+            public Vector3 CupSlot;     // world: item origin of the cup on the drip tray under the group
+            public Vector2 CupSize;     // world size of the persistent cup
+            public Vector3 StreamTop;   // world: the stream starts at the visible bottom of the basket
+            public Vector2 StreamSize;  // world size of the stream sprite
         }
 
         /// <summary>The tamp station on the counter: a mat that holds the portafilter (left) and the tamper (right).</summary>
@@ -698,8 +708,17 @@ namespace SceneBuilder
             var tamper = DragSprite("Tamper", go.transform, tamp.TamperPos, LoadGrinderSprite("Tamper"), tamp.TamperWidth, 16,
                 DragItemKind.Tamper);
 
+            // the one cup: waits on the cup warmer on top of the machine
+            var cupRest = new GameObject("CupRest");
+            cupRest.transform.SetParent(go.transform, false);
+            cupRest.transform.localPosition = extract.CupRest;
+            var cup = DragSprite("Cup", go.transform, extract.CupRest, LoadServeSprite("Cup_Cappuccino_Empty"), CupWidth, 15,
+                DragItemKind.Cup);
+
             tools.Portafilter = portafilter;
             tools.Tamper = tamper;
+            tools.Cup = cup;
+            tools.CupRest = cupRest.transform;
             tools.PortafilterRest = rest.transform;
             tools.PortafilterEmpty = empty;
             EditorUtility.SetDirty(tools);
@@ -804,14 +823,36 @@ namespace SceneBuilder
                 + 0.45f * emptySprite.bounds.size.y * PortafilterScale;
             var panelSize = new Vector2(3.2f, 5.0f);
             var machineTop = cy + bodyH / 2f;
+
+            // the cup warmer on top of the machine and the cup standing on it (right of center)
+            const float warmerH = 0.12f;
+            var cupSprite = LoadServeSprite("Cup_Cappuccino_Empty");
+            var cupH = cupSprite.bounds.size.y * CupWidth / cupSprite.bounds.size.x;
+            Rect("Warmer", st.transform, new Vector3(0f, bodyH / 2f + warmerH / 2f, -0.01f), new Vector2(2.6f, warmerH),
+                new Color(0.2f, 0.2f, 0.22f), 12);
+            var cupRest = new Vector3(bx + 0.7f, machineTop + warmerH + cupH / 2f, -0.21f);
+            var cupTop = machineTop + warmerH + cupH;
+
+            // the cup on the drip tray under the group: centered under the basket, 0.15 above the bottom of the machine body
+            var basketX = bx + groupX;
+            var cupSlot = new Vector3(basketX, cy - bodyH / 2f + 0.15f + cupH / 2f, -0.21f);
+            var slotTop = cy - bodyH / 2f + 0.15f + cupH;
+            var spoutBottom = slotY - 0.5f * emptySprite.bounds.size.y * PortafilterScale
+                + 0.09f * emptySprite.bounds.size.y * PortafilterScale; // the visible end of the spouts, a little above the sprite bottom
+            const float streamOverlap = 0.25f; // the stream runs a bit behind the cup, the cup hides the end
             var stationBounds = new Bounds(new Vector3(bx, cy, 0f), new Vector3(bodyW, bodyH, 0f));
             stationBounds.Encapsulate(new Vector3(bx + groupX + 0.33f * pfW, slotY - emptySprite.bounds.center.y * PortafilterScale, 0f)); // lowest point of the hanging portafilter
             geo = new ExtractGeometry
             {
                 GroupSlot = new Vector3(bx + groupX + 0.33f * pfW, slotY, -0.2f),
                 StationBounds = stationBounds,
-                PanelPos = new Vector3(bx, machineTop + 0.1f + panelSize.y / 2f, -0.3f),
-                PanelSize = panelSize
+                PanelPos = new Vector3(bx, cupTop + 0.1f + panelSize.y / 2f, -0.3f),
+                PanelSize = panelSize,
+                CupRest = cupRest,
+                CupSlot = cupSlot,
+                CupSize = new Vector2(CupWidth, cupH),
+                StreamTop = new Vector3(basketX, spoutBottom, -0.2f),
+                StreamSize = new Vector2(0.25f, Mathf.Max(spoutBottom - slotTop + streamOverlap, 0.3f))
             };
             return sv;
         }
@@ -843,6 +884,25 @@ namespace SceneBuilder
                 TextAlignmentOptions.Center, Color.white, 43);
             var result = Text("Result", ot, new Vector3(0f, -1.9f, 0f), new Vector2(3f, 0.45f), "", 2.6f,
                 TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
+
+            // the drip tray slot of the cup (the overlay is only the active / inactive switch, it is not scaled)
+            var cupSlot = new GameObject("CupSlot");
+            cupSlot.transform.SetParent(extractGo.transform, false);
+            cupSlot.transform.position = g.CupSlot;
+            ControlHit("CupHit", ot, g.CupSlot - g.PanelPos, new Vector2(1.4f, 1.4f), ControlId.ExtractCup);
+
+            // the coffee stream from the basket into the cup, the pivot is its top
+            var streamGood = LoadMachineSprite("Stream_Good");
+            var stream = SpriteObject("Stream", ot, g.StreamTop - g.PanelPos, streamGood, 1f, 14);
+            stream.transform.localScale = new Vector3(g.StreamSize.x / streamGood.bounds.size.x,
+                g.StreamSize.y / streamGood.bounds.size.y, 1f);
+            stream.gameObject.SetActive(false);
+            extractView.CupSlot = cupSlot.transform;
+            extractView.Stream = stream;
+            extractView.StreamDrip = LoadMachineSprite("Stream_Drip");
+            extractView.StreamGood = streamGood;
+            extractView.StreamBlond = LoadMachineSprite("Stream_Blond");
+            extractView.StreamSize = g.StreamSize;
             extractView.Root = overlay;
             extractView.GaugeBottom = gb;
             extractView.GaugeHeight = 3.6f;
@@ -986,6 +1046,13 @@ namespace SceneBuilder
             return sprite;
         }
 
+        /// <summary>World height of the persistent cup with its initial sprite.</summary>
+        private static float CupHeight()
+        {
+            var sprite = LoadServeSprite("Cup_Cappuccino_Empty");
+            return sprite.bounds.size.y * CupWidth / sprite.bounds.size.x;
+        }
+
         /// <summary>The latte art station from real sprites: the full cup with the foam pitcher tilted above it.</summary>
         private static StationViewContainer BuildLatteArtStation(Transform ct, float bx, float by)
         {
@@ -1003,7 +1070,11 @@ namespace SceneBuilder
 
             var cupW = cupSprite.bounds.size.x * cupScale;
             var cupH = cupSprite.bounds.size.y * cupScale;
-            var cup = SpriteObject("Cup", st.transform, new Vector3(-0.2f * cupW, 0f, 0f), cupSprite, cupScale, 12);
+            var cupX = -0.2f * cupW; // the carried cup stands here (LatteCupSlot), the old static cup sprite is gone
+            var coaster = Rect("Body", st.transform, new Vector3(cupX, 0.03f, 0f), new Vector2(1.3f, 0.1f), Color.white, 11);
+            var cupSlot = new GameObject("LatteCupSlot");
+            cupSlot.transform.SetParent(st.transform, false);
+            cupSlot.transform.localPosition = new Vector3(cupX, 0.05f + CupHeight() / 2f, -0.09f);
 
             var pitcherW = pitcherSprite.bounds.size.x * pitcherScale;
             var pitcherH = pitcherSprite.bounds.size.y * pitcherScale;
@@ -1011,8 +1082,8 @@ namespace SceneBuilder
             var pitcher = SpriteObject("Pitcher", st.transform, pitcherPos, pitcherSprite, pitcherScale, 13);
             pitcher.transform.localRotation = Quaternion.Euler(0f, 0f, -25f);
 
-            var left = Mathf.Min(cup.transform.localPosition.x - cupW / 2f, pitcherPos.x - pitcherW);
-            var right = Mathf.Max(cup.transform.localPosition.x + cupW / 2f, pitcherPos.x + pitcherW);
+            var left = Mathf.Min(cupX - cupW / 2f, pitcherPos.x - pitcherW);
+            var right = Mathf.Max(cupX + cupW / 2f, pitcherPos.x + pitcherW);
             var top = Mathf.Max(cupH, pitcherPos.y + pitcherH);
             var col = st.AddComponent<BoxCollider>();
             col.center = new Vector3((left + right) / 2f, top / 2f, 0f);
@@ -1020,7 +1091,7 @@ namespace SceneBuilder
 
             var sv = st.AddComponent<StationViewContainer>();
             sv.Station = StationId.LatteArt;
-            sv.Body = cup;
+            sv.Body = coaster;
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
                 StationTitles.Title(StationId.LatteArt), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
             return sv;
@@ -1194,7 +1265,7 @@ namespace SceneBuilder
         }
 
         /// <summary>The serving panel: tray, saucer, cup, spoon, cookie, chocolate, the guest target.</summary>
-        private static ServeViewContainer BuildServeView(Transform ct)
+        private static ServeViewContainer BuildServeView(Transform ct, EspressoToolsContainer tools)
         {
             var go = new GameObject("ServeView");
             go.transform.SetParent(ct, false);
@@ -1226,7 +1297,10 @@ namespace SceneBuilder
             var saucerSprite = LoadServeSprite("Saucer");
             const float saucerWidth = 1.7f;
             var saucer = DragSprite("Saucer", rt, new Vector3(-1.6f, 1.5f, -0.02f), saucerSprite, saucerWidth, 42, DragItemKind.Saucer);
-            var cup = DragSprite("Cup", rt, new Vector3(-1.6f, 0.35f, -0.02f), LoadServeSprite("Cup_Cappuccino_Full"), 1.05f, 43, DragItemKind.Cup);
+            // the persistent cup of the counter is brought here: CupSpot is where the panel's own cup stood
+            var cupSpot = new GameObject("CupSpot");
+            cupSpot.transform.SetParent(rt, false);
+            cupSpot.transform.localPosition = new Vector3(-1.6f, 0.35f, -0.02f);
             var spoon = DragSprite("Spoon", rt, new Vector3(-1.6f, -0.6f, -0.02f), LoadServeSprite("Spoon"), 0.9f, 44, DragItemKind.Spoon);
             spoon.transform.localRotation = Quaternion.Euler(0f, 0f, -30f);
             var cookie = DragSprite("Cookie", rt, new Vector3(-1.95f, -1.55f, -0.02f), LoadServeSprite("Compliment_Cookie"), 0.55f, 45, DragItemKind.Cookie);
@@ -1256,7 +1330,8 @@ namespace SceneBuilder
             var sw = saucerSprite.bounds.size.x; // saucer-local units: the saucer pivot is its center
             view.Root = root;
             view.Saucer = saucer;
-            view.Cup = cup;
+            view.Cup = tools.Cup;
+            view.CupSpot = cupSpot.transform;
             view.Spoon = spoon;
             view.Cookie = cookie;
             view.Chocolate = chocolate;
@@ -1273,7 +1348,7 @@ namespace SceneBuilder
             return view;
         }
 
-        private static LatteArtViewContainer BuildLatteArtView(Transform ct)
+        private static LatteArtViewContainer BuildLatteArtView(Transform ct, Transform latteCupSlot)
         {
             var go = new GameObject("LatteArtView");
             go.transform.SetParent(ct, false);
@@ -1313,6 +1388,7 @@ namespace SceneBuilder
 
             view.Root = root;
             view.Buttons = buttons;
+            view.LatteCupSlot = latteCupSlot;
             view.Cup = cup.transform;
             view.CupCenter = new Vector2(cupPos.x - 0.57f * cupScale * 1f, cupPos.y + 3.0f * cupScale);
             view.CupRadius = 2.4f * cupScale;

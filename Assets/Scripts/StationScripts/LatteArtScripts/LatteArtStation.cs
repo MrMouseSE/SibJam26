@@ -13,6 +13,7 @@ namespace StationScripts.LatteArtScripts
         private const float CupReach = 1.1f;
 
         private readonly PointerComponent _pointer;
+        private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
         private readonly LatteArtSettings _settings;
         private readonly ILatteArtView _view;
@@ -20,10 +21,11 @@ namespace StationScripts.LatteArtScripts
 
         public StationId Id => StationId.LatteArt;
 
-        public LatteArtStation(PointerComponent pointer, FrameClock clock, LatteArtSettings settings,
+        public LatteArtStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, LatteArtSettings settings,
             ILatteArtView view, IFocus focus)
         {
             _pointer = pointer;
+            _drag = drag;
             _clock = clock;
             _settings = settings;
             _view = view;
@@ -34,7 +36,9 @@ namespace StationScripts.LatteArtScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
+            var cup = _drag.Component.Claimed; // the cup dropped on the station, claimed by ClickCounterInput a moment ago
             _view.Open(_settings);
+            _view.PlaceCup(cup);
             await _focus.Enter(Id, ct);
 
             // Phase 1: pick the pattern
@@ -86,8 +90,11 @@ namespace StationScripts.LatteArtScripts
             _view.ShowResult(LatteArtMechanic.ResultText(_settings, pattern, coverage, meanDistance, milk), pattern,
                 LatteArtMechanic.Tier(_settings, quality));
 
+            _view.FinishCup(drink.Recipe.Cup);
+
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            _view.ReleaseCup();
             await _focus.Exit(ct);
             _view.Close();
             return result;

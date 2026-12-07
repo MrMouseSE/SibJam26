@@ -37,6 +37,21 @@ namespace StationScripts.GrindScripts
             return text + (setting < target ? "слишком тонко" : "слишком грубо");
         }
 
+        /// <summary>Dial angle in degrees for a setting 0..1 (finest to the left, positive).</summary>
+        public static float DialAngleOf(GrindSettings s, float setting) => Mathf.Lerp(s.DialAngle, -s.DialAngle, setting);
+
+        /// <summary>Angle of a vector in degrees: 0 is up, counter-clockwise is positive.</summary>
+        public static float PointerAngle(Vector2 fromCenter) => Mathf.Atan2(-fromCenter.x, fromCenter.y) * Mathf.Rad2Deg;
+
+        /// <summary>Setting under the pointer angle, snapped to detents; the dead zone keeps the current one.</summary>
+        public static float DialSetting(GrindSettings s, float pointerAngle, float current)
+        {
+            if (Mathf.Abs(pointerAngle) > s.DialAngle) return current;
+            var t = Mathf.InverseLerp(s.DialAngle, -s.DialAngle, pointerAngle);
+            var snapped = Mathf.Clamp01(Mathf.Round(t / s.DialDetent) * s.DialDetent);
+            return Mathf.Round(snapped * 1000f) / 1000f;
+        }
+
         public static GrindDose DoseState(GrindSettings s, float dose)
         {
             if (dose <= 0f) return GrindDose.Empty;

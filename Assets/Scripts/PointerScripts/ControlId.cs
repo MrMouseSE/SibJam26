@@ -4,8 +4,8 @@ namespace PointerScripts
     public enum ControlId
     {
         None,
-        GrindFiner,
-        GrindCoarser,
+        GrindFiner,   // unused since the crank (2026-12-07)
+        GrindCoarser, // unused since the crank (2026-12-07)
         GrindButton,
         LatteHeart,
         LatteTulip,
@@ -20,6 +20,9 @@ namespace PointerScripts
         ShopLot3,
         ShopLot4,
         ShopLot5,
-        ShopClose
+        ShopClose,
+
+        // the grinder crank (appended: scene ints depend on the order)
+        GrindDial
     }
 }

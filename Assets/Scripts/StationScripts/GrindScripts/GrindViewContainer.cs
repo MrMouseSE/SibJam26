@@ -26,6 +26,15 @@ namespace StationScripts.GrindScripts
         /// <summary>Dark panel with Hint / Dose / Result, active only during the mini-game.</summary>
         public GameObject Panel;
 
+        /// <summary>The whole grinder station (shakes while grinding).</summary>
+        public Transform Shake;
+
+        /// <summary>Placeholder stream of ground coffee from the spout to the portafilter.</summary>
+        public SpriteRenderer Stream;
+
+        /// <summary>Scale marks around the dial.</summary>
+        public GameObject Ticks;
+
         public TMP_Text Hint, Dose, Result;
     }
 }

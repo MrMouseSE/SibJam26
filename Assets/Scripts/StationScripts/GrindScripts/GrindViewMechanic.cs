@@ -1,17 +1,29 @@
+using GameSystemsScripts.CameraSystem;
 using UnityEngine;
 
 namespace StationScripts.GrindScripts
 {
-    /// <summary>Draws the grinder: dial, sample pile, button, portafilter, hint and readouts.</summary>
+    /// <summary>Draws the grinder: crank dial, scale ticks, sample pile, button, portafilter, shake, stream, hint and readouts.</summary>
     public class GrindViewMechanic : IGrindView
     {
+        private const float ShakeAmplitude = 0.02f;
+        private const float ShakeHertz = 30f;
+        private const float StreamMinWidth = 0.08f;
+        private const float StreamMaxWidth = 0.14f;
+
         private readonly GrindViewComponent _component;
+        private readonly GameCameraComponent _camera;
         private GrindSettings _settings;
         private float _target;
+        private float _targetAngle;
+        private float _angle;
+        private bool _grinding;
+        private Vector3 _home;
 
-        public GrindViewMechanic(GrindViewComponent component)
+        public GrindViewMechanic(GrindViewComponent component, GameCameraComponent camera)
         {
             _component = component;
+            _camera = camera;
         }
 
         public void SetContainer(GrindViewContainer c)
@@ -19,8 +31,11 @@ namespace StationScripts.GrindScripts
             _component.Container = c;
             c.Controls.SetActive(false);
             c.Panel.SetActive(false);
+            c.Ticks.SetActive(false);
+            c.Stream.gameObject.SetActive(false);
             c.Portafilter.enabled = false;
             c.Button.sprite = c.ButtonUp;
+            _home = c.Shake.localPosition;
         }
 
         public void Open(GrindSettings s, float setting, float target)
@@ -30,23 +45,53 @@ namespace StationScripts.GrindScripts
             _target = target;
             c.Controls.SetActive(true);
             c.Panel.SetActive(true);
+            c.Ticks.SetActive(true);
+            c.Stream.gameObject.SetActive(false);
             c.Portafilter.enabled = true;
             c.Portafilter.sprite = c.PortafilterEmpty;
             c.Button.sprite = c.ButtonUp;
-            c.Hint.text = "Ручка: − тоньше, + грубее. Зажмите кнопку — доза";
+            c.Hint.text = "Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
             c.Dose.text = $"Доза {0f:0.0} / {s.TargetDose:0} г";
             c.Result.text = "";
+            _grinding = false;
             ShowSetting(setting);
+            _angle = _targetAngle;
+            c.Dial.localRotation = Quaternion.Euler(0f, 0f, _angle);
         }
 
         public void ShowSetting(float setting)
         {
             var c = _component.Container;
-            c.Dial.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(135f, -135f, setting));
+            _targetAngle = GrindMechanic.DialAngleOf(_settings, setting);
             var coarseness = GrindMechanic.Coarseness(_settings, _target, setting);
             c.Sample.sprite = coarseness == GrindCoarseness.Fine ? c.PileFine
                 : coarseness == GrindCoarseness.Medium ? c.PileMedium
                 : c.PileCoarse;
+        }
+
+        public Vector2 DialPoint(Vector2 viewport)
+        {
+            var c = _component.Container;
+            var cam = _camera.CurrentCamera.CameraObject;
+            var ray = cam.ViewportPointToRay(viewport);
+            var center = c.Dial.position;
+            var plane = new Plane(Vector3.forward, center);
+            plane.Raycast(ray, out var distance);
+            return (Vector2)(ray.GetPoint(distance) - center);
+        }
+
+        public void Tick(float dt)
+        {
+            var c = _component.Container;
+            _angle = Mathf.LerpAngle(_angle, _targetAngle, 1f - Mathf.Exp(-20f * dt));
+            c.Dial.localRotation = Quaternion.Euler(0f, 0f, _angle);
+            if (!_grinding) return;
+            var time = Time.time * ShakeHertz;
+            var jitter = new Vector3(Mathf.PerlinNoise(time, 0.3f) - 0.5f, Mathf.PerlinNoise(0.7f, time) - 0.5f, 0f);
+            c.Shake.localPosition = _home + jitter * (2f * ShakeAmplitude);
+            var scale = c.Stream.transform.localScale;
+            scale.x = Mathf.Lerp(StreamMinWidth, StreamMaxWidth, Mathf.PerlinNoise(time, 5.1f));
+            c.Stream.transform.localScale = scale;
         }
 
         public void ShowDose(float dose)
@@ -54,6 +99,7 @@ namespace StationScripts.GrindScripts
             var c = _component.Container;
             c.Dose.text = $"Доза {dose:0.0} / {_settings.TargetDose:0} г";
             c.Button.sprite = c.ButtonDown;
+            SetGrinding(true);
             switch (GrindMechanic.DoseState(_settings, dose))
             {
                 case GrindDose.Empty: c.Portafilter.sprite = c.PortafilterEmpty; break;
@@ -69,6 +115,7 @@ namespace StationScripts.GrindScripts
             c.Result.text = text;
             c.Hint.text = "";
             c.Button.sprite = c.ButtonUp;
+            SetGrinding(false);
         }
 
         public void Close()
@@ -76,10 +123,22 @@ namespace StationScripts.GrindScripts
             var c = _component.Container;
             c.Controls.SetActive(false);
             c.Panel.SetActive(false);
+            c.Ticks.SetActive(false);
             c.Hint.text = "";
             c.Dose.text = "";
             c.Result.text = "";
             c.Portafilter.enabled = false;
+            SetGrinding(false);
+            _angle = _targetAngle;
+            c.Dial.localRotation = Quaternion.Euler(0f, 0f, _angle);
+        }
+
+        private void SetGrinding(bool on)
+        {
+            var c = _component.Container;
+            _grinding = on;
+            c.Stream.gameObject.SetActive(on);
+            if (!on) c.Shake.localPosition = _home;
         }
     }
 }

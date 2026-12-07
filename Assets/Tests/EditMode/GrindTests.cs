@@ -20,6 +20,8 @@ namespace Tests.EditMode
             public void ShowSetting(float setting) => Calls.Add("ShowSetting");
             public void ShowDose(float dose) => Calls.Add("ShowDose");
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
+            public Vector2 DialPoint(Vector2 viewport) => Vector2.up;
+            public void Tick(float dt) { }
             public void Close() => Calls.Add("Close");
         }
 
@@ -82,7 +84,34 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Station_DialClicksThenHoldButton_DoseAndSettingKept()
+        public void DialSetting_FollowsAngle_SnapsToDetent()
+        {
+            var s = new GrindSettings();
+            Assert.AreEqual(0f, GrindMechanic.DialSetting(s, 135f, 0.5f), 1e-4f);
+            Assert.AreEqual(1f, GrindMechanic.DialSetting(s, -135f, 0.5f), 1e-4f);
+            Assert.AreEqual(0.5f, GrindMechanic.DialSetting(s, 0f, 0.1f), 1e-4f);
+            var snapped = GrindMechanic.DialSetting(s, 10f, 0.1f);
+            Assert.AreEqual(Mathf.Round(snapped / s.DialDetent) * s.DialDetent, snapped, 2e-3f);
+        }
+
+        [Test]
+        public void DialSetting_DeadZone_KeepsCurrent()
+        {
+            var s = new GrindSettings();
+            Assert.AreEqual(0.3f, GrindMechanic.DialSetting(s, 170f, 0.3f), 1e-4f);
+            Assert.AreEqual(0.3f, GrindMechanic.DialSetting(s, -170f, 0.3f), 1e-4f);
+        }
+
+        [Test]
+        public void PointerAngle_UpIsZero_LeftPositive()
+        {
+            Assert.AreEqual(0f, GrindMechanic.PointerAngle(new Vector2(0f, 1f)), 1e-3f);
+            Assert.AreEqual(90f, GrindMechanic.PointerAngle(new Vector2(-1f, 0f)), 1e-3f);
+            Assert.AreEqual(-90f, GrindMechanic.PointerAngle(new Vector2(1f, 0f)), 1e-3f);
+        }
+
+        [Test]
+        public void Station_HoldButton_DoseAndSettingKept()
         {
             var settings = new GrindSettings { ResultSeconds = 0.1f };
             var pointer = new PointerComponent();
@@ -93,15 +122,8 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
-            var finer = NewControl(ControlId.GrindFiner);
-            for (var i = 0; i < 2; i++)
-            {
-                pointer.Clicked = finer;
-                clock.Tick(0.016f);
-                pointer.Clicked = null;
-            }
-
-            Assert.AreEqual(0.5f - 2 * settings.SettingStep, place.GrinderSetting, 1e-4f);
+            clock.Tick(0.016f);
+            Assert.AreEqual(0.5f, place.GrinderSetting, 1e-4f);
 
             pointer.Clicked = NewControl(ControlId.GrindButton);
             pointer.Held = true;

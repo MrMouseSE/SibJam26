@@ -100,7 +100,7 @@ namespace GameStartupScripts
             CounterViewMechanic = new CounterViewMechanic(CounterView, run);
 
             ExtractViewMechanic = new ExtractViewMechanic(ExtractView);
-            GrindViewMechanic = new GrindViewMechanic(GrindView);
+            GrindViewMechanic = new GrindViewMechanic(GrindView, Camera);
             TampViewMechanic = new TampViewMechanic(TampView);
             SteamViewMechanic = new SteamViewMechanic(SteamView);
             LatteArtViewMechanic = new LatteArtViewMechanic(LatteArtView, Camera);

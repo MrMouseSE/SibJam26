@@ -451,7 +451,9 @@ namespace SceneBuilder
             public Transform Dial;
             public SpriteRenderer Button;
             public Sprite ButtonUp;
-            public Vector3 DialPos, ButtonPos;
+            public Vector3 DialPos, ButtonPos, SpoutPos;
+            public Transform Root;
+            public Vector2 DialSize; // world size of the dial sprite
         }
 
         private static Sprite LoadGrinderSprite(string name)
@@ -525,7 +527,10 @@ namespace SceneBuilder
                 Button = button,
                 ButtonUp = buttonUp,
                 DialPos = new Vector3(bx + dialLocal.x, by + dialLocal.y, -0.3f),
-                ButtonPos = new Vector3(bx + buttonLocal.x, by + buttonLocal.y, -0.3f)
+                ButtonPos = new Vector3(bx + buttonLocal.x, by + buttonLocal.y, -0.3f),
+                SpoutPos = new Vector3(bx + Point(0.50f, 0.60f).x, by + Point(0.50f, 0.60f).y, -0.25f),
+                Root = st.transform,
+                DialSize = new Vector2(dialSprite.bounds.size.x * scale, dialSprite.bounds.size.y * scale)
             };
             return sv;
         }
@@ -1222,8 +1227,14 @@ namespace SceneBuilder
 
             var controls = new GameObject("Controls");
             controls.transform.SetParent(go.transform, false);
-            ControlButton("Finer", controls.transform, new Vector3(g.DialPos.x - 0.75f, g.DialPos.y, -0.3f), "−", ControlId.GrindFiner);
-            ControlButton("Coarser", controls.transform, new Vector3(g.DialPos.x + 0.75f, g.DialPos.y, -0.3f), "+", ControlId.GrindCoarser);
+            var dialHit = new GameObject("DialHit");
+            dialHit.transform.SetParent(controls.transform, false);
+            dialHit.transform.localPosition = g.DialPos;
+            var dialCol = dialHit.AddComponent<BoxCollider>();
+            dialCol.size = new Vector3(g.DialSize.x * 1.4f, g.DialSize.y * 1.4f, 0.2f);
+            var dialTarget = dialHit.AddComponent<ClickTarget>();
+            dialTarget.Kind = ClickTargetKind.Control;
+            dialTarget.Control = ControlId.GrindDial;
             var hit = new GameObject("ButtonHit");
             hit.transform.SetParent(controls.transform, false);
             hit.transform.localPosition = g.ButtonPos;
@@ -1233,12 +1244,37 @@ namespace SceneBuilder
             hitTarget.Kind = ClickTargetKind.Control;
             hitTarget.Control = ControlId.GrindButton;
 
+            var ticks = new GameObject("Ticks");
+            ticks.transform.SetParent(go.transform, false);
+            var tickRadius = 0.62f * g.DialSize.x;
+            var tickSettings = new GrindSettings();
+            for (var i = 0; i <= 10; i++)
+            {
+                var angle = GrindMechanic.DialAngleOf(tickSettings, i / 10f);
+                var rad = angle * Mathf.Deg2Rad;
+                var isEnd = i == 0 || i == 10;
+                var tickPos = new Vector3(g.DialPos.x - Mathf.Sin(rad) * tickRadius, g.DialPos.y + Mathf.Cos(rad) * tickRadius, -0.3f);
+                var tick = Rect("Tick" + i, ticks.transform, tickPos, new Vector2(0.05f, isEnd ? 0.32f : 0.22f),
+                    new Color(0.3f, 0.2f, 0.12f), 14); // dark on the cream body
+                tick.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            }
+
+            ticks.SetActive(false);
+
+            // the portafilter basket (left part of the sprite, 0.33 of its width from the center) sits under the spout
+            var portafilterEmpty = LoadGrinderSprite("Portafilter_Empty");
+            var pfW = portafilterEmpty.bounds.size.x * 0.55f;
+            var pfPos = new Vector3(g.SpoutPos.x + 0.33f * pfW, g.By + 0.12f, -0.2f);
+            var catchPos = new Vector3(g.SpoutPos.x, pfPos.y + 0.05f, g.SpoutPos.z);
+            var streamLength = Vector3.Distance(g.SpoutPos, catchPos);
+            var stream = Rect("Stream", go.transform, (g.SpoutPos + catchPos) / 2f, new Vector2(0.1f, streamLength),
+                new Color(0.3f, 0.18f, 0.1f), 13);
+            stream.gameObject.SetActive(false);
+
             var pileMedium = LoadGrinderSprite("GroundPile_Medium");
             var sample = SpriteObject("Sample", go.transform, new Vector3(g.Bx - 0.45f * g.W - 0.35f, g.By + 0.05f, -0.2f),
                 pileMedium, 0.55f, 13);
-            var portafilterEmpty = LoadGrinderSprite("Portafilter_Empty");
-            var portafilter = SpriteObject("Portafilter", go.transform, new Vector3(g.Bx + 0.05f, g.By + 0.12f, -0.2f),
-                portafilterEmpty, 0.55f, 14);
+            var portafilter = SpriteObject("Portafilter", go.transform, pfPos, portafilterEmpty, 0.55f, 14);
             portafilter.enabled = false;
 
             var panel = new GameObject("Panel");
@@ -1253,6 +1289,9 @@ namespace SceneBuilder
                 TextAlignmentOptions.Bottom, new Color(1f, 0.95f, 0.6f), 41);
 
             view.Controls = controls;
+            view.Shake = g.Root;
+            view.Stream = stream;
+            view.Ticks = ticks;
             view.Dial = g.Dial;
             view.Button = g.Button;
             view.ButtonUp = g.ButtonUp;

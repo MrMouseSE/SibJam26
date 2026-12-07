@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace StationScripts.GrindScripts
 {
-    /// <summary>Set the grind with the dial buttons, then hold the grinder button to dose.</summary>
+    /// <summary>Turn the dial crank, then hold the grinder button to dose.</summary>
     public class GrindStation : IStation
     {
         private readonly PointerComponent _pointer;
@@ -41,17 +41,25 @@ namespace StationScripts.GrindScripts
             _view.Open(_settings, setting, target);
             await _focus.Enter(Id, ct);
 
-            // Phase 1: dial the setting until the grinder button is pressed
+            // Phase 1: turn the crank until the grinder button is pressed
+            var dialing = false;
             while (true)
             {
-                await _clock.NextFrame(ct);
+                var dt = await _clock.NextFrame(ct);
+                _view.Tick(dt);
                 var clicked = _pointer.Clicked;
-                if (clicked == null || clicked.Kind != ClickTargetKind.Control) continue;
-                if (clicked.Control == ControlId.GrindButton) break;
-                if (clicked.Control == ControlId.GrindFiner) setting -= _settings.SettingStep;
-                else if (clicked.Control == ControlId.GrindCoarser) setting += _settings.SettingStep;
-                else continue;
-                setting = Mathf.Round(Mathf.Clamp01(setting) * 1000f) / 1000f;
+                if (clicked != null && clicked.Kind == ClickTargetKind.Control)
+                {
+                    if (clicked.Control == ControlId.GrindButton) break;
+                    if (clicked.Control == ControlId.GrindDial) dialing = true;
+                }
+
+                if (dialing && !_pointer.Held) dialing = false;
+                if (!dialing) continue;
+                var turned = GrindMechanic.DialSetting(_settings,
+                    GrindMechanic.PointerAngle(_view.DialPoint(_pointer.Viewport)), setting);
+                if (turned == setting) continue;
+                setting = turned;
                 _place().GrinderSetting = setting;
                 _view.ShowSetting(setting);
             }
@@ -60,7 +68,9 @@ namespace StationScripts.GrindScripts
             var dose = 0f;
             while (_pointer.Held && dose < _settings.MaxDose)
             {
-                dose += _settings.DoseRate * await _clock.NextFrame(ct);
+                var dt = await _clock.NextFrame(ct);
+                _view.Tick(dt);
+                dose += _settings.DoseRate * dt;
                 _view.ShowDose(Mathf.Min(dose, _settings.MaxDose));
             }
 
@@ -69,7 +79,12 @@ namespace StationScripts.GrindScripts
             _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
 
             var shown = 0f;
-            while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            while (shown < _settings.ResultSeconds)
+            {
+                var dt = await _clock.NextFrame(ct);
+                _view.Tick(dt);
+                shown += dt;
+            }
             await _focus.Exit(ct);
             _view.Close();
             return result;

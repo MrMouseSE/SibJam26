@@ -239,7 +239,8 @@ namespace DataValidator
         private static void ValidateGrind(RunDescription run, List<string> errors)
         {
             var g = run.Grind;
-            if (g.SettingStep <= 0 || g.SettingStep > 0.5f) errors.Add("Grind.SettingStep must be in (0, 0.5]");
+            if (g.DialDetent <= 0 || g.DialDetent > 0.25f) errors.Add("Grind.DialDetent must be in (0, 0.25]");
+            if (g.DialAngle <= 45f || g.DialAngle >= 180f) errors.Add("Grind.DialAngle must be in (45, 180)");
             if (g.PerfectTolerance < 0 || g.PerfectTolerance >= g.Tolerance) errors.Add("Grind: need 0 <= PerfectTolerance < Tolerance");
             if (g.PerfectMultiplier < 1) errors.Add("Grind.PerfectMultiplier must be >= 1");
             if (g.TargetDose <= 0 || g.TargetDose >= g.MaxDose) errors.Add("Grind: need 0 < TargetDose < MaxDose");

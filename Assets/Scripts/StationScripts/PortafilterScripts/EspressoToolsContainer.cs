@@ -19,5 +19,11 @@ namespace StationScripts.PortafilterScripts
         public Transform PortafilterRest;
 
         public Sprite PortafilterEmpty;
+
+        /// <summary>The one milk pitcher of the counter.</summary>
+        public DragItem Pitcher;
+
+        /// <summary>Where the pitcher waits, left of the steam wand.</summary>
+        public Transform PitcherRest;
     }
 }

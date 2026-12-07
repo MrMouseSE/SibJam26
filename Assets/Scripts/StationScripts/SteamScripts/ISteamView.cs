@@ -6,7 +6,10 @@ namespace StationScripts.SteamScripts
         /// <summary>Shows the overlay in its start state.</summary>
         void Open(SteamSettings s);
 
-        /// <summary>Moves the pitcher: depth 0 is low (tip at the surface), 1 is high (tip deep).</summary>
+        /// <summary>The carried pitcher snaps under the wand tip at the low position (stays locked).</summary>
+        void PlacePitcher(PointerScripts.DragItem pitcher);
+
+        /// <summary>Moves the pitcher item: depth 0 is low (tip at the surface), 1 is high (tip deep).</summary>
         void ShowDepth(float depth);
 
         /// <summary>Steaming frame: needle, puff and pitcher.</summary>

@@ -26,12 +26,26 @@ namespace StationScripts.PantryScripts
             var c = _component.Container;
             var active = drink != null && !drink.IsServed;
             c.Hopper.sprite = active && drink.Done.Contains(StationId.TakeCoffee) ? c.HopperFull : c.HopperEmpty;
-            c.Pitcher.sprite = active && drink.Done.Contains(StationId.TakeMilk) ? c.PitcherMilk : c.PitcherEmpty;
+            SetPitcher(c, PitcherSprite(c, drink, active));
+        }
+
+        private static Sprite PitcherSprite(PantryViewContainer c, DrinkInProgress drink, bool active)
+        {
+            if (!active || drink.Done.Contains(StationId.LatteArt)) return c.PitcherEmpty;
+            if (drink.Done.Contains(StationId.Steam)) return c.PitcherFoam;
+            return drink.Done.Contains(StationId.TakeMilk) ? c.PitcherMilk : c.PitcherEmpty;
+        }
+
+        /// <summary>The pitcher is an item: its sprite stays centered on the item origin.</summary>
+        private static void SetPitcher(PantryViewContainer c, Sprite sprite)
+        {
+            c.Pitcher.sprite = sprite;
+            c.Pitcher.transform.localPosition = -sprite.bounds.center;
         }
 
         public void FillHopper() => _component.Container.Hopper.sprite = _component.Container.HopperFull;
 
-        public void FillPitcher() => _component.Container.Pitcher.sprite = _component.Container.PitcherMilk;
+        public void FillPitcher() => SetPitcher(_component.Container, _component.Container.PitcherMilk);
 
         public void ShowStock(PantryStock stock)
         {

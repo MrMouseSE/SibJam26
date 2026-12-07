@@ -42,7 +42,7 @@ namespace ScenesOperatingScripts
             context.EspressoToolsMechanic.SetContainer(EspressoTools);
             context.ShopViewMechanic.SetContainer(ShopView);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
-            context.DragMechanic.Register(new[] { EspressoTools.Portafilter, EspressoTools.Tamper });
+            context.DragMechanic.Register(new[] { EspressoTools.Portafilter, EspressoTools.Tamper, EspressoTools.Pitcher });
         }
     }
 }

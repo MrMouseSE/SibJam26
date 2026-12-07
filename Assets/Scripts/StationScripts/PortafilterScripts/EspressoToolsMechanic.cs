@@ -19,7 +19,7 @@ namespace StationScripts.PortafilterScripts
             _component.Container = c;
         }
 
-        /// <summary>A new drink: the portafilter is empty at its rest spot, the tamper stands on its stand, the empty cup of the order waits on the warmer.</summary>
+        /// <summary>A new drink: the portafilter is empty at its rest spot, the tamper stands on its stand, the empty cup of the order waits on the warmer, the pitcher at its rest spot.</summary>
         public void ResetForDrink(DrinkRecipe order)
         {
             var c = _component.Container;
@@ -27,7 +27,8 @@ namespace StationScripts.PortafilterScripts
             c.Portafilter.Home = c.PortafilterRest.position;
             DragMechanic.SetSprite(c.Cup, order.CupEmpty);
             c.Cup.Home = c.CupRest.position;
-            foreach (var item in new[] { c.Portafilter, c.Tamper, c.Cup })
+            c.Pitcher.Home = c.PitcherRest.position;
+            foreach (var item in new[] { c.Portafilter, c.Tamper, c.Cup, c.Pitcher })
                 if (_drag.Component.Grabbed != item) _drag.Release(item);
         }
     }

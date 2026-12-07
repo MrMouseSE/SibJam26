@@ -12,6 +12,12 @@ namespace StationScripts.LatteArtScripts
         /// <summary>The carried cup snaps to the latte art cup spot on the counter (stays locked).</summary>
         void PlaceCup(PointerScripts.DragItem cup);
 
+        /// <summary>The carried pitcher snaps to the pour spot over the cup, tilted (stays locked); the pattern buttons appear.</summary>
+        void PlacePitcher(PointerScripts.DragItem pitcher);
+
+        /// <summary>Sets the hint line.</summary>
+        void ShowHint(string text);
+
         /// <summary>The cup shows the finished drink.</summary>
         void FinishCup(Sprite sprite);
 

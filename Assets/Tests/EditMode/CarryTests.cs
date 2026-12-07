@@ -114,6 +114,8 @@ namespace Tests.EditMode
             Assert.AreEqual(StationId.LatteArt, CarryRules.StepFor(DragItemKind.Cup, StationId.LatteArt));
             Assert.AreEqual(StationId.Serve, CarryRules.StepFor(DragItemKind.Cup, StationId.Serve));
             Assert.IsNull(CarryRules.StepFor(DragItemKind.Cup, StationId.Tamp));
+            Assert.AreEqual(StationId.Steam, CarryRules.StepFor(DragItemKind.Pitcher, StationId.Steam));
+            Assert.IsNull(CarryRules.StepFor(DragItemKind.Pitcher, StationId.LatteArt));
         }
 
         [Test]
@@ -126,7 +128,7 @@ namespace Tests.EditMode
             Assert.IsFalse(CarryRules.StartsByDrop(StationId.Serve, water));
             Assert.IsTrue(CarryRules.StartsByDrop(StationId.LatteArt, coffee));
             Assert.IsTrue(CarryRules.StartsByDrop(StationId.Extract, coffee));
-            Assert.IsFalse(CarryRules.StartsByDrop(StationId.Steam, coffee));
+            Assert.IsTrue(CarryRules.StartsByDrop(StationId.Steam, coffee));
         }
 
         [Test]
@@ -155,6 +157,59 @@ namespace Tests.EditMode
             clock.Tick(0.016f);
 
             Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+        }
+
+        private static DrinkInProgress MilkDoneDrink()
+        {
+            var drink = new DrinkInProgress(new DrinkRecipe
+            {
+                Name = "Test", Steps = { StationId.TakeMilk, StationId.Steam, StationId.Serve }
+            });
+            drink.Apply(StationId.TakeMilk, new StationResult());
+            return drink;
+        }
+
+        private (ClickCounterInput input, StubStation steam, PointerComponent pointer, FrameClock clock, DragMechanic drag)
+            BuildSteamInput()
+        {
+            var clock = new FrameClock();
+            var pointer = new PointerComponent();
+            var drag = PortafilterTests.NewDrag();
+            var steam = new StubStation(StationId.Steam, clock, 3f);
+            var stations = new Dictionary<StationId, IStation>
+            {
+                { StationId.Steam, steam },
+                { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
+            };
+            return (new ClickCounterInput(pointer, clock, drag, stations, new FocusTests.NoFocus()), steam, pointer, clock, drag);
+        }
+
+        [Test]
+        public void ClickCounter_ClickOnSteam_DoesNothing()
+        {
+            var (input, _, pointer, clock, _) = BuildSteamInput();
+
+            var task = input.NextAction(MilkDoneDrink(), CancellationToken.None);
+            pointer.Clicked = NewStationTarget(StationId.Steam);
+            clock.Tick(0.016f);
+
+            Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+        }
+
+        [Test]
+        public void ClickCounter_PitcherDroppedOnSteam_StartsSteam()
+        {
+            var (input, steam, _, clock, drag) = BuildSteamInput();
+            var item = NewItem(DragItemKind.Pitcher);
+
+            var task = input.NextAction(MilkDoneDrink(), CancellationToken.None);
+            drag.Component.Drop = new ItemDrop { Item = item, Target = NewStationTarget(StationId.Steam) };
+            clock.Tick(0.016f);
+
+            Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
+            Assert.AreSame(steam, task.GetAwaiter().GetResult());
+            Assert.AreSame(item, drag.Component.Claimed);
+            Assert.IsTrue(item.Locked);
         }
 
         [Test]

@@ -9,8 +9,11 @@ namespace StationScripts.SteamScripts
         /// <summary>The overlay, active only during the mini-game.</summary>
         public GameObject Root;
 
-        /// <summary>Milk pitcher, local y between PitcherLowY and PitcherHighY.</summary>
-        public SpriteRenderer Pitcher;
+        /// <summary>Where the pitcher hangs under the wand tip (world); the item origin is its visual center.</summary>
+        public Transform WandSlot;
+        public float WandSlotX;
+
+        /// <summary>Pitcher sprites while steaming; the item origin y (world) runs between PitcherLowY and PitcherHighY.</summary>
         public Sprite PitcherMilk, PitcherFoam;
         public float PitcherLowY, PitcherHighY;
 

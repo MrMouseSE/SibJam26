@@ -17,18 +17,20 @@ namespace StationScripts.SteamScripts
         private readonly SteamSettings _settings;
         private readonly Func<IRandom> _random;
         private readonly ISteamView _view;
+        private readonly DragMechanic _drag;
         private readonly IFocus _focus;
 
         public StationId Id => StationId.Steam;
 
         public SteamStation(PointerComponent pointer, FrameClock clock, SteamSettings settings,
-            Func<IRandom> random, ISteamView view, IFocus focus)
+            Func<IRandom> random, ISteamView view, DragMechanic drag, IFocus focus)
         {
             _pointer = pointer;
             _clock = clock;
             _settings = settings;
             _random = random;
             _view = view;
+            _drag = drag;
             _focus = focus;
         }
 
@@ -38,7 +40,9 @@ namespace StationScripts.SteamScripts
         {
             // one random draw, mirrored by the balance simulator
             var rate = Mathf.Lerp(_settings.HeatRateMin, _settings.HeatRateMax, _random().Value());
+            var pitcher = _drag.Component.Claimed; // the pitcher dropped on the station, claimed by ClickCounterInput a moment ago
             _view.Open(_settings);
+            _view.PlacePitcher(pitcher);
             await _focus.Enter(Id, ct);
 
             // Phase 1: the click that opened the station is still held
@@ -73,6 +77,7 @@ namespace StationScripts.SteamScripts
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            _drag.Release(pitcher); // the pitcher glides back to its rest spot
             await _focus.Exit(ct);
             _view.Close();
             return result;

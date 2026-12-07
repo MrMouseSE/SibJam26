@@ -37,17 +37,17 @@ namespace Tests.EditMode
         {
             var clock = new FrameClock();
             var pointer = new PointerComponent();
-            var steam = new StubStation(StationId.Steam, clock, 3f);
+            var milk = new StubStation(StationId.TakeMilk, clock, 3f);
             var stations = new Dictionary<StationId, IStation>
             {
-                { StationId.Steam, steam },
+                { StationId.TakeMilk, milk },
                 { StationId.LatteArt, new StubStation(StationId.LatteArt, clock, 3f) },
                 { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
             var drink = new DrinkInProgress(new DrinkRecipe
             {
                 Name = "Test",
-                Steps = { StationId.Steam, StationId.Serve }
+                Steps = { StationId.TakeMilk, StationId.Serve }
             });
             var input = new ClickCounterInput(pointer, clock, new DragMechanic(new DragComponent(), pointer, null), stations, new FocusTests.NoFocus());
 
@@ -56,10 +56,10 @@ namespace Tests.EditMode
             clock.Tick(0.016f);
             Assert.AreNotEqual(UniTaskStatus.Succeeded, task.Status);
 
-            pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.Steam);
+            pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.TakeMilk);
             clock.Tick(0.016f);
             Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
-            Assert.AreSame(steam, task.GetAwaiter().GetResult());
+            Assert.AreSame(milk, task.GetAwaiter().GetResult());
         }
 
         [Test]

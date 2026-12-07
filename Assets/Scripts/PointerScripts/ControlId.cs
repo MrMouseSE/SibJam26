@@ -34,6 +34,9 @@ namespace PointerScripts
         TampBasket,
 
         // the drip tray slot of the cup under the group (appended: scene ints depend on the order)
-        ExtractCup
+        ExtractCup,
+
+        // the milk pitcher slot above the cup of the latte art (appended: scene ints depend on the order)
+        LattePitcher
     }
 }

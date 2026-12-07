@@ -15,6 +15,9 @@ namespace StationScripts.LatteArtScripts
         /// <summary>Where the carried cup stands on the counter during the latte art and after it.</summary>
         public Transform LatteCupSlot;
 
+        /// <summary>Where the carried pitcher stands over the cup while pouring (world); the view tilts it.</summary>
+        public Transform PitcherPourSlot;
+
         /// <summary>The cup sprite.</summary>
         public Transform Cup;
 

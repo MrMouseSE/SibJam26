@@ -51,7 +51,6 @@ namespace SceneBuilder
 
         private static Sprite _placeholder;
         private static SpriteRenderer _hopperRenderer;
-        private static SpriteRenderer _pitcherRenderer;
 
         [MenuItem("SibJam26/Build Counter Scene")]
         public static void BuildMenu() => Debug.Log(Build());
@@ -216,6 +215,8 @@ namespace SceneBuilder
             var grinderGeo = default(GrinderGeometry);
             var tampGeo = default(TampGeometry);
             var extractGeo = default(ExtractGeometry);
+            var steamGeo = default(SteamGeometry);
+            var latteGeo = default(LatteGeometry);
             var pantryItems = new List<DragItem>();
             var pantryCounts = new List<TMP_Text>();
             for (var i = 0; i < ids.Length; i++)
@@ -241,7 +242,7 @@ namespace SceneBuilder
 
                 if (id == StationId.Steam)
                 {
-                    stations.Add(BuildSteamStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    stations.Add(BuildSteamStation(ct, -10.8f + i * (21.6f / 7f), -6.5f, out steamGeo));
                     continue;
                 }
 
@@ -261,7 +262,7 @@ namespace SceneBuilder
 
                 if (id == StationId.LatteArt)
                 {
-                    stations.Add(BuildLatteArtStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    stations.Add(BuildLatteArtStation(ct, -10.8f + i * (21.6f / 7f), -6.5f, out latteGeo));
                     continue;
                 }
 
@@ -299,7 +300,7 @@ namespace SceneBuilder
             view.Hud = hud;
             EditorUtility.SetDirty(view);
 
-            var tools = BuildEspressoTools(ct, extractGeo, tampGeo);
+            var tools = BuildEspressoTools(ct, extractGeo, tampGeo, steamGeo);
 
             var extractView = BuildExtractView(ct, extractGeo, tools);
 
@@ -307,17 +308,19 @@ namespace SceneBuilder
 
             var tampView = BuildTampView(ct, tampGeo, tools);
 
-            var steamView = BuildSteamView(ct);
+            var steamView = BuildSteamView(ct, steamGeo);
 
-            var latteArtView = BuildLatteArtView(ct, ct.Find("Station_LatteArt/LatteCupSlot"));
+            var latteArtView = BuildLatteArtView(ct, ct.Find("Station_LatteArt/LatteCupSlot"),
+                ct.Find("Station_LatteArt/PitcherPourSlot"), latteGeo);
 
-            var pantryView = BuildPantryView(ct, pantryItems, pantryCounts);
+            var pantryView = BuildPantryView(ct, pantryItems, pantryCounts, tools);
 
             var serveView = BuildServeView(ct, tools);
 
             var shopView = BuildShopView(ct);
 
-            var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, latteArtView, serveView, customerGo.transform);
+            var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, steamGeo,
+                latteArtView, latteGeo, serveView, customerGo.transform);
 
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
@@ -344,8 +347,8 @@ namespace SceneBuilder
         /// <summary>Focus mode: the black backdrop and one close-up frame per full-screen mini-game.</summary>
         private static FocusContainer BuildFocus(Transform ct, ExtractViewContainer extract, GrindViewContainer grind,
             TampViewContainer tamp, EspressoToolsContainer tools, ExtractGeometry extractGeo, TampGeometry tampGeo,
-            SteamViewContainer steam, LatteArtViewContainer latteArt, ServeViewContainer serve,
-            Transform customer)
+            SteamViewContainer steam, SteamGeometry steamGeo, LatteArtViewContainer latteArt, LatteGeometry latteGeo,
+            ServeViewContainer serve, Transform customer)
         {
             const float frameZ = -0.3f;
             var go = new GameObject("Focus");
@@ -409,6 +412,17 @@ namespace SceneBuilder
             extractBounds.Encapsulate(new Bounds(extractGeo.CupRest, new Vector3(extractGeo.CupSize.x, extractGeo.CupSize.y, 0f))); // the cup on the warmer
             extractBounds.Encapsulate(new Bounds(extractGeo.CupSlot, new Vector3(extractGeo.CupSize.x, extractGeo.CupSize.y, 0f))); // and on the drip tray
 
+            // steam: the station with the wand and the pitcher's rest spot, and the instruments panel above
+            var steamStation = ct.Find("Station_Steam");
+            var steamBounds = new Bounds(steamGeo.StationBounds.center, steamGeo.StationBounds.size);
+            steamBounds.Encapsulate(new Bounds(steamGeo.PanelPos, new Vector3(steamGeo.PanelSize.x, steamGeo.PanelSize.y, 0f)));
+
+            // latte art: the station, the panel above it and the pitcher waiting at its rest spot
+            var latteStation = ct.Find("Station_LatteArt");
+            var latteBounds = new Bounds(latteGeo.StationBounds.center, latteGeo.StationBounds.size);
+            latteBounds.Encapsulate(new Bounds(latteGeo.PanelPos, new Vector3(latteGeo.PanelSize.x, latteGeo.PanelSize.y, 0f)));
+            latteBounds.Encapsulate(new Bounds(tools.PitcherRest.position, tools.Pitcher.Renderer.bounds.size));
+
             focus.Frames = new[]
             {
                 Frame(StationId.Extract, extractBounds.center, extractBounds.size, extractStation, extract.transform,
@@ -417,8 +431,10 @@ namespace SceneBuilder
                     tools.Portafilter.transform),
                 Frame(StationId.Tamp, tampBounds.center, tampBounds.size, tampStation, tamp.transform,
                     tools.Portafilter.transform, tools.Tamper.transform),
-                Frame(StationId.Steam, steam.Root.transform.position, panelSize),
-                Frame(StationId.LatteArt, latteArt.Root.transform.position, panelSize, tools.Cup.transform),
+                Frame(StationId.Steam, steamBounds.center, steamBounds.size, steamStation, steam.transform,
+                    tools.Pitcher.transform),
+                Frame(StationId.LatteArt, latteBounds.center, latteBounds.size, latteStation, latteArt.transform,
+                    tools.Cup.transform, tools.Pitcher.transform),
                 Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer, tools.Cup.transform)
             };
             EditorUtility.SetDirty(focus);
@@ -554,15 +570,16 @@ namespace SceneBuilder
             return sv;
         }
 
-        /// <summary>The pantry view: grinder hopper, steam pitcher, pour points and all draggable items.</summary>
-        private static PantryViewContainer BuildPantryView(Transform ct, List<DragItem> items, List<TMP_Text> counts)
+        /// <summary>The pantry view: grinder hopper, the persistent milk pitcher, pour points and all draggable items.</summary>
+        private static PantryViewContainer BuildPantryView(Transform ct, List<DragItem> items, List<TMP_Text> counts,
+            EspressoToolsContainer tools)
         {
             var go = new GameObject("Pantry");
             go.transform.SetParent(ct, false);
             var view = go.AddComponent<PantryViewContainer>();
 
             var hopperTop = _hopperRenderer.transform.TransformPoint(new Vector3(0f, _hopperRenderer.sprite.bounds.max.y, 0f));
-            var pitcherTop = _pitcherRenderer.transform.TransformPoint(new Vector3(0f, _pitcherRenderer.sprite.bounds.max.y, 0f));
+            var pitcherTop = new Vector3(tools.Pitcher.transform.position.x, tools.Pitcher.Renderer.bounds.max.y, 0f); // above the rest spot
 
             var hopperPour = new GameObject("HopperPour");
             hopperPour.transform.SetParent(go.transform, false);
@@ -574,9 +591,10 @@ namespace SceneBuilder
             view.Hopper = _hopperRenderer;
             view.HopperEmpty = LoadGrinderSprite("Grinder_Hopper_Empty");
             view.HopperFull = LoadGrinderSprite("Grinder_Hopper_Full");
-            view.Pitcher = _pitcherRenderer;
+            view.Pitcher = tools.Pitcher.Renderer;
             view.PitcherEmpty = LoadMachineSprite("Pitcher_Empty");
             view.PitcherMilk = LoadMachineSprite("Pitcher_Milk");
+            view.PitcherFoam = LoadMachineSprite("Pitcher_Foam");
             view.HopperPour = hopperPour.transform;
             view.PitcherPour = pitcherPour.transform;
             view.Items = new List<DragItem>(items);
@@ -610,6 +628,29 @@ namespace SceneBuilder
             public float BasketX, BasketTop;
             public Bounds StationBounds;
             public Vector3 PanelPos;    // world: center of the instruments backing
+            public Vector2 PanelSize;
+        }
+
+        /// <summary>World width of the persistent milk pitcher is its Pitcher_Empty sprite width times this.</summary>
+        private const float PitcherItemScale = 0.4f;
+
+        private struct SteamGeometry
+        {
+            public Vector3 WandSlot;    // world: item origin of the pitcher hanging under the wand (low position x)
+            public Vector3 PitcherRest; // world: item origin of the pitcher waiting left of the wand
+            public float PitcherW, PitcherH; // world size of the persistent pitcher
+            public Vector3 Tip;         // world: the wand tip
+            public float LowY, HighY;   // world: pitcher item origin y, tip at the surface .. tip deep
+            public Bounds StationBounds;
+            public Vector3 PanelPos;    // world: center of the instruments backing
+            public Vector2 PanelSize;
+        }
+
+        private struct LatteGeometry
+        {
+            public Vector3 PitcherSlot; // world: item origin of the tilted pitcher over the cup
+            public Bounds StationBounds;
+            public Vector3 PanelPos;    // world: center of the panel backing
             public Vector2 PanelSize;
         }
 
@@ -691,7 +732,8 @@ namespace SceneBuilder
         }
 
         /// <summary>The persistent tools of the counter: the portafilter at its rest spot and the tamper on the mat.</summary>
-        private static EspressoToolsContainer BuildEspressoTools(Transform ct, ExtractGeometry extract, TampGeometry tamp)
+        private static EspressoToolsContainer BuildEspressoTools(Transform ct, ExtractGeometry extract, TampGeometry tamp,
+            SteamGeometry steam)
         {
             var go = new GameObject("EspressoTools");
             go.transform.SetParent(ct, false);
@@ -715,6 +757,15 @@ namespace SceneBuilder
             var cup = DragSprite("Cup", go.transform, extract.CupRest, LoadServeSprite("Cup_Cappuccino_Empty"), CupWidth, 15,
                 DragItemKind.Cup);
 
+            // the one milk pitcher: waits left of the steam wand
+            var pitcherRest = new GameObject("PitcherRest");
+            pitcherRest.transform.SetParent(go.transform, false);
+            pitcherRest.transform.localPosition = steam.PitcherRest;
+            var pitcher = DragSprite("Pitcher", go.transform, steam.PitcherRest, LoadMachineSprite("Pitcher_Empty"), steam.PitcherW, 14,
+                DragItemKind.Pitcher);
+
+            tools.Pitcher = pitcher;
+            tools.PitcherRest = pitcherRest.transform;
             tools.Portafilter = portafilter;
             tools.Tamper = tamper;
             tools.Cup = cup;
@@ -930,10 +981,9 @@ namespace SceneBuilder
             return sprite;
         }
 
-        /// <summary>The steam station from real sprites: the milk pitcher with the wand hanging over it.</summary>
-        private static StationViewContainer BuildSteamStation(Transform ct, float bx, float by)
+        /// <summary>The steam station from real sprites: the wand over the pitcher slot; the pitcher itself is a carried item.</summary>
+        private static StationViewContainer BuildSteamStation(Transform ct, float bx, float by, out SteamGeometry geo)
         {
-            const float pitcherScale = 0.4f;
             const float wandScale = 0.3f;
             var pitcherSprite = LoadMachineSprite("Pitcher_Empty");
             var wandSprite = LoadMachineSprite("SteamWand");
@@ -945,30 +995,60 @@ namespace SceneBuilder
             target.Kind = ClickTargetKind.Station;
             target.Station = StationId.Steam;
 
-            // pitcher pivot: bottom center; the wand pivot is near its top-right, its tip hangs over the pitcher
-            var pitcherW = pitcherSprite.bounds.size.x * pitcherScale;
-            var pitcherH = pitcherSprite.bounds.size.y * pitcherScale;
-            var pitcher = SpriteObject("Pitcher", st.transform, Vector3.zero, pitcherSprite, pitcherScale, 12);
-            _pitcherRenderer = pitcher;
-            var wandPos = new Vector3(0.45f * pitcherW, pitcherH + 0.9f * wandSprite.bounds.size.y * wandScale, -0.01f);
-            SpriteObject("Wand", st.transform, wandPos, wandSprite, wandScale, 13);
+            // the pitcher item stands under the wand: its visual center is where the old pitcher sprite was (pivot: bottom center)
+            var pitcherW = pitcherSprite.bounds.size.x * PitcherItemScale;
+            var pitcherH = pitcherSprite.bounds.size.y * PitcherItemScale;
+            var slotY = by + pitcherSprite.bounds.center.y * PitcherItemScale;
+            var wandSlot = new Vector3(bx, slotY, -0.2f);
+            var restPos = new Vector3(bx - 0.95f, slotY, -0.2f);
 
-            var left = Mathf.Min(-pitcherW / 2f, wandPos.x + wandSprite.bounds.min.x * wandScale);
+            // the wand pivot is near its top-right, its tip hangs over the pitcher slot
+            var wandPos = new Vector3(0.45f * pitcherW, pitcherH + 0.9f * wandSprite.bounds.size.y * wandScale, -0.01f);
+            var wand = SpriteObject("Wand", st.transform, wandPos, wandSprite, wandScale, 13);
+
+            // the tip is assumed near the bottom-left of the wand sprite
+            var tip = new Vector3(
+                bx + wandPos.x + wandSprite.bounds.min.x * wandScale + 0.15f * wandSprite.bounds.size.x * wandScale,
+                by + wandPos.y + wandSprite.bounds.min.y * wandScale + 0.05f * wandSprite.bounds.size.y * wandScale, -0.3f);
+
+            // pitcher item origin y: the pitcher top from tip + 0.07 (tip at the surface) to tip + 0.45 (deep)
+            var lowY = tip.y + 0.07f - pitcherH / 2f;
+            var highY = tip.y + 0.45f - pitcherH / 2f;
+
+            // the collider covers the wand slot, the rest spot and the highest pitcher position
+            var left = Mathf.Min(-0.95f - pitcherW / 2f, wandPos.x + wandSprite.bounds.min.x * wandScale);
             var right = Mathf.Max(pitcherW / 2f, wandPos.x + wandSprite.bounds.max.x * wandScale);
-            var top = Mathf.Max(pitcherH, wandPos.y + wandSprite.bounds.max.y * wandScale);
+            var top = Mathf.Max(pitcherH, Mathf.Max(wandPos.y + wandSprite.bounds.max.y * wandScale, highY + pitcherH / 2f - by));
             var col = st.AddComponent<BoxCollider>();
             col.center = new Vector3((left + right) / 2f, top / 2f, 0f);
             col.size = new Vector3(right - left, top, 0.2f);
 
             var sv = st.AddComponent<StationViewContainer>();
             sv.Station = StationId.Steam;
-            sv.Body = pitcher;
+            sv.Body = wand;
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
                 StationTitles.Title(StationId.Steam), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+
+            // the instruments panel stands right above the station, 0.1 over the wand top
+            var panelSize = new Vector2(3.6f, 3.4f);
+            geo = new SteamGeometry
+            {
+                WandSlot = wandSlot,
+                PitcherRest = restPos,
+                PitcherW = pitcherW,
+                PitcherH = pitcherH,
+                Tip = tip,
+                LowY = lowY,
+                HighY = highY,
+                StationBounds = new Bounds(new Vector3(bx + (left + right) / 2f, by + top / 2f, 0f), new Vector3(right - left, top, 0f)),
+                PanelPos = new Vector3(bx, by + top + 0.1f + panelSize.y / 2f, -0.3f),
+                PanelSize = panelSize
+            };
             return sv;
         }
 
-        private static SteamViewContainer BuildSteamView(Transform ct)
+        /// <summary>The steam instruments panel above the station: thermometer, milk inset, texts; the puff at the wand tip.</summary>
+        private static SteamViewContainer BuildSteamView(Transform ct, SteamGeometry g)
         {
             var go = new GameObject("SteamView");
             go.transform.SetParent(ct, false);
@@ -976,53 +1056,42 @@ namespace SceneBuilder
 
             var root = new GameObject("Root");
             root.transform.SetParent(go.transform, false);
-            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            root.transform.position = g.PanelPos;
             var rt = root.transform;
-            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
-            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Молоко паром", 3.2f,
+            Rect("Backing", rt, Vector3.zero, g.PanelSize, new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", rt, new Vector3(0f, 1.4f, 0f), new Vector2(3.4f, 0.5f), "Молоко паром", 3.0f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
-            // wand: pivot near its top-right, the tip is assumed near the bottom-left of the sprite
-            const float wandScale = 0.7f;
-            var wandSprite = LoadMachineSprite("SteamWand");
-            var wandPos = new Vector3(1.5f, 2.7f, 0f);
-            SpriteObject("Wand", rt, wandPos, wandSprite, wandScale, 42);
-            var tip = new Vector3(
-                wandPos.x + wandSprite.bounds.min.x * wandScale + 0.15f * wandSprite.bounds.size.x * wandScale,
-                wandPos.y + wandSprite.bounds.min.y * wandScale + 0.05f * wandSprite.bounds.size.y * wandScale, 0f);
-
-            // pitcher: pivot bottom center, top at tip.y + 0.15 (tip in the milk) .. tip.y + 0.9 (deep)
-            const float pitcherScale = 0.65f;
-            var pitcherMilk = LoadMachineSprite("Pitcher_Milk");
-            var pitcherH = pitcherMilk.bounds.size.y * pitcherScale;
-            var lowY = tip.y + 0.15f - pitcherH;
-            var highY = tip.y + 0.9f - pitcherH;
-            var pitcher = SpriteObject("Pitcher", rt, new Vector3(tip.x, lowY, 0f), pitcherMilk, pitcherScale, 41);
-
+            // the puff at the counter wand tip (a child of the view, not of the panel)
             var puffFrames = new[] { LoadMachineSprite("Steam_Puff_1"), LoadMachineSprite("Steam_Puff_2"), LoadMachineSprite("Steam_Puff_3") };
-            var puff = SpriteObject("Puff", rt, tip, puffFrames[0], 0.35f, 43);
+            var puff = SpriteObject("Puff", go.transform, g.Tip, puffFrames[0], 0.18f, 43);
             puff.gameObject.SetActive(false); // the view toggles the object, not the renderer
 
             // thermometer: the dial pivot is the face center, the needle pivot is its hub
-            var dial = SpriteObject("Thermometer", rt, new Vector3(-1.7f, 1.6f, 0f), LoadMachineSprite("Thermometer_Dial"), 0.8f, 41);
+            var dial = SpriteObject("Thermometer", rt, new Vector3(-0.85f, 0.05f, 0f), LoadMachineSprite("Thermometer_Dial"), 0.65f, 41);
             var needle = SpriteObject("Needle", dial.transform, Vector3.zero, LoadMachineSprite("Thermometer_Needle"), 1f, 42);
             needle.transform.localRotation = Quaternion.Euler(0f, 0f, 125f);
 
             // top-view inset of the milk surface
             var topRaw = LoadLatteArtSprite("PitcherTop_Raw");
-            var inset = SpriteObject("Inset", rt, new Vector3(1.6f, -1.9f, 0f), topRaw, 0.18f, 41);
+            var inset = SpriteObject("Inset", rt, new Vector3(0.95f, 0.05f, 0f), topRaw, 0.14f, 41);
 
-            var result = Text("Result", rt, new Vector3(0f, -2.2f, 0f), new Vector2(4.6f, 0.45f), "", 2.6f,
+            var result = Text("Result", rt, new Vector3(0f, -0.85f, 0f), new Vector2(3.4f, 0.4f), "", 2.2f,
                 TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
-            var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.7f), "", 1.9f,
+            var hint = Text("Hint", rt, new Vector3(0f, -1.3f, 0f), new Vector2(3.4f, 0.6f), "", 1.5f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
+            var wandSlot = new GameObject("WandSlot");
+            wandSlot.transform.SetParent(go.transform, false);
+            wandSlot.transform.position = g.WandSlot;
+
             view.Root = root;
-            view.Pitcher = pitcher;
-            view.PitcherMilk = pitcherMilk;
+            view.WandSlot = wandSlot.transform;
+            view.WandSlotX = g.WandSlot.x;
+            view.PitcherMilk = LoadMachineSprite("Pitcher_Milk");
             view.PitcherFoam = LoadMachineSprite("Pitcher_Foam");
-            view.PitcherLowY = lowY;
-            view.PitcherHighY = highY;
+            view.PitcherLowY = g.LowY;
+            view.PitcherHighY = g.HighY;
             view.Needle = needle.transform;
             view.Puff = puff;
             view.PuffFrames = puffFrames;
@@ -1053,8 +1122,8 @@ namespace SceneBuilder
             return sprite.bounds.size.y * CupWidth / sprite.bounds.size.x;
         }
 
-        /// <summary>The latte art station from real sprites: the full cup with the foam pitcher tilted above it.</summary>
-        private static StationViewContainer BuildLatteArtStation(Transform ct, float bx, float by)
+        /// <summary>The latte art station from real sprites: the cup spot and the pour slot of the carried pitcher above it.</summary>
+        private static StationViewContainer BuildLatteArtStation(Transform ct, float bx, float by, out LatteGeometry geo)
         {
             const float cupScale = 0.5f;
             const float pitcherScale = 0.3f;
@@ -1076,15 +1145,24 @@ namespace SceneBuilder
             cupSlot.transform.SetParent(st.transform, false);
             cupSlot.transform.localPosition = new Vector3(cupX, 0.05f + CupHeight() / 2f, -0.09f);
 
+            // where the old static tilted pitcher stood: the slot is its visual center (the carried pitcher is tilted by the view)
             var pitcherW = pitcherSprite.bounds.size.x * pitcherScale;
-            var pitcherH = pitcherSprite.bounds.size.y * pitcherScale;
-            var pitcherPos = new Vector3(0.55f * cupW + 0.3f * pitcherW, 0.8f * cupH, -0.01f);
-            var pitcher = SpriteObject("Pitcher", st.transform, pitcherPos, pitcherSprite, pitcherScale, 13);
-            pitcher.transform.localRotation = Quaternion.Euler(0f, 0f, -25f);
+            var pitcherPos = new Vector3(0.55f * cupW + 0.3f * pitcherW - 0.7f, 0.8f * cupH - 0.3f, -0.01f); // the spout just over the carried cup's rim
+            var tilt = -25f * Mathf.Deg2Rad;
+            var center = (Vector2)pitcherSprite.bounds.center * pitcherScale;
+            var slotLocal = new Vector2(
+                pitcherPos.x + center.x * Mathf.Cos(tilt) - center.y * Mathf.Sin(tilt),
+                pitcherPos.y + center.x * Mathf.Sin(tilt) + center.y * Mathf.Cos(tilt));
+            var pourSlot = new GameObject("PitcherPourSlot");
+            pourSlot.transform.SetParent(st.transform, false);
+            pourSlot.transform.position = new Vector3(bx + slotLocal.x, by + slotLocal.y, -0.25f);
 
-            var left = Mathf.Min(cupX - cupW / 2f, pitcherPos.x - pitcherW);
-            var right = Mathf.Max(cupX + cupW / 2f, pitcherPos.x + pitcherW);
-            var top = Mathf.Max(cupH, pitcherPos.y + pitcherH);
+            // the collider covers the cup and the tilted persistent pitcher over it
+            var itemSprite = LoadMachineSprite("Pitcher_Empty");
+            var reach = 0.5f * PitcherItemScale * itemSprite.bounds.size.magnitude;
+            var left = Mathf.Min(cupX - cupW / 2f, slotLocal.x - reach);
+            var right = Mathf.Max(cupX + cupW / 2f, slotLocal.x + reach);
+            var top = Mathf.Max(cupH, slotLocal.y + reach);
             var col = st.AddComponent<BoxCollider>();
             col.center = new Vector3((left + right) / 2f, top / 2f, 0f);
             col.size = new Vector3(right - left, top, 0.2f);
@@ -1094,6 +1172,16 @@ namespace SceneBuilder
             sv.Body = coaster;
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
                 StationTitles.Title(StationId.LatteArt), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+
+            // the panel stands right above the station, 0.1 over the collider top
+            var panelSize = new Vector2(5f, 6.3f);
+            geo = new LatteGeometry
+            {
+                PitcherSlot = pourSlot.transform.position,
+                StationBounds = new Bounds(new Vector3(bx + (left + right) / 2f, by + top / 2f, 0f), new Vector3(right - left, top, 0f)),
+                PanelPos = new Vector3(bx, by + top + 0.1f + panelSize.y / 2f, -0.3f),
+                PanelSize = panelSize
+            };
             return sv;
         }
 
@@ -1348,7 +1436,8 @@ namespace SceneBuilder
             return view;
         }
 
-        private static LatteArtViewContainer BuildLatteArtView(Transform ct, Transform latteCupSlot)
+        private static LatteArtViewContainer BuildLatteArtView(Transform ct, Transform latteCupSlot, Transform pitcherPourSlot,
+            LatteGeometry g)
         {
             var go = new GameObject("LatteArtView");
             go.transform.SetParent(ct, false);
@@ -1356,9 +1445,13 @@ namespace SceneBuilder
 
             var root = new GameObject("Root");
             root.transform.SetParent(go.transform, false);
-            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            root.transform.position = g.PanelPos;
             var rt = root.transform;
-            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Rect("Backing", rt, Vector3.zero, g.PanelSize, new Color(0f, 0f, 0f, 0.7f), 40);
+
+            // the drop zone of the carried pitcher: over the cup top, in front of the station collider (world z -0.3)
+            ControlHit("PitcherHit", rt, new Vector3(g.PitcherSlot.x - g.PanelPos.x, g.PitcherSlot.y - g.PanelPos.y, 0f),
+                new Vector2(1.4f, 1.4f), ControlId.LattePitcher);
             Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Латте-арт", 3.2f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
@@ -1389,6 +1482,7 @@ namespace SceneBuilder
             view.Root = root;
             view.Buttons = buttons;
             view.LatteCupSlot = latteCupSlot;
+            view.PitcherPourSlot = pitcherPourSlot;
             view.Cup = cup.transform;
             view.CupCenter = new Vector2(cupPos.x - 0.57f * cupScale * 1f, cupPos.y + 3.0f * cupScale);
             view.CupRadius = 2.4f * cupScale;

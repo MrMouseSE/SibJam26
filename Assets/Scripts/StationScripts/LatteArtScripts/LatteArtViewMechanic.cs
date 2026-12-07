@@ -8,6 +8,8 @@ namespace StationScripts.LatteArtScripts
     /// <summary>Draws the latte art overlay: cup, guide dots, pour marker and result art.</summary>
     public class LatteArtViewMechanic : ILatteArtView
     {
+        private const float PitcherTilt = -25f;
+
         private readonly LatteArtViewComponent _component;
         private readonly GameCameraComponent _camera;
         private readonly List<SpriteRenderer> _dots = new();
@@ -30,12 +32,26 @@ namespace StationScripts.LatteArtScripts
         {
             var c = _component.Container;
             c.Root.SetActive(true);
-            c.Buttons.SetActive(true);
+            c.Buttons.SetActive(false);
             c.Art.gameObject.SetActive(false);
             c.Marker.gameObject.SetActive(false);
             ClearDots();
-            c.Hint.text = "Выберите узор";
+            c.Hint.text = "";
             c.Result.text = "";
+        }
+
+        public void PlacePitcher(DragItem pitcher)
+        {
+            var c = _component.Container;
+            pitcher.transform.position = c.PitcherPourSlot.position;
+            pitcher.transform.rotation = Quaternion.Euler(0f, 0f, PitcherTilt);
+            c.Buttons.SetActive(true);
+            c.Hint.text = "Выберите узор";
+        }
+
+        public void ShowHint(string text)
+        {
+            _component.Container.Hint.text = text;
         }
 
         public void PlaceCup(DragItem cup)

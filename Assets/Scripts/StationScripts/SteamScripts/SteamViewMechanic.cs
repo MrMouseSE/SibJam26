@@ -1,8 +1,9 @@
+using PointerScripts;
 using UnityEngine;
 
 namespace StationScripts.SteamScripts
 {
-    /// <summary>Draws the steam overlay: wand, pitcher, thermometer, puff and the milk inset.</summary>
+    /// <summary>Draws the steam instruments: thermometer, puff and the milk inset; moves the pitcher item.</summary>
     public class SteamViewMechanic : ISteamView
     {
         private const float FoamSpriteFrom = 0.2f;
@@ -11,6 +12,7 @@ namespace StationScripts.SteamScripts
         private readonly SteamViewComponent _component;
         private SteamSettings _settings;
         private int _puffCalls;
+        private DragItem _pitcher;
 
         public SteamViewMechanic(SteamViewComponent component)
         {
@@ -29,20 +31,24 @@ namespace StationScripts.SteamScripts
             _settings = s;
             _puffCalls = 0;
             c.Root.SetActive(true);
-            c.Pitcher.sprite = c.PitcherMilk;
             c.Puff.gameObject.SetActive(false);
             SetNeedle(c, s, s.StartTemp);
             c.Inset.sprite = c.TopRaw;
-            ShowDepth(0f);
             c.Hint.text = "Зажмите — пар. Мышь ниже — воздух (пена), выше — глубже (нагрев). Цель 60–65 °C";
             c.Result.text = "";
+        }
+
+        public void PlacePitcher(DragItem pitcher)
+        {
+            _pitcher = pitcher;
+            ShowDepth(0f);
         }
 
         public void ShowDepth(float depth)
         {
             var c = _component.Container;
-            var p = c.Pitcher.transform.localPosition;
-            c.Pitcher.transform.localPosition = new Vector3(p.x, Mathf.Lerp(c.PitcherLowY, c.PitcherHighY, depth), p.z);
+            var p = _pitcher.transform.position;
+            _pitcher.transform.position = new Vector3(c.WandSlotX, Mathf.Lerp(c.PitcherLowY, c.PitcherHighY, depth), p.z);
         }
 
         public void ShowSteam(float temp, float foam, float depth)
@@ -50,7 +56,8 @@ namespace StationScripts.SteamScripts
             var c = _component.Container;
             ShowDepth(depth);
             SetNeedle(c, _settings, temp);
-            c.Pitcher.sprite = foam > FoamSpriteFrom ? c.PitcherFoam : c.PitcherMilk;
+            var sprite = foam > FoamSpriteFrom ? c.PitcherFoam : c.PitcherMilk;
+            if (_pitcher.Renderer.sprite != sprite) DragMechanic.SetSprite(_pitcher, sprite);
             c.Puff.gameObject.SetActive(true);
             c.Puff.sprite = c.PuffFrames[_puffCalls / PuffEveryCalls % c.PuffFrames.Length];
             _puffCalls++;

@@ -11,6 +11,7 @@ namespace PointerScripts
         Cookie,
         Chocolate,
         Portafilter,
-        Tamper
+        Tamper,
+        Pitcher
     }
 }

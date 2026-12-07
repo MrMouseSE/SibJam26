@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
+using StationScripts.PortafilterScripts;
 using UnityEngine;
 
 namespace StationScripts.LatteArtScripts
@@ -40,6 +41,17 @@ namespace StationScripts.LatteArtScripts
             _view.Open(_settings);
             _view.PlaceCup(cup);
             await _focus.Enter(Id, ct);
+
+            // Phase 0: the pitcher is carried with the mouse over the cup
+            _view.ShowHint("Принесите питчер с молоком");
+            DragItem pitcher;
+            while (true)
+            {
+                await _clock.NextFrame(ct);
+                if (PortafilterMechanic.TryPlace(_drag, DragItemKind.Pitcher, ControlId.LattePitcher, out pitcher)) break;
+            }
+
+            _view.PlacePitcher(pitcher);
 
             // Phase 1: pick the pattern
             LattePattern pattern;
@@ -94,6 +106,8 @@ namespace StationScripts.LatteArtScripts
 
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            pitcher.transform.rotation = Quaternion.identity; // stands upright again
+            _drag.Release(pitcher); // the pitcher glides back to its rest spot
             _view.ReleaseCup();
             await _focus.Exit(ct);
             _view.Close();

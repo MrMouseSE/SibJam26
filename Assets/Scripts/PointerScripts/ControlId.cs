@@ -23,6 +23,11 @@ namespace PointerScripts
         ShopClose,
 
         // the grinder crank (appended: scene ints depend on the order)
-        GrindDial
+        GrindDial,
+
+        // portafilter slots of the close-ups
+        GrindHolder,
+        TampMat,
+        ExtractGroup
     }
 }

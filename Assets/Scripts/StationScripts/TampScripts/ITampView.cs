@@ -15,6 +15,12 @@ namespace StationScripts.TampScripts
         /// <summary>Shows the tamped or uneven puck and the result text.</summary>
         void ShowResult(string text, bool channel);
 
+        /// <summary>The portafilter sits in its slot (locked); shows the working hint.</summary>
+        void PlacePortafilter(PointerScripts.DragItem item);
+
+        /// <summary>Replaces the hint text.</summary>
+        void ShowHint(string text);
+
         void Close();
     }
 }

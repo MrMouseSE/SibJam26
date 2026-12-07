@@ -6,6 +6,7 @@ using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
+using StationScripts.PortafilterScripts;
 using UnityEngine;
 
 namespace StationScripts.ExtractScripts
@@ -14,6 +15,7 @@ namespace StationScripts.ExtractScripts
     public class ExtractStation : IStation
     {
         private readonly PointerComponent _pointer;
+        private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
         private readonly ExtractSettings _settings;
         private readonly Func<IRandom> _random;
@@ -22,10 +24,11 @@ namespace StationScripts.ExtractScripts
 
         public StationId Id => StationId.Extract;
 
-        public ExtractStation(PointerComponent pointer, FrameClock clock, ExtractSettings settings,
+        public ExtractStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, ExtractSettings settings,
             Func<IRandom> random, IExtractView view, IFocus focus)
         {
             _pointer = pointer;
+            _drag = drag;
             _clock = clock;
             _settings = settings;
             _random = random;
@@ -41,6 +44,17 @@ namespace StationScripts.ExtractScripts
             _view.Open(_settings, windowShare);
             await _focus.Enter(Id, ct);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
+
+
+            // Phase 0: the portafilter is carried with the mouse to its slot
+            _view.ShowHint("Вставьте рожок в группу");
+            while (true)
+            {
+                await _clock.NextFrame(ct);
+                if (!PortafilterMechanic.TryPlace(_drag, ControlId.ExtractGroup, out var pf)) continue;
+                _view.PlacePortafilter(pf);
+                break;
+            }
 
             // Phase 1: the click that opened the gauge is still held
             while (_pointer.Held) await _clock.NextFrame(ct);

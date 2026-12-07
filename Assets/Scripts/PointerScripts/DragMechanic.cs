@@ -74,7 +74,8 @@ namespace PointerScripts
                     c.Grabbed = hit;
                     c.Returning.Remove(hit);
                     c.GrabOffset = hit.transform.position - PointerWorld(ray, hit);
-                    hit.Renderer.sortingOrder = hit.HomeOrder + LiftOrder;
+                    c.GrabbedOrder = hit.Renderer.sortingOrder;
+                    hit.Renderer.sortingOrder = c.GrabbedOrder + LiftOrder;
                     hit.transform.localScale *= LiftScale;
                 }
             }
@@ -100,7 +101,7 @@ namespace PointerScripts
                 c.Drop = new ItemDrop { Item = item, Target = target };
                 c.Grabbed = null;
                 c.Tilt = 0f;
-                item.Renderer.sortingOrder = item.HomeOrder;
+                item.Renderer.sortingOrder = c.GrabbedOrder;
                 item.transform.localScale /= LiftScale;
                 item.transform.rotation = Quaternion.identity;
             }

@@ -1,4 +1,5 @@
 using GameSystemsScripts.CameraSystem;
+using PointerScripts;
 using UnityEngine;
 
 namespace StationScripts.GrindScripts
@@ -33,7 +34,7 @@ namespace StationScripts.GrindScripts
             c.Panel.SetActive(false);
             c.Ticks.SetActive(false);
             c.Stream.gameObject.SetActive(false);
-            c.Portafilter.enabled = false;
+            c.PortafilterItem.gameObject.SetActive(false);
             c.Button.sprite = c.ButtonUp;
             _home = c.Shake.localPosition;
         }
@@ -47,10 +48,12 @@ namespace StationScripts.GrindScripts
             c.Panel.SetActive(true);
             c.Ticks.SetActive(true);
             c.Stream.gameObject.SetActive(false);
-            c.Portafilter.enabled = true;
+            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
+            c.PortafilterItem.Locked = false;
+            c.PortafilterItem.gameObject.SetActive(true);
             c.Portafilter.sprite = c.PortafilterEmpty;
             c.Button.sprite = c.ButtonUp;
-            c.Hint.text = "Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
+            c.Hint.text = "Перетащите рожок под носик. Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
             c.Dose.text = $"Доза {0f:0.0} / {s.TargetDose:0} г";
             c.Result.text = "";
             _grinding = false;
@@ -109,6 +112,17 @@ namespace StationScripts.GrindScripts
             }
         }
 
+        public void PlacePortafilter(DragItem item)
+        {
+            item.transform.position = _component.Container.HolderSlot.position;
+            _component.Container.Hint.text = "Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
+        }
+
+        public void ShowHint(string text)
+        {
+            _component.Container.Hint.text = text;
+        }
+
         public void ShowResult(string text)
         {
             var c = _component.Container;
@@ -127,7 +141,9 @@ namespace StationScripts.GrindScripts
             c.Hint.text = "";
             c.Dose.text = "";
             c.Result.text = "";
-            c.Portafilter.enabled = false;
+            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
+            c.PortafilterItem.Locked = false;
+            c.PortafilterItem.gameObject.SetActive(false);
             SetGrinding(false);
             _angle = _targetAngle;
             c.Dial.localRotation = Quaternion.Euler(0f, 0f, _angle);

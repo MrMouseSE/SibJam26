@@ -1,3 +1,4 @@
+using PointerScripts;
 using UnityEngine;
 
 namespace StationScripts.TampScripts
@@ -22,12 +23,26 @@ namespace StationScripts.TampScripts
         {
             var c = _component.Container;
             c.Root.SetActive(true);
+            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
+            c.PortafilterItem.Locked = false;
             c.Portafilter.sprite = c.PortafilterGround;
             SetTamper(c, 0f, 0f);
             SetNeedle(c, 0f);
             ShowTilt(0f);
-            c.Hint.text = "Нажмите кнопку мыши, когда пузырёк в центре, и держите до зелёной зоны";
+            c.Hint.text = "";
             c.Result.text = "";
+        }
+
+        public void PlacePortafilter(DragItem item)
+        {
+            var c = _component.Container;
+            item.transform.position = c.MatSlot.position;
+            c.Hint.text = "Нажмите кнопку мыши, когда пузырёк в центре, и держите до зелёной зоны";
+        }
+
+        public void ShowHint(string text)
+        {
+            _component.Container.Hint.text = text;
         }
 
         public void ShowTilt(float tilt)
@@ -59,6 +74,8 @@ namespace StationScripts.TampScripts
             var c = _component.Container;
             c.Hint.text = "";
             c.Result.text = "";
+            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
+            c.PortafilterItem.Locked = false;
             c.Root.SetActive(false);
         }
 

@@ -5,6 +5,7 @@ using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
+using StationScripts.PortafilterScripts;
 using UnityEngine;
 
 namespace StationScripts.TampScripts
@@ -13,6 +14,7 @@ namespace StationScripts.TampScripts
     public class TampStation : IStation
     {
         private readonly PointerComponent _pointer;
+        private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
         private readonly TampSettings _settings;
         private readonly Func<IRandom> _random;
@@ -21,10 +23,11 @@ namespace StationScripts.TampScripts
 
         public StationId Id => StationId.Tamp;
 
-        public TampStation(PointerComponent pointer, FrameClock clock, TampSettings settings,
+        public TampStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, TampSettings settings,
             Func<IRandom> random, ITampView view, IFocus focus)
         {
             _pointer = pointer;
+            _drag = drag;
             _clock = clock;
             _settings = settings;
             _random = random;
@@ -41,6 +44,16 @@ namespace StationScripts.TampScripts
             var rate = Mathf.Lerp(_settings.PressureRateMin, _settings.PressureRateMax, _random().Value());
             _view.Open(_settings);
             await _focus.Enter(Id, ct);
+
+            // Phase 0: the portafilter is carried with the mouse to its slot
+            _view.ShowHint("Перенесите рожок на коврик");
+            while (true)
+            {
+                await _clock.NextFrame(ct);
+                if (!PortafilterMechanic.TryPlace(_drag, ControlId.TampMat, out var pf)) continue;
+                _view.PlacePortafilter(pf);
+                break;
+            }
 
             // Phase 1: the click that opened the station is still held
             while (_pointer.Held) await _clock.NextFrame(ct);

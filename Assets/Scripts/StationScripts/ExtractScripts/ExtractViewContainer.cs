@@ -20,6 +20,14 @@ namespace StationScripts.ExtractScripts
         /// <summary>Horizontal line moving with the fill value.</summary>
         public Transform Marker;
 
+        /// <summary>The draggable portafilter (parent with collider) and its sprites.</summary>
+        public PointerScripts.DragItem PortafilterItem;
+
+        public Sprite PortafilterTamped, PortafilterLocked;
+
+        /// <summary>Just under the machine group: where the portafilter snaps.</summary>
+        public Transform GroupSlot;
+
         public TMP_Text Hint;
         public TMP_Text Result;
     }

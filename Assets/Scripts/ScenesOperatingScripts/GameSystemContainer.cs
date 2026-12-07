@@ -39,6 +39,7 @@ namespace ScenesOperatingScripts
             context.FocusMechanic.SetContainer(Focus);
             context.ShopViewMechanic.SetContainer(ShopView);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
+            context.DragMechanic.Register(new[] { GrindView.PortafilterItem, TampView.PortafilterItem, ExtractView.PortafilterItem });
         }
     }
 }

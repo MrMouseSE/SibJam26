@@ -5,6 +5,7 @@ using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
+using StationScripts.PortafilterScripts;
 using UnityEngine;
 
 namespace StationScripts.GrindScripts
@@ -13,6 +14,7 @@ namespace StationScripts.GrindScripts
     public class GrindStation : IStation
     {
         private readonly PointerComponent _pointer;
+        private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
         private readonly GrindSettings _settings;
         private readonly Func<PlaceState> _place;
@@ -21,10 +23,11 @@ namespace StationScripts.GrindScripts
 
         public StationId Id => StationId.Grind;
 
-        public GrindStation(PointerComponent pointer, FrameClock clock, GrindSettings settings,
+        public GrindStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, GrindSettings settings,
             Func<PlaceState> place, IGrindView view, IFocus focus)
         {
             _pointer = pointer;
+            _drag = drag;
             _clock = clock;
             _settings = settings;
             _place = place;
@@ -43,14 +46,26 @@ namespace StationScripts.GrindScripts
 
             // Phase 1: turn the crank until the grinder button is pressed
             var dialing = false;
+            var placed = false;
             while (true)
             {
                 var dt = await _clock.NextFrame(ct);
                 _view.Tick(dt);
+                if (!placed && PortafilterMechanic.TryPlace(_drag, ControlId.GrindHolder, out var pf))
+                {
+                    _view.PlacePortafilter(pf);
+                    placed = true;
+                }
+
                 var clicked = _pointer.Clicked;
                 if (clicked != null && clicked.Kind == ClickTargetKind.Control)
                 {
-                    if (clicked.Control == ControlId.GrindButton) break;
+                    if (clicked.Control == ControlId.GrindButton)
+                    {
+                        if (placed) break;
+                        _view.ShowHint("Сначала поставьте рожок под носик");
+                    }
+
                     if (clicked.Control == ControlId.GrindDial) dialing = true;
                 }
 

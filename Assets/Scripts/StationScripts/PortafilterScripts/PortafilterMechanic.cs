@@ -1,0 +1,24 @@
+using PointerScripts;
+
+namespace StationScripts.PortafilterScripts
+{
+    /// <summary>Shared rule of the three close-ups: the portafilter is carried to a slot with the mouse.</summary>
+    public static class PortafilterMechanic
+    {
+        /// <summary>This frame's drop is the portafilter on the slot: claim it (locked) and return true.</summary>
+        public static bool TryPlace(DragMechanic drag, ControlId slot, out DragItem item)
+        {
+            var drop = drag.Component.Drop;
+            if (drop != null && drop.Item.Kind == DragItemKind.Portafilter && drop.Target != null
+                && drop.Target.Kind == ClickTargetKind.Control && drop.Target.Control == slot)
+            {
+                item = drop.Item;
+                drag.Claim();
+                return true;
+            }
+
+            item = null;
+            return false;
+        }
+    }
+}

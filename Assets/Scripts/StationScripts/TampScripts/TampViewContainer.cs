@@ -9,6 +9,12 @@ namespace StationScripts.TampScripts
         /// <summary>The overlay, active only during the mini-game.</summary>
         public GameObject Root;
 
+        /// <summary>The draggable portafilter (parent with collider); Portafilter is its sprite renderer.</summary>
+        public PointerScripts.DragItem PortafilterItem;
+
+        /// <summary>The mat spot where the portafilter snaps.</summary>
+        public Transform MatSlot;
+
         public SpriteRenderer Portafilter;
         public Sprite PortafilterGround, PortafilterTamping, PortafilterTamped, PortafilterUneven;
 

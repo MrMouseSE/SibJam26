@@ -11,6 +11,12 @@ namespace StationScripts.ExtractScripts
 
         void ShowResult(string text);
 
+        /// <summary>The portafilter sits in its slot (locked); shows the working hint.</summary>
+        void PlacePortafilter(PointerScripts.DragItem item);
+
+        /// <summary>Replaces the hint text.</summary>
+        void ShowHint(string text);
+
         void Close();
     }
 }

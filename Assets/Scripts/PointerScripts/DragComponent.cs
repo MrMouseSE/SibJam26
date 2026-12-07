@@ -21,6 +21,9 @@ namespace PointerScripts
         public bool WasHeld;
 
         public Vector3 GrabOffset;
+
+        /// <summary>Sorting order of the grabbed item at the moment of the grab (close-ups lift renderers).</summary>
+        public int GrabbedOrder;
         public float Tilt;
     }
 }

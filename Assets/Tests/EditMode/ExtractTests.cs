@@ -18,6 +18,8 @@ namespace Tests.EditMode
             public void Open(ExtractSettings settings, float windowShare) => Calls.Add("Open");
             public void ShowFill(float v) => Calls.Add("ShowFill");
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
+            public void PlacePortafilter(DragItem item) => Calls.Add("Place");
+            public void ShowHint(string text) => Calls.Add("Hint:" + text);
             public void Close() => Calls.Add("Close");
         }
 
@@ -27,14 +29,29 @@ namespace Tests.EditMode
             public float Value() => 0f;
         }
 
-        private static (ExtractStation station, PointerComponent pointer, FrameClock clock, FakeExtractView view,
+        private readonly List<UnityEngine.Object> _created = new();
+        private DragMechanic _placeDrag;
+
+        [TearDown]
+        public void TearDown()
+        {
+            foreach (var created in _created) UnityEngine.Object.DestroyImmediate(created);
+            _created.Clear();
+        }
+
+        /// <summary>The portafilter is dropped into the group; the next frame places it.</summary>
+        private void PlacePortafilter() =>
+            PortafilterTests.SetDrop(_placeDrag, DragItemKind.Portafilter, ControlId.ExtractGroup, _created);
+
+        private (ExtractStation station, PointerComponent pointer, FrameClock clock, FakeExtractView view,
             ExtractSettings settings) Build()
         {
             var settings = new ExtractSettings { FillSpeedMin = 1f, FillSpeedMax = 1f, ResultSeconds = 0.1f };
             var pointer = new PointerComponent { Held = true }; // the opening click
             var clock = new FrameClock();
             var view = new FakeExtractView();
-            var station = new ExtractStation(pointer, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
+            _placeDrag = PortafilterTests.NewDrag();
+            var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
             return (station, pointer, clock, view, settings);
         }
 
@@ -108,6 +125,7 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
+            PlacePortafilter();
             for (var i = 0; i < 3; i++) clock.Tick(0.016f);
             Assert.AreEqual(UniTaskStatus.Pending, task.Status);
 
@@ -135,6 +153,8 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
+            PlacePortafilter();
+            clock.Tick(0.016f); // placed; the opening click is still held
             pointer.Held = false;
             clock.Tick(0.016f);
             pointer.Held = true;

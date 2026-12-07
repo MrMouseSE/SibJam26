@@ -20,6 +20,12 @@ namespace StationScripts.GrindScripts
 
         public Sprite PileFine, PileMedium, PileCoarse;
 
+        /// <summary>The draggable portafilter (parent with collider); Portafilter is its sprite renderer.</summary>
+        public PointerScripts.DragItem PortafilterItem;
+
+        /// <summary>The spot under the spout where the portafilter snaps.</summary>
+        public Transform HolderSlot;
+
         public SpriteRenderer Portafilter;
         public Sprite PortafilterEmpty, PortafilterUnder, PortafilterGround, PortafilterOver;
 

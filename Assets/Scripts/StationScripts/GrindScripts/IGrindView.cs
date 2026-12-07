@@ -23,6 +23,12 @@ namespace StationScripts.GrindScripts
         /// <summary>Result text, button released.</summary>
         void ShowResult(string text);
 
+        /// <summary>The portafilter sits in the holder under the spout (locked).</summary>
+        void PlacePortafilter(PointerScripts.DragItem item);
+
+        /// <summary>Replaces the hint text.</summary>
+        void ShowHint(string text);
+
         void Close();
     }
 }

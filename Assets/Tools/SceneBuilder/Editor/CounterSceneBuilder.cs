@@ -311,23 +311,39 @@ namespace SceneBuilder
             var extractView = extractGo.AddComponent<ExtractViewContainer>();
             var overlay = new GameObject("Overlay");
             overlay.transform.SetParent(extractGo.transform, false);
-            overlay.transform.position = new Vector3(-5.6f, 0.4f, -0.3f);
+            overlay.transform.position = new Vector3(-4.0f, 0.4f, -0.3f); // 1.6 right: the gauge stays at x -5.6, the ticket stays outside
             var ot = overlay.transform;
-            Rect("Backing", ot, Vector3.zero, new Vector2(3.2f, 7.6f), new Color(0f, 0f, 0f, 0.7f), 40);
-            Text("Title", ot, new Vector3(0f, 3.4f, 0f), new Vector2(3f, 0.6f), "Пролив", 3.2f,
+            Rect("Backing", ot, Vector3.zero, new Vector2(6.4f, 7.6f), new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", ot, new Vector3(-1.6f, 3.4f, 0f), new Vector2(3f, 0.6f), "Пролив", 3.2f,
                 TextAlignmentOptions.Center, Color.white, 43);
             var gaugeBottom = new GameObject("GaugeBottom");
             gaugeBottom.transform.SetParent(ot, false);
-            gaugeBottom.transform.localPosition = new Vector3(0f, -2.6f, 0f);
+            gaugeBottom.transform.localPosition = new Vector3(-1.6f, -2.6f, 0f);
             var gb = gaugeBottom.transform;
             var underZone = Rect("UnderZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.75f, 0.35f), 41);
             var peakZone = Rect("PeakZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.3f, 0.8f, 0.35f), 41);
             var overZone = Rect("OverZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.9f, 0.55f, 0.25f), 41);
             var burntZone = Rect("BurntZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.2f, 0.2f), 41);
             var marker = Rect("Marker", gb, Vector3.zero, new Vector2(1.6f, 0.08f), Color.white, 42);
-            var hint = Text("Hint", ot, new Vector3(0f, -3.15f, 0f), new Vector2(3f, 0.9f), "", 2.2f,
+
+            // the machine group (placeholder) on the right half and the tamped portafilter below it
+            Rect("Group", ot, new Vector3(1.6f, 1.6f, 0f), new Vector2(1.6f, 0.7f), new Color(0.3f, 0.3f, 0.32f), 41);
+            Text("GroupLabel", ot, new Vector3(1.6f, 1.6f, -0.01f), new Vector2(1.6f, 0.7f), "Группа", 2.4f,
+                TextAlignmentOptions.Center, Color.white, 42);
+            ControlHit("GroupHit", ot, new Vector3(1.6f, 1.6f, 0f), new Vector2(1.8f, 1.2f), ControlId.ExtractGroup);
+            var groupSlot = new GameObject("GroupSlot");
+            groupSlot.transform.SetParent(ot, false);
+            var pfTamped = LoadGrinderSprite("Portafilter_Tamped");
+            var pfExtractWidth = 1.5f;
+            var pfExtractScale = pfExtractWidth / pfTamped.bounds.size.x;
+            // under the group: the basket (left of the sprite center) hangs below the group rect
+            groupSlot.transform.localPosition = new Vector3(1.6f + 0.33f * pfExtractWidth, 1.6f - 0.55f - pfTamped.bounds.size.y * pfExtractScale * 0.5f, 0f);
+            var extractItem = DragSprite("Portafilter", ot, new Vector3(1.6f, -2.0f, 0f), pfTamped, pfExtractWidth, 42,
+                DragItemKind.Portafilter);
+            extractItem.Index = 2;
+            var hint = Text("Hint", ot, new Vector3(-1.6f, -3.15f, 0f), new Vector2(3f, 0.9f), "", 2.2f,
                 TextAlignmentOptions.Center, Color.white, 43);
-            var result = Text("Result", ot, new Vector3(0f, 2.85f, 0f), new Vector2(3f, 0.6f), "", 2.8f,
+            var result = Text("Result", ot, new Vector3(-1.6f, 2.85f, 0f), new Vector2(3f, 0.6f), "", 2.8f,
                 TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
             extractView.Root = overlay;
             extractView.GaugeBottom = gb;
@@ -338,6 +354,10 @@ namespace SceneBuilder
             extractView.BurntZone = burntZone;
             extractView.Marker = marker.transform;
             extractView.Hint = hint;
+            extractView.PortafilterItem = extractItem;
+            extractView.PortafilterTamped = pfTamped;
+            extractView.PortafilterLocked = LoadGrinderSprite("Portafilter_Locked");
+            extractView.GroupSlot = groupSlot.transform;
             extractView.Result = result;
             overlay.SetActive(false);
             EditorUtility.SetDirty(extractView);
@@ -429,12 +449,13 @@ namespace SceneBuilder
             Grow(new Bounds(grind.Panel.transform.position, new Vector3(3.6f, 1.9f, 0f)));
             foreach (var button in grind.Controls.GetComponentsInChildren<SpriteRenderer>(true))
                 Grow(new Bounds(button.transform.position, new Vector3(0.55f, 0.55f, 0f)));
+            Grow(grind.PortafilterItem.Renderer.bounds);
             foreach (var hit in grind.Controls.GetComponentsInChildren<BoxCollider>(true))
                 Grow(new Bounds(hit.transform.position, new Vector3(0.7f, 0.7f, 0f)));
 
             focus.Frames = new[]
             {
-                Frame(StationId.Extract, extractPos, new Vector2(3.2f, 7.6f)),
+                Frame(StationId.Extract, extractPos, new Vector2(6.4f, 7.6f)),
                 Frame(StationId.Grind, grindBounds.Value.center, grindBounds.Value.size, station, grind.transform),
                 Frame(StationId.Tamp, tamp.Root.transform.position, panelSize),
                 Frame(StationId.Steam, steam.Root.transform.position, panelSize),
@@ -678,7 +699,15 @@ namespace SceneBuilder
             var pfW = pfSprite.bounds.size.x * pfScale;
             var pfH = pfSprite.bounds.size.y * pfScale;
             var pfY = matPos.y + matH * 0.3f; // pivot: bottom center
-            var portafilter = SpriteObject("Portafilter", rt, new Vector3(matPos.x, pfY, 0f), pfSprite, pfScale, 42);
+            // the portafilter is a draggable item: it starts left of the panel and is carried to the mat spot
+            var matSpot = new Vector3(matPos.x, pfY, 0f) + pfSprite.bounds.center * pfScale; // item origin = sprite center
+            var portafilterItem = DragSprite("Portafilter", rt, new Vector3(-1.45f, -1.0f, 0f), pfSprite, pfW, 42,
+                DragItemKind.Portafilter);
+            portafilterItem.Index = 1;
+            var matSlot = new GameObject("MatSlot");
+            matSlot.transform.SetParent(rt, false);
+            matSlot.transform.localPosition = matSpot;
+            ControlHit("MatHit", rt, matPos + (Vector3)(matSprite.bounds.center * 0.5f), matSprite.bounds.size * 0.5f, ControlId.TampMat);
             // the basket is left of the sprite center (the handle points right)
             var basketX = matPos.x - 0.33f * pfW;
             var basketTop = pfY + pfH * 0.55f;
@@ -698,7 +727,9 @@ namespace SceneBuilder
                 TextAlignmentOptions.Center, Color.white, 43);
 
             view.Root = root;
-            view.Portafilter = portafilter;
+            view.PortafilterItem = portafilterItem;
+            view.MatSlot = matSlot.transform;
+            view.Portafilter = portafilterItem.Renderer;
             view.PortafilterGround = pfSprite;
             view.PortafilterTamping = LoadGrinderSprite("Portafilter_Tamping");
             view.PortafilterTamped = LoadGrinderSprite("Portafilter_Tamped");
@@ -1264,7 +1295,11 @@ namespace SceneBuilder
             // the portafilter basket (left part of the sprite, 0.33 of its width from the center) sits under the spout
             var portafilterEmpty = LoadGrinderSprite("Portafilter_Empty");
             var pfW = portafilterEmpty.bounds.size.x * 0.55f;
+            var pfH = portafilterEmpty.bounds.size.y * 0.55f;
             var pfPos = new Vector3(g.SpoutPos.x + 0.33f * pfW, g.By + 0.12f, -0.2f);
+            // the draggable item's origin is the sprite center, not the sprite pivot
+            var holderPos = pfPos + portafilterEmpty.bounds.center * 0.55f;
+            var restPos = new Vector3(g.Bx + 0.5f * g.W + 0.55f * pfW, g.By + 0.12f, -0.2f);
             var catchPos = new Vector3(g.SpoutPos.x, pfPos.y + 0.05f, g.SpoutPos.z);
             var streamLength = Vector3.Distance(g.SpoutPos, catchPos);
             var stream = Rect("Stream", go.transform, (g.SpoutPos + catchPos) / 2f, new Vector2(0.1f, streamLength),
@@ -1274,8 +1309,12 @@ namespace SceneBuilder
             var pileMedium = LoadGrinderSprite("GroundPile_Medium");
             var sample = SpriteObject("Sample", go.transform, new Vector3(g.Bx - 0.45f * g.W - 0.35f, g.By + 0.05f, -0.2f),
                 pileMedium, 0.55f, 13);
-            var portafilter = SpriteObject("Portafilter", go.transform, pfPos, portafilterEmpty, 0.55f, 14);
-            portafilter.enabled = false;
+            var portafilterItem = DragSprite("Portafilter", go.transform, restPos, portafilterEmpty, pfW, 14, DragItemKind.Portafilter);
+            portafilterItem.Index = 0;
+            var holderSlot = new GameObject("HolderSlot");
+            holderSlot.transform.SetParent(go.transform, false);
+            holderSlot.transform.localPosition = holderPos;
+            ControlHit("HolderHit", controls.transform, new Vector3(holderPos.x, holderPos.y, -0.3f), new Vector2(pfW * 1.2f, pfH * 1.6f), ControlId.GrindHolder);
 
             var panel = new GameObject("Panel");
             panel.transform.SetParent(go.transform, false);
@@ -1300,7 +1339,9 @@ namespace SceneBuilder
             view.PileFine = LoadGrinderSprite("GroundPile_Fine");
             view.PileMedium = pileMedium;
             view.PileCoarse = LoadGrinderSprite("GroundPile_Coarse");
-            view.Portafilter = portafilter;
+            view.PortafilterItem = portafilterItem;
+            view.HolderSlot = holderSlot.transform;
+            view.Portafilter = portafilterItem.Renderer;
             view.PortafilterEmpty = portafilterEmpty;
             view.PortafilterUnder = LoadGrinderSprite("Portafilter_Underdosed");
             view.PortafilterGround = LoadGrinderSprite("Portafilter_Ground");
@@ -1313,6 +1354,19 @@ namespace SceneBuilder
             panel.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;
+        }
+
+        /// <summary>An invisible Control click target (a drop slot) with a box collider.</summary>
+        private static void ControlHit(string name, Transform parent, Vector3 localPos, Vector2 size, ControlId control)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(size.x, size.y, 0.2f);
+            var target = go.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Control;
+            target.Control = control;
         }
 
         private static SpriteRenderer Rect(string name, Transform parent, Vector3 pos, Vector2 size, Color color, int order)

@@ -22,6 +22,8 @@ namespace Tests.EditMode
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
             public Vector2 DialPoint(Vector2 viewport) => Vector2.up;
             public void Tick(float dt) { }
+            public void PlacePortafilter(DragItem item) => Calls.Add("Place");
+            public void ShowHint(string text) => Calls.Add("Hint:" + text);
             public void Close() => Calls.Add("Close");
         }
 
@@ -118,10 +120,12 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
-            var station = new GrindStation(pointer, clock, settings, () => place, view, new FocusTests.NoFocus());
+            var drag = PortafilterTests.NewDrag();
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus());
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
+            PortafilterTests.SetDrop(drag, DragItemKind.Portafilter, ControlId.GrindHolder, _created);
             clock.Tick(0.016f);
             Assert.AreEqual(0.5f, place.GrinderSetting, 1e-4f);
 
@@ -144,6 +148,45 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Grind_ButtonWithoutPortafilter_DoesNotGrind()
+        {
+            var settings = new GrindSettings { ResultSeconds = 0.1f };
+            var pointer = new PointerComponent();
+            var clock = new FrameClock();
+            var view = new FakeGrindView();
+            var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
+            var drag = PortafilterTests.NewDrag();
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus());
+
+            var task = station.Use(NewDrink(), CancellationToken.None);
+            pointer.Clicked = NewControl(ControlId.GrindButton);
+            pointer.Held = true;
+            clock.Tick(0.016f);
+            pointer.Clicked = null;
+            for (var i = 0; i < 4; i++) clock.Tick(0.5f);
+
+            Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+            Assert.IsFalse(view.Calls.Exists(c => c.StartsWith("ShowDose")));
+            Assert.IsTrue(view.Calls.Exists(c => c.StartsWith("Hint:")));
+
+            pointer.Held = false;
+            PortafilterTests.SetDrop(drag, DragItemKind.Portafilter, ControlId.GrindHolder, _created);
+            clock.Tick(0.016f);
+            Assert.IsTrue(view.Calls.Contains("Place"));
+
+            pointer.Clicked = NewControl(ControlId.GrindButton);
+            pointer.Held = true;
+            clock.Tick(0.016f);
+            pointer.Clicked = null;
+            clock.Tick(0.5f);
+            Assert.IsTrue(view.Calls.Exists(c => c.StartsWith("ShowDose")));
+            pointer.Held = false;
+            clock.Tick(0.016f);
+            clock.Tick(0.2f);
+            Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
+        }
+
+        [Test]
         public void Station_HeldTooLong_StopsAtMaxDose()
         {
             var settings = new GrindSettings { ResultSeconds = 0.1f };
@@ -151,9 +194,12 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
-            var station = new GrindStation(pointer, clock, settings, () => place, view, new FocusTests.NoFocus());
+            var drag = PortafilterTests.NewDrag();
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus());
 
             var task = station.Use(NewDrink(), CancellationToken.None);
+            PortafilterTests.SetDrop(drag, DragItemKind.Portafilter, ControlId.GrindHolder, _created);
+            clock.Tick(0.016f);
             pointer.Clicked = NewControl(ControlId.GrindButton);
             pointer.Held = true;
             clock.Tick(0.016f);

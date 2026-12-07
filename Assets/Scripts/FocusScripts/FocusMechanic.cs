@@ -34,7 +34,8 @@ namespace FocusScripts
         {
             var frame = Find(id);
             var root = _camera.CurrentCameraHolder.CameraRoot;
-            _component.Home = root.position;
+            if (!_component.IsFocused) _component.Home = root.position;
+            RestoreLifted();
             foreach (var lift in frame.Lift)
             {
                 foreach (var r in lift.GetComponentsInChildren<Renderer>(true))
@@ -47,7 +48,7 @@ namespace FocusScripts
             var cam = _camera.CurrentCamera.CameraObject;
             var target = Fit(frame.transform.position, frame.Size, cam.fieldOfView, cam.aspect, _component.Container.Fill);
             _component.IsFocused = true;
-            await Glide(root.position, target, 0f, _component.Container.BackdropAlpha, _component.Container.EnterSeconds, ct);
+            await Glide(root.position, target, _component.Container.Backdrop.color.a, _component.Container.BackdropAlpha, _component.Container.EnterSeconds, ct);
         }
 
         /// <summary>Glide back home and restore the lifted renderers.</summary>
@@ -56,9 +57,16 @@ namespace FocusScripts
             var root = _camera.CurrentCameraHolder.CameraRoot;
             var alpha = _component.Container.Backdrop.color.a;
             await Glide(root.position, _component.Home, alpha, 0f, _component.Container.ExitSeconds, ct);
+            RestoreLifted();
+            _component.IsFocused = false;
+        }
+
+        public bool IsFocused => _component.IsFocused;
+
+        private void RestoreLifted()
+        {
             foreach (var pair in _component.Lifted) pair.Key.sortingOrder = pair.Value;
             _component.Lifted.Clear();
-            _component.IsFocused = false;
         }
 
         /// <summary>Camera position so that a frame of this size at center fills `fill` of the screen.</summary>

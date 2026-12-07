@@ -26,8 +26,11 @@ namespace PointerScripts
         GrindDial,
 
         // portafilter slots of the close-ups
-        GrindHolder,
-        TampMat,
-        ExtractGroup
+        GrindHolder,  // unused since the tactile counter (2026-12-07)
+        TampMat,      // unused since the tactile counter (2026-12-07)
+        ExtractGroup, // unused since the tactile counter (2026-12-07)
+
+        // the tamper basket slot (appended: scene ints depend on the order)
+        TampBasket
     }
 }

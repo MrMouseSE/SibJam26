@@ -10,6 +10,7 @@ namespace PointerScripts
         Spoon,
         Cookie,
         Chocolate,
-        Portafilter
+        Portafilter,
+        Tamper
     }
 }

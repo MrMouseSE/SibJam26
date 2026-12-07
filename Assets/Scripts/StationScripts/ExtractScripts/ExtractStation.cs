@@ -41,20 +41,11 @@ namespace StationScripts.ExtractScripts
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
             var windowShare = Mathf.Lerp(_settings.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
+            var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
             _view.Open(_settings, windowShare);
+            _view.PlacePortafilter(portafilter);
             await _focus.Enter(Id, ct);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
-
-
-            // Phase 0: the portafilter is carried with the mouse to its slot
-            _view.ShowHint("Вставьте рожок в группу");
-            while (true)
-            {
-                await _clock.NextFrame(ct);
-                if (!PortafilterMechanic.TryPlace(_drag, ControlId.ExtractGroup, out var pf)) continue;
-                _view.PlacePortafilter(pf);
-                break;
-            }
 
             // Phase 1: the click that opened the gauge is still held
             while (_pointer.Held) await _clock.NextFrame(ct);
@@ -74,6 +65,8 @@ namespace StationScripts.ExtractScripts
             // the result stays on the gauge for a while
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
+            _view.EmptyPortafilter();
+            _drag.Release(portafilter);
             await _focus.Exit(ct);
             _view.Close();
             return result;

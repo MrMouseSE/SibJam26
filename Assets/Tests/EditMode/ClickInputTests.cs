@@ -37,29 +37,29 @@ namespace Tests.EditMode
         {
             var clock = new FrameClock();
             var pointer = new PointerComponent();
-            var grind = new StubStation(StationId.Grind, clock, 3f);
+            var steam = new StubStation(StationId.Steam, clock, 3f);
             var stations = new Dictionary<StationId, IStation>
             {
-                { StationId.Grind, grind },
-                { StationId.Steam, new StubStation(StationId.Steam, clock, 3f) },
+                { StationId.Steam, steam },
+                { StationId.LatteArt, new StubStation(StationId.LatteArt, clock, 3f) },
                 { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
             var drink = new DrinkInProgress(new DrinkRecipe
             {
                 Name = "Test",
-                Steps = { StationId.Grind, StationId.Serve }
+                Steps = { StationId.Steam, StationId.Serve }
             });
-            var input = new ClickCounterInput(pointer, clock, new DragMechanic(new DragComponent(), pointer, null), stations);
+            var input = new ClickCounterInput(pointer, clock, new DragMechanic(new DragComponent(), pointer, null), stations, new FocusTests.NoFocus());
 
             var task = input.NextAction(drink, CancellationToken.None);
-            pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.Steam);
+            pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.LatteArt);
             clock.Tick(0.016f);
             Assert.AreNotEqual(UniTaskStatus.Succeeded, task.Status);
 
-            pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.Grind);
+            pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.Steam);
             clock.Tick(0.016f);
             Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
-            Assert.AreSame(grind, task.GetAwaiter().GetResult());
+            Assert.AreSame(steam, task.GetAwaiter().GetResult());
         }
 
         [Test]

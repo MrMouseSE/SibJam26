@@ -9,5 +9,8 @@ namespace FocusScripts
     {
         UniTask Enter(StationId id, CancellationToken ct);
         UniTask Exit(CancellationToken ct);
+
+        /// <summary>A close-up is open.</summary>
+        bool IsFocused { get; }
     }
 }

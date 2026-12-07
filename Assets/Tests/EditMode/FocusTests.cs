@@ -14,6 +14,7 @@ namespace Tests.EditMode
         {
             public UniTask Enter(StationId id, CancellationToken ct) => UniTask.CompletedTask;
             public UniTask Exit(CancellationToken ct) => UniTask.CompletedTask;
+            public bool IsFocused => false;
         }
 
         [Test]

@@ -5,6 +5,7 @@ using ShopScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PortafilterScripts;
 using StationScripts.PantryScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
@@ -23,6 +24,7 @@ namespace ScenesOperatingScripts
         public PantryViewContainer PantryView;
         public ServeViewContainer ServeView;
         public FocusContainer Focus;
+        public EspressoToolsContainer EspressoTools;
         public ShopViewContainer ShopView;
 
         public override void InitializeSceneSystems(GameContext context)
@@ -37,9 +39,10 @@ namespace ScenesOperatingScripts
             context.DragMechanic.Register(PantryView.Items);
             context.ServeViewMechanic.SetContainer(ServeView);
             context.FocusMechanic.SetContainer(Focus);
+            context.EspressoToolsMechanic.SetContainer(EspressoTools);
             context.ShopViewMechanic.SetContainer(ShopView);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
-            context.DragMechanic.Register(new[] { GrindView.PortafilterItem, TampView.PortafilterItem, ExtractView.PortafilterItem });
+            context.DragMechanic.Register(new[] { EspressoTools.Portafilter, EspressoTools.Tamper });
         }
     }
 }

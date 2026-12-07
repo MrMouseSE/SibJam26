@@ -23,10 +23,13 @@ namespace StationScripts.ExtractScripts
         /// <summary>The draggable portafilter (parent with collider) and its sprites.</summary>
         public PointerScripts.DragItem PortafilterItem;
 
-        public Sprite PortafilterTamped, PortafilterLocked;
+        public Sprite PortafilterEmpty;
 
         /// <summary>Just under the machine group: where the portafilter snaps.</summary>
         public Transform GroupSlot;
+
+        /// <summary>Where the emptied portafilter goes back: the rest spot by the grinder.</summary>
+        public Transform PortafilterRest;
 
         public TMP_Text Hint;
         public TMP_Text Result;

@@ -19,6 +19,7 @@ namespace Tests.EditMode
             public void ShowFill(float v) => Calls.Add("ShowFill");
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
             public void PlacePortafilter(DragItem item) => Calls.Add("Place");
+            public void EmptyPortafilter() => Calls.Add("Empty");
             public void ShowHint(string text) => Calls.Add("Hint:" + text);
             public void Close() => Calls.Add("Close");
         }
@@ -39,10 +40,6 @@ namespace Tests.EditMode
             _created.Clear();
         }
 
-        /// <summary>The portafilter is dropped into the group; the next frame places it.</summary>
-        private void PlacePortafilter() =>
-            PortafilterTests.SetDrop(_placeDrag, DragItemKind.Portafilter, ControlId.ExtractGroup, _created);
-
         private (ExtractStation station, PointerComponent pointer, FrameClock clock, FakeExtractView view,
             ExtractSettings settings) Build()
         {
@@ -51,6 +48,12 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var view = new FakeExtractView();
             _placeDrag = PortafilterTests.NewDrag();
+            var pfGo = new UnityEngine.GameObject("portafilter");
+            _created.Add(pfGo);
+            var pf = pfGo.AddComponent<DragItem>();
+            pf.Kind = DragItemKind.Portafilter;
+            pf.Renderer = pfGo.AddComponent<UnityEngine.SpriteRenderer>();
+            _placeDrag.Component.Claimed = pf; // claimed by ClickCounterInput before the station starts
             var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
             return (station, pointer, clock, view, settings);
         }
@@ -125,7 +128,6 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
-            PlacePortafilter();
             for (var i = 0; i < 3; i++) clock.Tick(0.016f);
             Assert.AreEqual(UniTaskStatus.Pending, task.Status);
 
@@ -143,6 +145,8 @@ namespace Tests.EditMode
             CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, "Ристретто");
             Assert.AreEqual("Open", view.Calls[0]);
             Assert.IsTrue(view.Calls.Exists(c => c.StartsWith("ShowResult")));
+            CollectionAssert.Contains(view.Calls, "Place");
+            CollectionAssert.Contains(view.Calls, "Empty");
             Assert.AreEqual("Close", view.Calls[view.Calls.Count - 1]);
         }
 
@@ -153,7 +157,6 @@ namespace Tests.EditMode
             var drink = NewDrink();
 
             var task = station.Use(drink, CancellationToken.None);
-            PlacePortafilter();
             clock.Tick(0.016f); // placed; the opening click is still held
             pointer.Held = false;
             clock.Tick(0.016f);

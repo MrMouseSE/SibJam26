@@ -13,6 +13,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PortafilterScripts;
 using StationScripts.PantryScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
@@ -213,6 +214,8 @@ namespace SceneBuilder
             };
             var stations = new List<StationViewContainer>();
             var grinderGeo = default(GrinderGeometry);
+            var tampGeo = default(TampGeometry);
+            var extractGeo = default(ExtractGeometry);
             var pantryItems = new List<DragItem>();
             var pantryCounts = new List<TMP_Text>();
             for (var i = 0; i < ids.Length; i++)
@@ -226,7 +229,13 @@ namespace SceneBuilder
 
                 if (id == StationId.Tamp)
                 {
-                    stations.Add(BuildTampStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    stations.Add(BuildTampStation(ct, -10.8f + i * (21.6f / 7f), -6.5f, out tampGeo));
+                    continue;
+                }
+
+                if (id == StationId.Extract)
+                {
+                    stations.Add(BuildExtractStation(ct, -10.8f + i * (21.6f / 7f), -5.0f, out extractGeo));
                     continue;
                 }
 
@@ -264,21 +273,6 @@ namespace SceneBuilder
                     continue;
                 }
 
-                var st = new GameObject("Station_" + id);
-                st.transform.SetParent(ct, false);
-                st.transform.localPosition = new Vector3(-10.8f + i * (21.6f / 7f), -5.0f, -0.12f);
-                var target = st.AddComponent<ClickTarget>();
-                target.Kind = ClickTargetKind.Station;
-                target.Station = id;
-                var col = st.AddComponent<BoxCollider>();
-                col.size = new Vector3(2.8f, 2.2f, 0.2f);
-                var sv = st.AddComponent<StationViewContainer>();
-                sv.Station = id;
-                sv.Body = Rect("Body", st.transform, Vector3.zero, new Vector2(2.8f, 2.2f),
-                    Color.white, 11); // CounterViewMechanic tints it by the order (to do / done / not in recipe)
-                sv.Label = Text("Label", st.transform, Vector3.zero, new Vector2(2.6f, 2.0f),
-                    StationTitles.Title(id) + (id == StationId.Extract ? "" : "\n(заглушка)"), 3.2f, TextAlignmentOptions.Center, Color.black, 12);
-                stations.Add(sv);
             }
 
             // Paper panel shared by the ticket and the receipt
@@ -305,66 +299,13 @@ namespace SceneBuilder
             view.Hud = hud;
             EditorUtility.SetDirty(view);
 
-            // Extract gauge overlay: the container sits on an always-active object, Root is its inactive child
-            var extractGo = new GameObject("ExtractView");
-            extractGo.transform.SetParent(ct, false);
-            var extractView = extractGo.AddComponent<ExtractViewContainer>();
-            var overlay = new GameObject("Overlay");
-            overlay.transform.SetParent(extractGo.transform, false);
-            overlay.transform.position = new Vector3(-4.0f, 0.4f, -0.3f); // 1.6 right: the gauge stays at x -5.6, the ticket stays outside
-            var ot = overlay.transform;
-            Rect("Backing", ot, Vector3.zero, new Vector2(6.4f, 7.6f), new Color(0f, 0f, 0f, 0.7f), 40);
-            Text("Title", ot, new Vector3(-1.6f, 3.4f, 0f), new Vector2(3f, 0.6f), "Пролив", 3.2f,
-                TextAlignmentOptions.Center, Color.white, 43);
-            var gaugeBottom = new GameObject("GaugeBottom");
-            gaugeBottom.transform.SetParent(ot, false);
-            gaugeBottom.transform.localPosition = new Vector3(-1.6f, -2.6f, 0f);
-            var gb = gaugeBottom.transform;
-            var underZone = Rect("UnderZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.75f, 0.35f), 41);
-            var peakZone = Rect("PeakZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.3f, 0.8f, 0.35f), 41);
-            var overZone = Rect("OverZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.9f, 0.55f, 0.25f), 41);
-            var burntZone = Rect("BurntZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.2f, 0.2f), 41);
-            var marker = Rect("Marker", gb, Vector3.zero, new Vector2(1.6f, 0.08f), Color.white, 42);
+            var tools = BuildEspressoTools(ct, extractGeo, tampGeo);
 
-            // the machine group (placeholder) on the right half and the tamped portafilter below it
-            Rect("Group", ot, new Vector3(1.6f, 1.6f, 0f), new Vector2(1.6f, 0.7f), new Color(0.3f, 0.3f, 0.32f), 41);
-            Text("GroupLabel", ot, new Vector3(1.6f, 1.6f, -0.01f), new Vector2(1.6f, 0.7f), "Группа", 2.4f,
-                TextAlignmentOptions.Center, Color.white, 42);
-            ControlHit("GroupHit", ot, new Vector3(1.6f, 1.6f, 0f), new Vector2(1.8f, 1.2f), ControlId.ExtractGroup);
-            var groupSlot = new GameObject("GroupSlot");
-            groupSlot.transform.SetParent(ot, false);
-            var pfTamped = LoadGrinderSprite("Portafilter_Tamped");
-            var pfExtractWidth = 1.5f;
-            var pfExtractScale = pfExtractWidth / pfTamped.bounds.size.x;
-            // under the group: the basket (left of the sprite center) hangs below the group rect
-            groupSlot.transform.localPosition = new Vector3(1.6f + 0.33f * pfExtractWidth, 1.6f - 0.55f - pfTamped.bounds.size.y * pfExtractScale * 0.5f, 0f);
-            var extractItem = DragSprite("Portafilter", ot, new Vector3(1.6f, -2.0f, 0f), pfTamped, pfExtractWidth, 42,
-                DragItemKind.Portafilter);
-            extractItem.Index = 2;
-            var hint = Text("Hint", ot, new Vector3(-1.6f, -3.15f, 0f), new Vector2(3f, 0.9f), "", 2.2f,
-                TextAlignmentOptions.Center, Color.white, 43);
-            var result = Text("Result", ot, new Vector3(-1.6f, 2.85f, 0f), new Vector2(3f, 0.6f), "", 2.8f,
-                TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
-            extractView.Root = overlay;
-            extractView.GaugeBottom = gb;
-            extractView.GaugeHeight = 5f;
-            extractView.UnderZone = underZone;
-            extractView.PeakZone = peakZone;
-            extractView.OverZone = overZone;
-            extractView.BurntZone = burntZone;
-            extractView.Marker = marker.transform;
-            extractView.Hint = hint;
-            extractView.PortafilterItem = extractItem;
-            extractView.PortafilterTamped = pfTamped;
-            extractView.PortafilterLocked = LoadGrinderSprite("Portafilter_Locked");
-            extractView.GroupSlot = groupSlot.transform;
-            extractView.Result = result;
-            overlay.SetActive(false);
-            EditorUtility.SetDirty(extractView);
+            var extractView = BuildExtractView(ct, extractGeo, tools);
 
-            var grindView = BuildGrindView(ct, grinderGeo);
+            var grindView = BuildGrindView(ct, grinderGeo, tools);
 
-            var tampView = BuildTampView(ct);
+            var tampView = BuildTampView(ct, tampGeo, tools);
 
             var steamView = BuildSteamView(ct);
 
@@ -376,7 +317,7 @@ namespace SceneBuilder
 
             var shopView = BuildShopView(ct);
 
-            var focusView = BuildFocus(ct, extractView, grindView, tampView, steamView, latteArtView, serveView, customerGo.transform);
+            var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, latteArtView, serveView, customerGo.transform);
 
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
@@ -389,6 +330,7 @@ namespace SceneBuilder
             so.FindProperty("PantryView").objectReferenceValue = pantryView;
             so.FindProperty("ServeView").objectReferenceValue = serveView;
             so.FindProperty("Focus").objectReferenceValue = focusView;
+            so.FindProperty("EspressoTools").objectReferenceValue = tools;
             so.FindProperty("ShopView").objectReferenceValue = shopView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
@@ -401,7 +343,8 @@ namespace SceneBuilder
 
         /// <summary>Focus mode: the black backdrop and one close-up frame per full-screen mini-game.</summary>
         private static FocusContainer BuildFocus(Transform ct, ExtractViewContainer extract, GrindViewContainer grind,
-            TampViewContainer tamp, SteamViewContainer steam, LatteArtViewContainer latteArt, ServeViewContainer serve,
+            TampViewContainer tamp, EspressoToolsContainer tools, ExtractGeometry extractGeo, TampGeometry tampGeo,
+            SteamViewContainer steam, LatteArtViewContainer latteArt, ServeViewContainer serve,
             Transform customer)
         {
             const float frameZ = -0.3f;
@@ -424,7 +367,6 @@ namespace SceneBuilder
             }
 
             var panelSize = new Vector2(5f, 6.3f);
-            var extractPos = extract.Root.transform.position;
 
             // serve: the tray backing and the guest at the counter
             var servePos = serve.Root.transform.position;
@@ -449,15 +391,30 @@ namespace SceneBuilder
             Grow(new Bounds(grind.Panel.transform.position, new Vector3(3.6f, 1.9f, 0f)));
             foreach (var button in grind.Controls.GetComponentsInChildren<SpriteRenderer>(true))
                 Grow(new Bounds(button.transform.position, new Vector3(0.55f, 0.55f, 0f)));
-            Grow(grind.PortafilterItem.Renderer.bounds);
+            Grow(new Bounds(grind.HolderSlot.position, tools.Portafilter.Renderer.bounds.size)); // the portafilter under the spout
             foreach (var hit in grind.Controls.GetComponentsInChildren<BoxCollider>(true))
                 Grow(new Bounds(hit.transform.position, new Vector3(0.7f, 0.7f, 0f)));
 
+            // tamp: the mat station, the portafilter on the mat and the instruments panel above
+            var tampStation = ct.Find("Station_Tamp");
+            var tampBounds = new Bounds(tampGeo.StationBounds.center, tampGeo.StationBounds.size);
+            tampBounds.Encapsulate(new Bounds(tampGeo.MatSlot, tools.Portafilter.Renderer.bounds.size));
+            tampBounds.Encapsulate(new Bounds(tampGeo.PanelPos, new Vector3(tampGeo.PanelSize.x, tampGeo.PanelSize.y, 0f)));
+
+            // extract: the machine, the portafilter hanging in the group and the gauge panel above
+            var extractStation = ct.Find("Station_Extract");
+            var extractBounds = new Bounds(extractGeo.StationBounds.center, extractGeo.StationBounds.size);
+            extractBounds.Encapsulate(new Bounds(extractGeo.GroupSlot, tools.Portafilter.Renderer.bounds.size));
+            extractBounds.Encapsulate(new Bounds(extractGeo.PanelPos, new Vector3(extractGeo.PanelSize.x, extractGeo.PanelSize.y, 0f)));
+
             focus.Frames = new[]
             {
-                Frame(StationId.Extract, extractPos, new Vector2(6.4f, 7.6f)),
-                Frame(StationId.Grind, grindBounds.Value.center, grindBounds.Value.size, station, grind.transform),
-                Frame(StationId.Tamp, tamp.Root.transform.position, panelSize),
+                Frame(StationId.Extract, extractBounds.center, extractBounds.size, extractStation, extract.transform,
+                    tools.Portafilter.transform),
+                Frame(StationId.Grind, grindBounds.Value.center, grindBounds.Value.size, station, grind.transform,
+                    tools.Portafilter.transform),
+                Frame(StationId.Tamp, tampBounds.center, tampBounds.size, tampStation, tamp.transform,
+                    tools.Portafilter.transform, tools.Tamper.transform),
                 Frame(StationId.Steam, steam.Root.transform.position, panelSize),
                 Frame(StationId.LatteArt, latteArt.Root.transform.position, panelSize),
                 Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer)
@@ -634,13 +591,44 @@ namespace SceneBuilder
             return sprite;
         }
 
-        /// <summary>The tamp station from real sprites: the mat with the tamper standing on it.</summary>
-        private static StationViewContainer BuildTampStation(Transform ct, float bx, float by)
+        private const float PortafilterScale = 0.55f;
+        private const float TamperScale = 0.55f;
+
+        /// <summary>World width of the persistent portafilter.</summary>
+        private static float PortafilterWidth() => LoadGrinderSprite("Portafilter_Empty").bounds.size.x * PortafilterScale;
+
+        private struct TampGeometry
         {
-            const float matScale = 0.4f;
-            const float tamperScale = 0.45f;
+            public Vector3 MatSlot;     // world: item origin of the portafilter standing on the mat
+            public Vector3 TamperPos;   // world: item origin of the tamper on its stand
+            public float TamperWidth, TamperHeight;
+            public float BasketX, BasketTop;
+            public Bounds StationBounds;
+            public Vector3 PanelPos;    // world: center of the instruments backing
+            public Vector2 PanelSize;
+        }
+
+        private struct ExtractGeometry
+        {
+            public Vector3 GroupSlot;   // world: item origin of the portafilter hanging in the group
+            public Bounds StationBounds;
+            public Vector3 PanelPos;    // world: center of the gauge backing
+            public Vector2 PanelSize;
+        }
+
+        /// <summary>The tamp station on the counter: a mat that holds the portafilter (left) and the tamper (right).</summary>
+        private static StationViewContainer BuildTampStation(Transform ct, float bx, float by, out TampGeometry geo)
+        {
             var matSprite = LoadGrinderSprite("TampingMat");
             var tamperSprite = LoadGrinderSprite("Tamper");
+            var emptySprite = LoadGrinderSprite("Portafilter_Empty");
+            var pfW = PortafilterWidth();
+            var pfH = emptySprite.bounds.size.y * PortafilterScale;
+            var tamperW = tamperSprite.bounds.size.x * TamperScale;
+            var tamperH = tamperSprite.bounds.size.y * TamperScale;
+            var matScale = 1.1f * pfW / matSprite.bounds.size.x;
+            var matW = matSprite.bounds.size.x * matScale;
+            var matH = matSprite.bounds.size.y * matScale;
 
             var st = new GameObject("Station_Tamp");
             st.transform.SetParent(ct, false);
@@ -650,26 +638,76 @@ namespace SceneBuilder
             target.Station = StationId.Tamp;
 
             var matY = -matSprite.bounds.min.y * matScale;
-            var matTop = matY + matSprite.bounds.max.y * matScale;
             var mat = SpriteObject("Mat", st.transform, new Vector3(0f, matY, 0f), matSprite, matScale, 12);
-            var tamperY = matTop - tamperSprite.bounds.min.y * tamperScale;
-            SpriteObject("Tamper", st.transform, new Vector3(0f, tamperY, -0.01f), tamperSprite, tamperScale, 13);
 
-            var width = Mathf.Max(matSprite.bounds.size.x * matScale, tamperSprite.bounds.size.x * tamperScale);
-            var top = tamperY + tamperSprite.bounds.max.y * tamperScale;
+            // the mat is drawn in perspective: the tools stand on its surface, not on its top edge
+            var surfaceY = by + matY + 0.3f * matH;
+            // the basket (left of the sprite center) is at the left third of the mat
+            var basketX = bx - matW / 6f;
+            var matSlot = new Vector3(basketX + 0.33f * pfW, surfaceY + emptySprite.bounds.center.y * PortafilterScale, -0.2f);
+            var basketTop = surfaceY + 0.55f * pfH;
+            var tamperPos = new Vector3(bx + matW / 2f - 0.5f * tamperW, // at the right edge of the mat
+               
+                surfaceY + tamperSprite.bounds.center.y * TamperScale, -0.2f);
+
+            var top = Mathf.Max(matY + matH, 0.3f * matH + tamperH);
             var col = st.AddComponent<BoxCollider>();
             col.center = new Vector3(0f, top / 2f, 0f);
-            col.size = new Vector3(width, top, 0.2f);
+            col.size = new Vector3(matW, top, 0.2f);
 
             var sv = st.AddComponent<StationViewContainer>();
             sv.Station = StationId.Tamp;
             sv.Body = mat;
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
                 StationTitles.Title(StationId.Tamp), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+
+            // the instruments panel stands right above the station, just over the highest tamper position
+            var tamperUpY = basketTop + 0.5f * tamperH;
+            var panelSize = new Vector2(3.6f, 3.4f);
+            var panelBottom = Mathf.Max(by + matY + matH, tamperUpY + 0.5f * tamperH) + 0.1f;
+            geo = new TampGeometry
+            {
+                MatSlot = matSlot,
+                TamperPos = tamperPos,
+                TamperWidth = tamperW,
+                TamperHeight = tamperH,
+                BasketX = basketX,
+                BasketTop = basketTop,
+                StationBounds = new Bounds(new Vector3(bx, by + top / 2f, 0f), new Vector3(matW, top, 0f)),
+                PanelPos = new Vector3(bx, panelBottom + panelSize.y / 2f, -0.3f),
+                PanelSize = panelSize
+            };
             return sv;
         }
 
-        private static TampViewContainer BuildTampView(Transform ct)
+        /// <summary>The persistent tools of the counter: the portafilter at its rest spot and the tamper on the mat.</summary>
+        private static EspressoToolsContainer BuildEspressoTools(Transform ct, ExtractGeometry extract, TampGeometry tamp)
+        {
+            var go = new GameObject("EspressoTools");
+            go.transform.SetParent(ct, false);
+            var tools = go.AddComponent<EspressoToolsContainer>();
+
+            var empty = LoadGrinderSprite("Portafilter_Empty");
+            var pfW = PortafilterWidth();
+            var restPos = extract.GroupSlot; // the portafilter rests in the machine group
+            var rest = new GameObject("GroupSlot");
+            rest.transform.SetParent(go.transform, false);
+            rest.transform.localPosition = restPos;
+            // the draggable item's origin is the sprite center, not the sprite pivot
+            var portafilter = DragSprite("Portafilter", go.transform, restPos, empty, pfW, 14, DragItemKind.Portafilter);
+            var tamper = DragSprite("Tamper", go.transform, tamp.TamperPos, LoadGrinderSprite("Tamper"), tamp.TamperWidth, 16,
+                DragItemKind.Tamper);
+
+            tools.Portafilter = portafilter;
+            tools.Tamper = tamper;
+            tools.PortafilterRest = rest.transform;
+            tools.PortafilterEmpty = empty;
+            EditorUtility.SetDirty(tools);
+            return tools;
+        }
+
+        /// <summary>The tamp instruments panel: gauge and level bar only; the tools live on the counter.</summary>
+        private static TampViewContainer BuildTampView(Transform ct, TampGeometry g, EspressoToolsContainer tools)
         {
             var go = new GameObject("TampView");
             go.transform.SetParent(ct, false);
@@ -677,77 +715,151 @@ namespace SceneBuilder
 
             var root = new GameObject("Root");
             root.transform.SetParent(go.transform, false);
-            root.transform.position = new Vector3(5.5f, 1.25f, -0.3f);
+            root.transform.position = g.PanelPos;
             var rt = root.transform;
-            Rect("Backing", rt, Vector3.zero, new Vector2(5f, 6.3f), new Color(0f, 0f, 0f, 0.7f), 40);
-            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Темперовка", 3.2f,
+            Rect("Backing", rt, Vector3.zero, g.PanelSize, new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", rt, new Vector3(0f, 1.4f, 0f), new Vector2(3.4f, 0.5f), "Темперовка", 3.0f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
             // gauge: the needle pivot is its hub, placed at the dial center
-            var dial = SpriteObject("Dial", rt, new Vector3(-1.3f, 1.6f, 0f), LoadMachineSprite("Gauge_Dial"), 0.9f, 41);
+            var dial = SpriteObject("Dial", rt, new Vector3(0f, 0.35f, 0f), LoadMachineSprite("Gauge_Dial"), 0.8f, 41);
             var needle = SpriteObject("Needle", dial.transform, Vector3.zero, LoadMachineSprite("Gauge_Needle"), 1f, 42);
             needle.transform.localRotation = Quaternion.Euler(0f, 0f, 128f);
 
-            // mat, portafilter on it, tamper above
-            var matSprite = LoadGrinderSprite("TampingMat");
-            var matPos = new Vector3(0.9f, -0.6f, 0f);
-            SpriteObject("Mat", rt, matPos, matSprite, 0.5f, 41);
-            // the mat is drawn in perspective: the portafilter stands on its surface, not on its top edge
-            var matH = matSprite.bounds.size.y * 0.5f;
-            var pfSprite = LoadGrinderSprite("Portafilter_Ground");
-            const float pfScale = 0.45f;
-            var pfW = pfSprite.bounds.size.x * pfScale;
-            var pfH = pfSprite.bounds.size.y * pfScale;
-            var pfY = matPos.y + matH * 0.3f; // pivot: bottom center
-            // the portafilter is a draggable item: it starts left of the panel and is carried to the mat spot
-            var matSpot = new Vector3(matPos.x, pfY, 0f) + pfSprite.bounds.center * pfScale; // item origin = sprite center
-            var portafilterItem = DragSprite("Portafilter", rt, new Vector3(-1.45f, -1.0f, 0f), pfSprite, pfW, 42,
-                DragItemKind.Portafilter);
-            portafilterItem.Index = 1;
-            var matSlot = new GameObject("MatSlot");
-            matSlot.transform.SetParent(rt, false);
-            matSlot.transform.localPosition = matSpot;
-            ControlHit("MatHit", rt, matPos + (Vector3)(matSprite.bounds.center * 0.5f), matSprite.bounds.size * 0.5f, ControlId.TampMat);
-            // the basket is left of the sprite center (the handle points right)
-            var basketX = matPos.x - 0.33f * pfW;
-            var basketTop = pfY + pfH * 0.55f;
-            var tamperSprite = LoadGrinderSprite("Tamper");
-            var tamperUpY = basketTop + 0.6f;
-            var tamperDownY = basketTop - 0.35f;
-            var tamper = SpriteObject("Tamper", rt, new Vector3(basketX, tamperUpY, 0f), tamperSprite, 0.55f, 43);
+            // the drop zone of the tamper: over the basket of the portafilter standing on the mat
+            ControlHit("BasketHit", rt, new Vector3(g.BasketX - g.PanelPos.x, g.BasketTop + 0.5f - g.PanelPos.y, 0f),
+                new Vector2(0.9f, 1.4f), ControlId.TampBasket);
 
             // level bar with the swinging bubble
-            Rect("LevelBar", rt, new Vector3(0f, -2.1f, 0f), new Vector2(3.6f, 0.3f), new Color(0.25f, 0.25f, 0.25f), 41);
-            Rect("CenterMark", rt, new Vector3(0f, -2.1f, 0f), new Vector2(0.5f, 0.3f), new Color(0.3f, 0.8f, 0.35f), 42);
-            var bubble = Rect("Bubble", rt, new Vector3(0f, -2.1f, 0f), new Vector2(0.32f, 0.32f), new Color(0.95f, 0.95f, 0.9f), 43);
+            Rect("LevelBar", rt, new Vector3(0f, -1.05f, 0f), new Vector2(3.0f, 0.25f), new Color(0.25f, 0.25f, 0.25f), 41);
+            Rect("CenterMark", rt, new Vector3(0f, -1.05f, 0f), new Vector2(0.5f, 0.25f), new Color(0.3f, 0.8f, 0.35f), 42);
+            var bubble = Rect("Bubble", rt, new Vector3(0f, -1.05f, 0f), new Vector2(0.3f, 0.3f), new Color(0.95f, 0.95f, 0.9f), 43);
 
-            var result = Text("Result", rt, new Vector3(0f, -1.65f, 0f), new Vector2(4.6f, 0.5f), "", 2.6f,
+            var result = Text("Result", rt, new Vector3(0f, -0.7f, 0f), new Vector2(3.4f, 0.4f), "", 2.4f,
                 TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
-            var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
+            var hint = Text("Hint", rt, new Vector3(0f, -1.45f, 0f), new Vector2(3.4f, 0.45f), "", 1.8f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
+            var matSlot = new GameObject("MatSlot");
+            matSlot.transform.SetParent(go.transform, false);
+            matSlot.transform.position = g.MatSlot;
+
             view.Root = root;
-            view.PortafilterItem = portafilterItem;
             view.MatSlot = matSlot.transform;
-            view.Portafilter = portafilterItem.Renderer;
-            view.PortafilterGround = pfSprite;
+            view.PortafilterItem = tools.Portafilter;
+            view.Portafilter = tools.Portafilter.Renderer;
+            view.PortafilterGround = LoadGrinderSprite("Portafilter_Ground");
             view.PortafilterTamping = LoadGrinderSprite("Portafilter_Tamping");
             view.PortafilterTamped = LoadGrinderSprite("Portafilter_Tamped");
             view.PortafilterUneven = LoadGrinderSprite("Portafilter_Uneven");
-            view.Tamper = tamper.transform;
-            view.TamperUpY = tamperUpY;
-            view.TamperDownY = tamperDownY;
+            view.TamperX = g.BasketX;
+            view.TamperUpY = g.BasketTop + 0.5f * g.TamperHeight;
+            view.TamperDownY = g.BasketTop + 0.15f * g.TamperHeight;
             view.MaxTiltDegrees = 12f;
             view.Needle = needle.transform;
             view.NeedleEmptyAngle = 128f;
             view.NeedleFullAngle = -170f;
             view.Bubble = bubble.transform;
-            view.BubbleRange = 1.6f;
+            view.BubbleRange = 1.25f;
             view.Hint = hint;
             view.Result = result;
             root.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;
+        }
+
+        /// <summary>The coffee machine placeholder on the counter: a body, the group and two labels.</summary>
+        private static StationViewContainer BuildExtractStation(Transform ct, float bx, float cy, out ExtractGeometry geo)
+        {
+            const float bodyW = 3.0f;
+            const float bodyH = 3.0f;
+            var emptySprite = LoadGrinderSprite("Portafilter_Empty");
+
+            var st = new GameObject("Station_Extract");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, cy, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Extract;
+            var col = st.AddComponent<BoxCollider>();
+            col.size = new Vector3(bodyW, bodyH, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Extract;
+            sv.Body = Rect("Body", st.transform, Vector3.zero, new Vector2(bodyW, bodyH),
+                Color.white, 11); // CounterViewMechanic tints it by the order (to do / done / not in recipe)
+            var groupY = -bodyH / 2f + 0.72f * bodyH;
+            const float groupX = -0.5f; // left of center: the handle of the hanging portafilter stays off the milk shelf
+            Rect("Group", st.transform, new Vector3(groupX, groupY, -0.01f), new Vector2(1.2f, 0.35f), new Color(0.3f, 0.3f, 0.32f), 12);
+            Text("GroupLabel", st.transform, new Vector3(groupX, groupY, -0.02f), new Vector2(1.2f, 0.35f), "Группа", 1.8f,
+                TextAlignmentOptions.Center, Color.white, 13);
+            sv.Label = Text("Label", st.transform, new Vector3(0f, bodyH / 2f - 0.35f, -0.02f), new Vector2(2.6f, 0.5f),
+                "Кофемашина", 2.6f, TextAlignmentOptions.Center, Color.black, 12);
+
+            // the portafilter rests in the group: its basket (0.33 of its width left of the item origin) is centered under
+            // the group and the visible top of the sprite (about 0.45 of its height is transparent above the basket) touches the bottom of the group
+            var pfW = PortafilterWidth();
+            var groupBottom = cy + groupY - 0.175f;
+            var slotY = groupBottom - (emptySprite.bounds.size.y - emptySprite.bounds.center.y) * PortafilterScale
+                + 0.45f * emptySprite.bounds.size.y * PortafilterScale;
+            var panelSize = new Vector2(3.2f, 5.0f);
+            var machineTop = cy + bodyH / 2f;
+            var stationBounds = new Bounds(new Vector3(bx, cy, 0f), new Vector3(bodyW, bodyH, 0f));
+            stationBounds.Encapsulate(new Vector3(bx + groupX + 0.33f * pfW, slotY - emptySprite.bounds.center.y * PortafilterScale, 0f)); // lowest point of the hanging portafilter
+            geo = new ExtractGeometry
+            {
+                GroupSlot = new Vector3(bx + groupX + 0.33f * pfW, slotY, -0.2f),
+                StationBounds = stationBounds,
+                PanelPos = new Vector3(bx, machineTop + 0.1f + panelSize.y / 2f, -0.3f),
+                PanelSize = panelSize
+            };
+            return sv;
+        }
+
+        /// <summary>The extraction gauge panel above the machine: zones, marker, result and hint only.</summary>
+        private static ExtractViewContainer BuildExtractView(Transform ct, ExtractGeometry g, EspressoToolsContainer tools)
+        {
+            var extractGo = new GameObject("ExtractView");
+            extractGo.transform.SetParent(ct, false);
+            var extractView = extractGo.AddComponent<ExtractViewContainer>();
+            var overlay = new GameObject("Overlay");
+            overlay.transform.SetParent(extractGo.transform, false);
+            overlay.transform.position = g.PanelPos;
+            var ot = overlay.transform;
+            Rect("Backing", ot, Vector3.zero, g.PanelSize, new Color(0f, 0f, 0f, 0.7f), 40);
+            Text("Title", ot, new Vector3(0f, 2.25f, 0f), new Vector2(3f, 0.5f), "Пролив", 3.0f,
+                TextAlignmentOptions.Center, Color.white, 43);
+            var gaugeBottom = new GameObject("GaugeBottom");
+            gaugeBottom.transform.SetParent(ot, false);
+            gaugeBottom.transform.localPosition = new Vector3(0f, -1.6f, 0f);
+            var gb = gaugeBottom.transform;
+            var underZone = Rect("UnderZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.75f, 0.35f), 41);
+            var peakZone = Rect("PeakZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.3f, 0.8f, 0.35f), 41);
+            var overZone = Rect("OverZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.9f, 0.55f, 0.25f), 41);
+            var burntZone = Rect("BurntZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.2f, 0.2f), 41);
+            var marker = Rect("Marker", gb, Vector3.zero, new Vector2(1.6f, 0.08f), Color.white, 42);
+
+            var hint = Text("Hint", ot, new Vector3(0f, -2.3f, 0f), new Vector2(3f, 0.4f), "", 1.8f,
+                TextAlignmentOptions.Center, Color.white, 43);
+            var result = Text("Result", ot, new Vector3(0f, -1.9f, 0f), new Vector2(3f, 0.45f), "", 2.6f,
+                TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);
+            extractView.Root = overlay;
+            extractView.GaugeBottom = gb;
+            extractView.GaugeHeight = 3.6f;
+            extractView.UnderZone = underZone;
+            extractView.PeakZone = peakZone;
+            extractView.OverZone = overZone;
+            extractView.BurntZone = burntZone;
+            extractView.Marker = marker.transform;
+            extractView.Hint = hint;
+            extractView.PortafilterItem = tools.Portafilter;
+            extractView.PortafilterEmpty = tools.PortafilterEmpty;
+                        extractView.GroupSlot = tools.PortafilterRest;
+            extractView.PortafilterRest = tools.PortafilterRest;
+            extractView.Result = result;
+            overlay.SetActive(false);
+            EditorUtility.SetDirty(extractView);
+            return extractView;
         }
 
         private static Sprite LoadLatteArtSprite(string name)
@@ -1250,7 +1362,7 @@ namespace SceneBuilder
                 TextAlignmentOptions.Center, Color.black, 31);
         }
 
-        private static GrindViewContainer BuildGrindView(Transform ct, GrinderGeometry g)
+        private static GrindViewContainer BuildGrindView(Transform ct, GrinderGeometry g, EspressoToolsContainer tools)
         {
             var go = new GameObject("GrindView");
             go.transform.SetParent(ct, false);
@@ -1294,12 +1406,11 @@ namespace SceneBuilder
 
             // the portafilter basket (left part of the sprite, 0.33 of its width from the center) sits under the spout
             var portafilterEmpty = LoadGrinderSprite("Portafilter_Empty");
-            var pfW = portafilterEmpty.bounds.size.x * 0.55f;
-            var pfH = portafilterEmpty.bounds.size.y * 0.55f;
+            var pfW = portafilterEmpty.bounds.size.x * PortafilterScale;
+            var pfH = portafilterEmpty.bounds.size.y * PortafilterScale;
             var pfPos = new Vector3(g.SpoutPos.x + 0.33f * pfW, g.By + 0.12f, -0.2f);
             // the draggable item's origin is the sprite center, not the sprite pivot
-            var holderPos = pfPos + portafilterEmpty.bounds.center * 0.55f;
-            var restPos = new Vector3(g.Bx + 0.5f * g.W + 0.55f * pfW, g.By + 0.12f, -0.2f);
+            var holderPos = pfPos + portafilterEmpty.bounds.center * PortafilterScale;
             var catchPos = new Vector3(g.SpoutPos.x, pfPos.y + 0.05f, g.SpoutPos.z);
             var streamLength = Vector3.Distance(g.SpoutPos, catchPos);
             var stream = Rect("Stream", go.transform, (g.SpoutPos + catchPos) / 2f, new Vector2(0.1f, streamLength),
@@ -1309,12 +1420,9 @@ namespace SceneBuilder
             var pileMedium = LoadGrinderSprite("GroundPile_Medium");
             var sample = SpriteObject("Sample", go.transform, new Vector3(g.Bx - 0.45f * g.W - 0.35f, g.By + 0.05f, -0.2f),
                 pileMedium, 0.55f, 13);
-            var portafilterItem = DragSprite("Portafilter", go.transform, restPos, portafilterEmpty, pfW, 14, DragItemKind.Portafilter);
-            portafilterItem.Index = 0;
             var holderSlot = new GameObject("HolderSlot");
             holderSlot.transform.SetParent(go.transform, false);
             holderSlot.transform.localPosition = holderPos;
-            ControlHit("HolderHit", controls.transform, new Vector3(holderPos.x, holderPos.y, -0.3f), new Vector2(pfW * 1.2f, pfH * 1.6f), ControlId.GrindHolder);
 
             var panel = new GameObject("Panel");
             panel.transform.SetParent(go.transform, false);
@@ -1339,9 +1447,9 @@ namespace SceneBuilder
             view.PileFine = LoadGrinderSprite("GroundPile_Fine");
             view.PileMedium = pileMedium;
             view.PileCoarse = LoadGrinderSprite("GroundPile_Coarse");
-            view.PortafilterItem = portafilterItem;
+            view.PortafilterItem = tools.Portafilter;
             view.HolderSlot = holderSlot.transform;
-            view.Portafilter = portafilterItem.Renderer;
+            view.Portafilter = tools.Portafilter.Renderer;
             view.PortafilterEmpty = portafilterEmpty;
             view.PortafilterUnder = LoadGrinderSprite("Portafilter_Underdosed");
             view.PortafilterGround = LoadGrinderSprite("Portafilter_Ground");

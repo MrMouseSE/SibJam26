@@ -11,8 +11,11 @@ namespace StationScripts.ExtractScripts
 
         void ShowResult(string text);
 
-        /// <summary>The portafilter sits in its slot (locked); shows the working hint.</summary>
+        /// <summary>The portafilter snaps into the group (locked), the tamped sprite stays; shows the gauge hint.</summary>
         void PlacePortafilter(PointerScripts.DragItem item);
+
+        /// <summary>Empty portafilter sprite; its Home is the rest spot by the grinder.</summary>
+        void EmptyPortafilter();
 
         /// <summary>Replaces the hint text.</summary>
         void ShowHint(string text);

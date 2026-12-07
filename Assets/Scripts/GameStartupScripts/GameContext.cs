@@ -16,6 +16,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PortafilterScripts;
 using StationScripts.PantryScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
@@ -54,6 +55,7 @@ namespace GameStartupScripts
         public readonly PantryViewComponent PantryView = new();
         public readonly ServeViewComponent ServeView = new();
         public readonly FocusComponent Focus = new();
+        public readonly EspressoToolsComponent EspressoTools = new();
         public readonly ShopViewComponent ShopView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
@@ -71,6 +73,7 @@ namespace GameStartupScripts
         public readonly PantryViewMechanic PantryViewMechanic;
         public readonly ServeViewMechanic ServeViewMechanic;
         public readonly FocusMechanic FocusMechanic;
+        public readonly EspressoToolsMechanic EspressoToolsMechanic;
         public readonly ShopViewMechanic ShopViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
@@ -108,6 +111,7 @@ namespace GameStartupScripts
             PantryViewMechanic = new PantryViewMechanic(PantryView);
             ServeViewMechanic = new ServeViewMechanic(ServeView, Clock);
             FocusMechanic = new FocusMechanic(Focus, Camera, Clock);
+            EspressoToolsMechanic = new EspressoToolsMechanic(EspressoTools, DragMechanic);
             ShopViewMechanic = new ShopViewMechanic(ShopView);
 
             // Run and stations
@@ -140,7 +144,7 @@ namespace GameStartupScripts
                 ServeViewMechanic, FocusMechanic);
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);
             OrderStation = new ClickOrderStation(Pointer, Clock);
-            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations);
+            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic);
             ShopInput = new ClickShopInput(Pointer, Clock);
         }
 

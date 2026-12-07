@@ -26,9 +26,6 @@ namespace StationScripts.ExtractScripts
         {
             var c = _component.Container;
             c.Root.SetActive(true);
-            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
-            c.PortafilterItem.Locked = false;
-            c.PortafilterItem.Renderer.sprite = c.PortafilterTamped;
             var center = (settings.PeakStart + settings.PeakEnd) * 0.5f;
             var half = (settings.PeakEnd - settings.PeakStart) * 0.5f * windowShare;
             PlaceZone(c, c.UnderZone, 0f, center - half);
@@ -44,8 +41,14 @@ namespace StationScripts.ExtractScripts
         {
             var c = _component.Container;
             item.transform.position = c.GroupSlot.position;
-            item.Renderer.sprite = c.PortafilterLocked;
             c.Hint.text = "Зажмите кнопку мыши и отпустите на зелёной зоне";
+        }
+
+        public void EmptyPortafilter()
+        {
+            var c = _component.Container;
+            c.PortafilterItem.Renderer.sprite = c.PortafilterEmpty;
+            c.PortafilterItem.Home = c.PortafilterRest.position;
         }
 
         public void ShowHint(string text)
@@ -71,9 +74,6 @@ namespace StationScripts.ExtractScripts
         public void Close()
         {
             var c = _component.Container;
-            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
-            c.PortafilterItem.Locked = false;
-            c.PortafilterItem.Renderer.sprite = c.PortafilterTamped;
             c.Root.SetActive(false);
         }
 

@@ -42,18 +42,21 @@ namespace StationScripts.TampScripts
             // the order of the random draws is mirrored by the balance simulator
             var phase = _random().Value();
             var rate = Mathf.Lerp(_settings.PressureRateMin, _settings.PressureRateMax, _random().Value());
+            var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
             _view.Open(_settings);
+            _view.PlacePortafilter(portafilter);
             await _focus.Enter(Id, ct);
 
-            // Phase 0: the portafilter is carried with the mouse to its slot
-            _view.ShowHint("Перенесите рожок на коврик");
+            // Phase 0: the tamper is carried with the mouse onto the portafilter
+            _view.ShowHint("Возьмите темпер и поставьте на рожок");
+            DragItem tamper;
             while (true)
             {
                 await _clock.NextFrame(ct);
-                if (!PortafilterMechanic.TryPlace(_drag, ControlId.TampMat, out var pf)) continue;
-                _view.PlacePortafilter(pf);
-                break;
+                if (PortafilterMechanic.TryPlace(_drag, DragItemKind.Tamper, ControlId.TampBasket, out tamper)) break;
             }
+
+            _view.PlaceTamper(tamper);
 
             // Phase 1: the click that opened the station is still held
             while (_pointer.Held) await _clock.NextFrame(ct);
@@ -80,9 +83,12 @@ namespace StationScripts.TampScripts
             var result = TampMechanic.Evaluate(_settings, p, tilt);
             _view.ShowResult(TampMechanic.ResultText(_settings, p, tilt), TampMechanic.IsChannel(_settings, tilt));
 
-            var shown = 0f;
-            while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
-            await _focus.Exit(ct);
+            // the tamper goes back to its stand; the step ends when the player takes the portafilter
+            _drag.Release(tamper);
+            _view.ReleasePortafilter();
+            while (_drag.Component.Grabbed == null || _drag.Component.Grabbed.Kind != DragItemKind.Portafilter)
+                await _clock.NextFrame(ct);
+
             _view.Close();
             return result;
         }

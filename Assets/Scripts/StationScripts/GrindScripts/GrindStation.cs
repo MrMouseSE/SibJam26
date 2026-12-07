@@ -41,30 +41,21 @@ namespace StationScripts.GrindScripts
         {
             var setting = _place().GrinderSetting;
             var target = drink.Values[DrinkValues.GrindTarget];
+            var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
             _view.Open(_settings, setting, target);
+            _view.PlacePortafilter(portafilter);
             await _focus.Enter(Id, ct);
 
             // Phase 1: turn the crank until the grinder button is pressed
             var dialing = false;
-            var placed = false;
             while (true)
             {
                 var dt = await _clock.NextFrame(ct);
                 _view.Tick(dt);
-                if (!placed && PortafilterMechanic.TryPlace(_drag, ControlId.GrindHolder, out var pf))
-                {
-                    _view.PlacePortafilter(pf);
-                    placed = true;
-                }
-
                 var clicked = _pointer.Clicked;
                 if (clicked != null && clicked.Kind == ClickTargetKind.Control)
                 {
-                    if (clicked.Control == ControlId.GrindButton)
-                    {
-                        if (placed) break;
-                        _view.ShowHint("Сначала поставьте рожок под носик");
-                    }
+                    if (clicked.Control == ControlId.GrindButton) break;
 
                     if (clicked.Control == ControlId.GrindDial) dialing = true;
                 }
@@ -93,14 +84,14 @@ namespace StationScripts.GrindScripts
             var result = GrindMechanic.Evaluate(_settings, target, setting, dose);
             _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
 
-            var shown = 0f;
-            while (shown < _settings.ResultSeconds)
+            // the step ends when the player takes the portafilter off the grinder
+            _view.ReleasePortafilter();
+            while (_drag.Component.Grabbed == null || _drag.Component.Grabbed.Kind != DragItemKind.Portafilter)
             {
                 var dt = await _clock.NextFrame(ct);
                 _view.Tick(dt);
-                shown += dt;
             }
-            await _focus.Exit(ct);
+
             _view.Close();
             return result;
         }

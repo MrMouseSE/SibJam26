@@ -3,10 +3,11 @@ using UnityEngine;
 
 namespace StationScripts.TampScripts
 {
-    /// <summary>Draws the tamp overlay: gauge, tamper, portafilter and level bubble.</summary>
+    /// <summary>Draws the tamp instruments: gauge and level bubble; moves the tamper and portafilter items.</summary>
     public class TampViewMechanic : ITampView
     {
         private readonly TampViewComponent _component;
+        private DragItem _tamper;
 
         public TampViewMechanic(TampViewComponent component)
         {
@@ -23,10 +24,6 @@ namespace StationScripts.TampScripts
         {
             var c = _component.Container;
             c.Root.SetActive(true);
-            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
-            c.PortafilterItem.Locked = false;
-            c.Portafilter.sprite = c.PortafilterGround;
-            SetTamper(c, 0f, 0f);
             SetNeedle(c, 0f);
             ShowTilt(0f);
             c.Hint.text = "";
@@ -37,7 +34,22 @@ namespace StationScripts.TampScripts
         {
             var c = _component.Container;
             item.transform.position = c.MatSlot.position;
+        }
+
+        public void PlaceTamper(DragItem tamper)
+        {
+            var c = _component.Container;
+            _tamper = tamper;
+            SetTamper(c, 0f, 0f);
             c.Hint.text = "Нажмите кнопку мыши, когда пузырёк в центре, и держите до зелёной зоны";
+        }
+
+        public void ReleasePortafilter()
+        {
+            var c = _component.Container;
+            c.PortafilterItem.Locked = false;
+            c.PortafilterItem.Home = c.MatSlot.position;
+            c.Hint.text = "Отнесите рожок в кофемашину";
         }
 
         public void ShowHint(string text)
@@ -74,8 +86,6 @@ namespace StationScripts.TampScripts
             var c = _component.Container;
             c.Hint.text = "";
             c.Result.text = "";
-            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
-            c.PortafilterItem.Locked = false;
             c.Root.SetActive(false);
         }
 
@@ -84,11 +94,11 @@ namespace StationScripts.TampScripts
             c.Needle.localRotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(c.NeedleEmptyAngle, c.NeedleFullAngle, pressure));
         }
 
-        private static void SetTamper(TampViewContainer c, float pressure, float tilt)
+        private void SetTamper(TampViewContainer c, float pressure, float tilt)
         {
-            var p = c.Tamper.localPosition;
-            c.Tamper.localPosition = new Vector3(p.x, Mathf.Lerp(c.TamperUpY, c.TamperDownY, pressure), p.z);
-            c.Tamper.localRotation = Quaternion.Euler(0f, 0f, -tilt * c.MaxTiltDegrees);
+            var p = _tamper.transform.position;
+            _tamper.transform.position = new Vector3(c.TamperX, Mathf.Lerp(c.TamperUpY, c.TamperDownY, pressure), p.z);
+            _tamper.transform.rotation = Quaternion.Euler(0f, 0f, -tilt * c.MaxTiltDegrees);
         }
     }
 }

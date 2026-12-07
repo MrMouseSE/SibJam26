@@ -34,7 +34,6 @@ namespace StationScripts.GrindScripts
             c.Panel.SetActive(false);
             c.Ticks.SetActive(false);
             c.Stream.gameObject.SetActive(false);
-            c.PortafilterItem.gameObject.SetActive(false);
             c.Button.sprite = c.ButtonUp;
             _home = c.Shake.localPosition;
         }
@@ -48,12 +47,8 @@ namespace StationScripts.GrindScripts
             c.Panel.SetActive(true);
             c.Ticks.SetActive(true);
             c.Stream.gameObject.SetActive(false);
-            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
-            c.PortafilterItem.Locked = false;
-            c.PortafilterItem.gameObject.SetActive(true);
-            c.Portafilter.sprite = c.PortafilterEmpty;
             c.Button.sprite = c.ButtonUp;
-            c.Hint.text = "Перетащите рожок под носик. Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
+            c.Hint.text = "Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
             c.Dose.text = $"Доза {0f:0.0} / {s.TargetDose:0} г";
             c.Result.text = "";
             _grinding = false;
@@ -115,7 +110,14 @@ namespace StationScripts.GrindScripts
         public void PlacePortafilter(DragItem item)
         {
             item.transform.position = _component.Container.HolderSlot.position;
-            _component.Container.Hint.text = "Крутите ручку мышью: влево — тоньше, вправо — грубее. Зажмите кнопку — помол";
+        }
+
+        public void ReleasePortafilter()
+        {
+            var c = _component.Container;
+            c.PortafilterItem.Locked = false;
+            c.PortafilterItem.Home = c.HolderSlot.position;
+            c.Hint.text = "Снимите рожок и отнесите на коврик темпера";
         }
 
         public void ShowHint(string text)
@@ -141,9 +143,6 @@ namespace StationScripts.GrindScripts
             c.Hint.text = "";
             c.Dose.text = "";
             c.Result.text = "";
-            c.PortafilterItem.transform.position = c.PortafilterItem.Home;
-            c.PortafilterItem.Locked = false;
-            c.PortafilterItem.gameObject.SetActive(false);
             SetGrinding(false);
             _angle = _targetAngle;
             c.Dial.localRotation = Quaternion.Euler(0f, 0f, _angle);

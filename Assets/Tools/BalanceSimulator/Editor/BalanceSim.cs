@@ -197,9 +197,6 @@ namespace BalanceSimulator
                 foreach (var step in drink.Recipe.Steps)
                 {
                     if (drink.Done.Contains(step)) continue;
-                    // optional steps (latte art): the Fast bot saves the tick, the others do them
-                    if (bot == BotStrategy.Fast && StationRules.IsOptional(step)) continue;
-
                     StationResult stepResult;
                     if (step == StationId.Grind)
                     {
@@ -245,10 +242,20 @@ namespace BalanceSimulator
                     else if (step == StationId.LatteArt)
                     {
                         // the station draws nothing from the week random
-                        var coverage = 1f - botRandom.Value() * CoverageSpread;
-                        var meanDistance = botRandom.Value() * DistanceSpread;
-                        stepResult = LatteArtMechanic.Evaluate(run.LatteArt, LattePattern.Tulip, coverage, meanDistance,
-                            drink.Values[DrinkValues.MilkTexture]);
+                        if (bot == BotStrategy.Fast)
+                        {
+                            // the Fast bot picks "Без узора": a plain pour into the latte band
+                            var band = drink.Recipe.PourTarget;
+                            var fill = (band.x + band.y) / 2f + (botRandom.Value() * 2f - 1f) * PourSpread;
+                            stepResult = PourMilkMechanic.Evaluate(run.PourMilk, fill, band, drink.Values[DrinkValues.MilkTexture]);
+                        }
+                        else
+                        {
+                            var coverage = 1f - botRandom.Value() * CoverageSpread;
+                            var meanDistance = botRandom.Value() * DistanceSpread;
+                            stepResult = LatteArtMechanic.Evaluate(run.LatteArt, LattePattern.Tulip, coverage, meanDistance,
+                                drink.Values[DrinkValues.MilkTexture]);
+                        }
                     }
                     else if (step == StationId.PourMilk)
                     {

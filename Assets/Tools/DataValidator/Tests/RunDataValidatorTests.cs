@@ -119,10 +119,23 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void LatteArtWithoutPourTarget_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1, PourTarget = new Vector2(0f, 0f) };
+            recipe.Steps.Add(StationId.TakeCoffee);
+            recipe.Steps.Add(StationId.Steam);
+            recipe.Steps.Add(StationId.LatteArt);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("PourTarget must satisfy")));
+        }
+
+        [Test]
         public void LatteArtWithoutSteam_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();
-            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1 };
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1, PourTarget = new Vector2(0.5f, 0.8f) };
             recipe.Steps.Add(StationId.TakeCoffee);
             recipe.Steps.Add(StationId.LatteArt);
             recipe.Steps.Add(StationId.Serve);

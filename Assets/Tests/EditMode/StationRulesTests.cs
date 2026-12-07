@@ -41,7 +41,7 @@ namespace Tests.EditMode
 
             drink.Apply(StationId.Steam, new StationResult());
             Assert.IsTrue(StationRules.CanDo(drink, StationId.LatteArt));
-            Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve)); // latte art is optional
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve)); // the milk is not in the cup yet
 
             drink.Apply(StationId.LatteArt, new StationResult());
             Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve));
@@ -62,11 +62,11 @@ namespace Tests.EditMode
             Assert.IsFalse(StationRules.CanDo(drink, StationId.PourMilk));
             drink.Apply(StationId.Steam, new StationResult());
             Assert.IsTrue(StationRules.CanDo(drink, StationId.PourMilk));
-            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve)); // not optional
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve));
         }
 
         [Test]
-        public void LatteArt_IsOptional_ServeWithoutIt()
+        public void LatteArt_Required_NoServeWithoutIt()
         {
             var recipe = new DrinkRecipe
             {
@@ -85,8 +85,8 @@ namespace Tests.EditMode
                      })
                 drink.Apply(id, new StationResult());
 
-            Assert.IsTrue(StationRules.IsOptional(StationId.LatteArt));
-            Assert.IsFalse(StationRules.IsOptional(StationId.Steam));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve));
+            drink.Apply(StationId.LatteArt, new StationResult());
             Assert.IsTrue(StationRules.CanDo(drink, StationId.Serve));
         }
     }

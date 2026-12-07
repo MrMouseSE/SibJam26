@@ -1488,6 +1488,7 @@ namespace SceneBuilder
             WideButton("Heart", buttons.transform, new Vector3(-1.6f, 2.1f, -0.01f), "Сердце ×1.1", ControlId.LatteHeart);
             WideButton("Tulip", buttons.transform, new Vector3(0f, 2.1f, -0.01f), "Тюльпан ×1.2", ControlId.LatteTulip);
             WideButton("Rosetta", buttons.transform, new Vector3(1.6f, 2.1f, -0.01f), "Розетта ×1.35", ControlId.LatteRosetta);
+            WideButton("Plain", buttons.transform, new Vector3(0f, -1.7f, -0.01f), "Без узора", ControlId.LattePlain);
 
             var result = Text("Result", rt, new Vector3(0f, -2.2f, 0f), new Vector2(4.6f, 0.45f), "", 2.6f,
                 TextAlignmentOptions.Center, new Color(1f, 0.95f, 0.6f), 43);

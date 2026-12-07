@@ -4,6 +4,7 @@ using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using StationScripts.PortafilterScripts;
+using StationScripts.PourMilkScripts;
 using UnityEngine;
 
 namespace StationScripts.LatteArtScripts
@@ -17,18 +18,20 @@ namespace StationScripts.LatteArtScripts
         private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
         private readonly LatteArtSettings _settings;
+        private readonly PourMilkSettings _pour;
         private readonly ILatteArtView _view;
         private readonly IFocus _focus;
 
         public StationId Id => StationId.LatteArt;
 
         public LatteArtStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, LatteArtSettings settings,
-            ILatteArtView view, IFocus focus)
+            PourMilkSettings pour, ILatteArtView view, IFocus focus)
         {
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
             _settings = settings;
+            _pour = pour;
             _view = view;
             _focus = focus;
         }
@@ -55,7 +58,8 @@ namespace StationScripts.LatteArtScripts
             _view.ShowPatternChoice();
 
             // Phase 1: pick the pattern
-            LattePattern pattern;
+            LattePattern pattern = default;
+            var plain = false;
             while (true)
             {
                 await _clock.NextFrame(ct);
@@ -64,8 +68,22 @@ namespace StationScripts.LatteArtScripts
                 if (clicked.Control == ControlId.LatteHeart) pattern = LattePattern.Heart;
                 else if (clicked.Control == ControlId.LatteTulip) pattern = LattePattern.Tulip;
                 else if (clicked.Control == ControlId.LatteRosetta) pattern = LattePattern.Rosetta;
+                else if (clicked.Control == ControlId.LattePlain) plain = true;
                 else continue;
                 break;
+            }
+
+            if (plain)
+            {
+                // "Без узора": the plain pour of the PourMilk mini-game with the latte band
+                var target = drink.Recipe.PourTarget;
+                _view.OpenPour(target);
+                var fill = await PourMilkStation.Pour(_pointer, _clock, _pour, _view, ct);
+                var plainResult = PourMilkMechanic.Evaluate(_pour, fill, target, drink.Values[DrinkValues.MilkTexture]);
+                _view.ShowPourResult(PourMilkMechanic.ResultText(_pour, fill, target));
+                _view.FinishCup(drink.Recipe.Cup);
+                await Finish(pitcher, ct);
+                return plainResult;
             }
 
             var dots = LatteArtMechanic.Dots(_settings, pattern);
@@ -105,6 +123,12 @@ namespace StationScripts.LatteArtScripts
 
             _view.FinishCup(drink.Recipe.Cup);
 
+            await Finish(pitcher, ct);
+            return result;
+        }
+
+        private async UniTask Finish(DragItem pitcher, CancellationToken ct)
+        {
             var shown = 0f;
             while (shown < _settings.ResultSeconds) shown += await _clock.NextFrame(ct);
             pitcher.transform.rotation = Quaternion.identity; // stands upright again
@@ -112,7 +136,6 @@ namespace StationScripts.LatteArtScripts
             _view.ReleaseCup();
             await _focus.Exit(ct);
             _view.Close();
-            return result;
         }
     }
 }

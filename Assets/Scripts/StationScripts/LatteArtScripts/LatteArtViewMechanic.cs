@@ -84,7 +84,7 @@ namespace StationScripts.LatteArtScripts
         {
             var c = _component.Container;
             c.Buttons.SetActive(true);
-            c.Hint.text = "Выберите узор";
+            c.Hint.text = "Выберите узор или «Без узора»";
         }
 
         public void ShowHint(string text)

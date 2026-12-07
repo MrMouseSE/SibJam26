@@ -32,6 +32,25 @@ namespace StationScripts.PourMilkScripts
             _focus = focus;
         }
 
+        /// <summary>The hold-and-release pour loop on the gauge; returns the fill share at the release.</summary>
+        public static async UniTask<float> Pour(PointerComponent pointer, FrameClock clock, PourMilkSettings settings,
+            ILatteArtView view, CancellationToken ct)
+        {
+            // the drop may still be held: wait for the release, then for the press
+            view.ShowHint("Зажмите — молоко льётся. Отпустите в зелёной зоне");
+            while (pointer.Held) await clock.NextFrame(ct);
+            while (!pointer.Held) await clock.NextFrame(ct);
+
+            var fill = 0f;
+            while (pointer.Held && fill < settings.AutoStopFill)
+            {
+                fill += await clock.NextFrame(ct) / settings.FillSeconds;
+                view.ShowFill(fill);
+            }
+
+            return fill;
+        }
+
         public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
@@ -52,17 +71,7 @@ namespace StationScripts.PourMilkScripts
 
             _view.PlacePitcher(pitcher);
 
-            // the drop may still be held: wait for the release, then for the press
-            _view.ShowHint("Зажмите — молоко льётся. Отпустите в зелёной зоне");
-            while (_pointer.Held) await _clock.NextFrame(ct);
-            while (!_pointer.Held) await _clock.NextFrame(ct);
-
-            var fill = 0f;
-            while (_pointer.Held && fill < _settings.AutoStopFill)
-            {
-                fill += await _clock.NextFrame(ct) / _settings.FillSeconds;
-                _view.ShowFill(fill);
-            }
+            var fill = await Pour(_pointer, _clock, _settings, _view, ct);
 
             var result = PourMilkMechanic.Evaluate(_settings, fill, target, drink.Values[DrinkValues.MilkTexture]);
             _view.ShowPourResult(PourMilkMechanic.ResultText(_settings, fill, target));

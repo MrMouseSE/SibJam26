@@ -37,6 +37,9 @@ namespace PointerScripts
         ExtractCup,
 
         // the milk pitcher slot above the cup of the latte art (appended: scene ints depend on the order)
-        LattePitcher
+        LattePitcher,
+
+        // the "no pattern" button of the latte art: a plain pour (appended: scene ints depend on the order)
+        LattePlain
     }
 }

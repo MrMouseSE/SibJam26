@@ -292,11 +292,12 @@ namespace DataValidator
                 if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
                     errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");
 
-                if (seen.Contains(StationId.PourMilk))
+                if (seen.Contains(StationId.PourMilk) || seen.Contains(StationId.LatteArt))
                 {
                     var t = r.PourTarget;
                     if (!(t.x > 0f && t.x < t.y && t.y <= 1f)) errors.Add($"{where}: PourTarget must satisfy 0 < x < y <= 1");
-                    if (seen.Contains(StationId.LatteArt)) errors.Add($"{where}: LatteArt and PourMilk cannot be in one recipe");
+                    if (seen.Contains(StationId.PourMilk) && seen.Contains(StationId.LatteArt))
+                        errors.Add($"{where}: LatteArt and PourMilk cannot be in one recipe");
                 }
 
                 for (var k = 0; k < r.Steps.Count; k++)

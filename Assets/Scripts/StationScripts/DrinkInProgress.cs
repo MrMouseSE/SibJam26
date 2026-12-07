@@ -22,7 +22,7 @@ namespace StationScripts
         public bool IsAsOrdered => Recipe == Order;
 
         /// <summary>Every recipe step except serving and optional steps is done: the cup can go to the guest.</summary>
-        public bool IsReadyToServe => Recipe.Steps.All(step => step == StationId.Serve || StationRules.IsOptional(step) || Done.Contains(step));
+        public bool IsReadyToServe => Recipe.Steps.All(step => step == StationId.Serve || Done.Contains(step));
 
         public DrinkInProgress(DrinkRecipe recipe)
         {

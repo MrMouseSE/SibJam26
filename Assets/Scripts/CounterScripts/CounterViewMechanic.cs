@@ -90,7 +90,6 @@ namespace CounterScripts
             foreach (var step in drink.Recipe.Steps)
             {
                 ticket.Append('\n').Append(drink.Done.Contains(step) ? "✓ " : "• ").Append(StationTitles.Title(step));
-                if (StationRules.IsOptional(step) && !drink.Done.Contains(step)) ticket.Append(" (по желанию)");
             }
 
             ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");

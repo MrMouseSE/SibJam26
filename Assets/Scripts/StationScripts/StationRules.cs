@@ -21,9 +21,6 @@ namespace StationScripts
         public static IReadOnlyList<StationId> Prerequisites(StationId id) =>
             PrerequisiteTable.TryGetValue(id, out var list) ? list : None;
 
-        /// <summary>Optional steps may be skipped: the drink can be served without them.</summary>
-        public static bool IsOptional(StationId id) => id == StationId.LatteArt;
-
         /// <summary>A recipe step not done yet, all its recipe prerequisites done; serving goes last.</summary>
         public static bool CanDo(DrinkInProgress drink, StationId id)
         {

@@ -7,6 +7,7 @@ using HypeScripts;
 using QueueScripts;
 using PointerScripts;
 using RunScripts;
+using ShopScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
@@ -51,6 +52,7 @@ namespace BalanceSimulator
         public int Water;        // guests served water: an ingredient of their order had run out
         public int CoffeeUsed;   // portions
         public int MilkUsed;
+        public int ShopSpent;    // money spent in the evening shop
         public readonly Dictionary<string, int> TicksPerBand = new();
     }
 
@@ -88,6 +90,17 @@ namespace BalanceSimulator
 
         /// <summary>A sensible bot almost never runs out of ingredients: more water than this is a balance violation.</summary>
         public const float MaxWaterPercent = 5f;
+
+        /// <summary>Mirrors CoffeeGameFlow.Evening with the shop bot (ShopMechanic.BotChoice); returns the money spent.</summary>
+        private static int Evening(RunDescription run, PlaceState place)
+        {
+            var offer = ShopMechanic.Offer(run.Shop, place.Random);
+            var before = place.Wallet;
+            for (var choice = ShopMechanic.BotChoice(place, offer); choice != ShopMechanic.Close;
+                 choice = ShopMechanic.BotChoice(place, offer))
+                ShopMechanic.Buy(place, offer, choice);
+            return before - place.Wallet;
+        }
 
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
         {
@@ -132,6 +145,8 @@ namespace BalanceSimulator
                     Shift(run, bot, runMech, hype, queue, serving, clock, stats, botRandom);
                     stats.IncomePerDay.Add(runMech.Place.Wallet - walletBefore);
                     boughtOut = runMech.EndDay();
+                    if (ShopMechanic.IsOpenTonight(boughtOut, runMech.IsWeekOver))
+                        stats.ShopSpent += Evening(run, runMech.Place);
                 }
 
                 if (boughtOut) stats.DaysInSuccessfulWeek = runMech.Place.Day;
@@ -346,8 +361,8 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"## Bot: {bot}");
                 sb.AppendLine();
-                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | stuck % |");
-                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
                 for (var p = 0; p < run.Places.Count; p++)
                 {
                     var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
@@ -366,8 +381,10 @@ namespace BalanceSimulator
                     var waterPct = served == 0 ? 0f : 100f * stats.Sum(s => s.Water) / served;
                     var coffeePerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.CoffeeUsed) / days.Count;
                     var milkPerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.MilkUsed) / days.Count;
+                    var shopPerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.ShopSpent) / days.Count;
+                    var shopPct = income <= 0f ? 0f : 100f * shopPerDay / income;
                     var name = run.Places[p].Name;
-                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {stuckPct:F0} |");
+                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {stuckPct:F0} |");
 
                     if (waterPct > MaxWaterPercent) violations.Add($"{bot}: «{name}» runs out of ingredients ({waterPct:F1}% served water)");
 

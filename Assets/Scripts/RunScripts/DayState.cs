@@ -12,6 +12,9 @@ namespace RunScripts
         public int GuestsLeft;
         public int Satisfied;
 
+        /// <summary>Guests served water instead of their order.</summary>
+        public int WaterServed;
+
         public DayState(int ticks)
         {
             TicksLeft = ticks;

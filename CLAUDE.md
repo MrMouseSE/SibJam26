@@ -84,7 +84,9 @@ LoadGameComponent (раннер, composition root):
 варка джема удалена. Запасы помещения (`PlaceState.Stock`, `PantryStock`): банки, пакеты и комплименты в порциях,
 расход при засыпке / наливе / комплименте, пустой предмет не берётся; станция «Вода» (`WaterScripts`) — вместо
 заказа в любой момент до подачи, гость с водой всегда разочарован (2026-12-07; данные — `Tools/Data/stock_and_water.cs`).
-Вечера (магазина) и экранов переезда/повтора пока нет.
+Вечер (`ShopScripts`, 2026-12-07): после смены без выкупа и не в последний день — отчёт дня и магазин ингредиентов
+(5 товаров из сида недели, покупка тратит кошелёк выкупа; данные — `Tools/Data/shop.cs`). Экранов переезда/повтора
+пока нет.
 
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,
 блокирует Play Mode при ошибках данных), `BalanceSimulator` (боты Fifo/Fast/Greedy без сцены, отчёт
@@ -92,7 +94,7 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 `SibJam26/State Debugger`: стадия, хайп, очередь, ходы, кошелёк, сид). Тесты тула — в
 `Assets/Tools/<Tool>/Tests` со своей сборкой; прогон — по сборкам: `SibJam26.Tests.EditMode`,
 `SibJam26.DataValidator.Tests`, `SibJam26.BalanceSimulator.Tests`. Смена симулятора `BalanceSim.Shift`
-повторяет `CoffeeGameFlow.Shift`/`ServeGuest`: правишь одно — правь другое.
+повторяет `CoffeeGameFlow.Shift`/`ServeGuest`, `BalanceSim.Evening` — `CoffeeGameFlow.Evening`: правишь одно — правь другое.
 
 Анимации: своя библиотека `TweenScripts/*`, `UniTaskAnimationLazyObject.PlayAsync()` (`Play()` — обёртка
 с `Forget()`).
@@ -126,7 +128,7 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 - Ограничение CLI: `runtime simulate_pointer` не доходит до игрового опроса `Mouse.current`; кнопки с
   `OnMouse*` нажимаются. Смоук: «Новая игра» кликом, дальше клики по стойке подаются через `script eval`
   (контекст — приватное поле `_context` у `LoadGameComponent`): `ctx.PointerMechanic.InjectClick(ClickTarget)`
-  — клик виден на следующем кадре; `ctx.PointerMechanic.InjectViewport(new Vector2(x, y) / null)` — позиция мыши в долях экрана; `ctx.PointerMechanic.InjectHold(true/false/null)` — зажатая кнопка для мини-игр (null — снова мышь; задержка CLI ~1 с, точное попадание в зону проверяют тесты); кнопки мини-игр — `ClickTarget` с `Kind == Control` и `ControlId` (`GrindFiner` / `GrindCoarser` / `GrindButton`); перетаскивание предмета — `InjectViewport` над банкой / пакетом → `InjectHold(true)` → `InjectViewport` над кофемолкой / паром → `InjectHold(false)`; `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа, тратит запас и наливает воду, когда кофе или молоко кончились; запас читается и правится через `ctx.RunMechanic.Place.Stock`.
+  — клик виден на следующем кадре; `ctx.PointerMechanic.InjectViewport(new Vector2(x, y) / null)` — позиция мыши в долях экрана; `ctx.PointerMechanic.InjectHold(true/false/null)` — зажатая кнопка для мини-игр (null — снова мышь; задержка CLI ~1 с, точное попадание в зону проверяют тесты); кнопки мини-игр — `ClickTarget` с `Kind == Control` и `ControlId` (`GrindFiner` / `GrindCoarser` / `GrindButton`); перетаскивание предмета — `InjectViewport` над банкой / пакетом → `InjectHold(true)` → `InjectViewport` над кофемолкой / паром → `InjectHold(false)`; `ctx.EnableAutoPlay()` — стойка играет сама (`AutoCounterInput`) до выкупа, тратит запас и наливает воду, когда кофе или молоко кончились, вечером закупается ботом (`AutoShopInput`, `ShopMechanic.BotChoice`); магазин вечером — `ClickTarget` с `ControlId.ShopLot0..5` / `ShopClose` на панели `ctx.ShopView.Container`; запас читается и правится через `ctx.RunMechanic.Place.Stock`.
   Состояние и экран (`ctx.CounterView.Container`) читаются тем же `script eval`, лог `[Flow]` проверяется по
   стадиям. После прогона удалить тестовое сохранение (`Application.persistentDataPath/run.json`), иначе игра
   продолжит тестовый забег.

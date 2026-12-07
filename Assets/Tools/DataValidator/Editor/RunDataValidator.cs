@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Linq;
 using RunScripts;
+using ShopScripts;
 using StationScripts;
 using UnityEditor;
 using UnityEngine;
@@ -56,6 +58,7 @@ namespace DataValidator
             ValidatePantry(run, errors);
             ValidateServe(run, errors);
             ValidateWater(run, errors);
+            ValidateShop(run, errors);
 
             return errors;
         }
@@ -93,6 +96,50 @@ namespace DataValidator
             if (p.FlySeconds <= 0) errors.Add("Pantry.FlySeconds must be > 0");
             if (p.TiltSeconds <= 0) errors.Add("Pantry.TiltSeconds must be > 0");
             if (p.PourSeconds <= 0) errors.Add("Pantry.PourSeconds must be > 0");
+        }
+
+        /// <summary>
+        /// The evening shop: every lot is buyable and points at an existing item, every jar, milk and compliment can be
+        /// restocked, the evening offer fits the screen (ShopMechanic.MaxLots slots).
+        /// </summary>
+        private static void ValidateShop(RunDescription run, List<string> errors)
+        {
+            var s = run.Shop;
+            if (s.Catalog.Count == 0)
+            {
+                errors.Add("Shop.Catalog is empty");
+                return;
+            }
+
+            var max = System.Math.Min(s.Catalog.Count, ShopMechanic.MaxLots);
+            if (s.LotsPerEvening < 1 || s.LotsPerEvening > max)
+                errors.Add($"Shop.LotsPerEvening must be in [1, {max}] (catalog size, ShopMechanic.MaxLots screen slots)");
+            for (var i = 0; i < s.Catalog.Count; i++)
+            {
+                var lot = s.Catalog[i];
+                var where = $"Shop.Catalog[{i}] «{lot.Name}»";
+                if (string.IsNullOrEmpty(lot.Name)) errors.Add($"Shop.Catalog[{i}]: Name is empty");
+                if (lot.Price <= 0) errors.Add($"{where}: Price must be > 0");
+                if (lot.Portions <= 0) errors.Add($"{where}: Portions must be > 0");
+                if (lot.Weight <= 0) errors.Add($"{where}: Weight must be > 0");
+                if (lot.Sprite == null) errors.Add($"{where}: Sprite is not set");
+                var count = lot.Kind switch
+                {
+                    ShopLotKind.CoffeeJar => run.Pantry.Jars.Count,
+                    ShopLotKind.MilkCarton => run.Pantry.Milks.Count,
+                    _ => 1
+                };
+                if (lot.Index < 0 || lot.Index >= count) errors.Add($"{where}: Index {lot.Index} is out of range for {lot.Kind}");
+            }
+
+            for (var j = 0; j < run.Pantry.Jars.Count; j++)
+                if (!s.Catalog.Any(l => l.Kind == ShopLotKind.CoffeeJar && l.Index == j))
+                    errors.Add($"Shop: no lot restocks Pantry.Jars[{j}] «{run.Pantry.Jars[j].Name}»");
+            for (var m = 0; m < run.Pantry.Milks.Count; m++)
+                if (!s.Catalog.Any(l => l.Kind == ShopLotKind.MilkCarton && l.Index == m))
+                    errors.Add($"Shop: no lot restocks Pantry.Milks[{m}] «{run.Pantry.Milks[m].Name}»");
+            if (s.Catalog.All(l => l.Kind != ShopLotKind.Cookie)) errors.Add("Shop: no lot restocks cookies");
+            if (s.Catalog.All(l => l.Kind != ShopLotKind.Chocolate)) errors.Add("Shop: no lot restocks chocolates");
         }
 
         /// <summary>Water is the way out when ingredients run out: it must be makeable from nothing and not on the menu.</summary>

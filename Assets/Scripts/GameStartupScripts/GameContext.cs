@@ -11,6 +11,7 @@ using GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts;
 using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
 using PointerScripts;
 using RunScripts;
+using ShopScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
@@ -53,6 +54,7 @@ namespace GameStartupScripts
         public readonly PantryViewComponent PantryView = new();
         public readonly ServeViewComponent ServeView = new();
         public readonly FocusComponent Focus = new();
+        public readonly ShopViewComponent ShopView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -69,12 +71,14 @@ namespace GameStartupScripts
         public readonly PantryViewMechanic PantryViewMechanic;
         public readonly ServeViewMechanic ServeViewMechanic;
         public readonly FocusMechanic FocusMechanic;
+        public readonly ShopViewMechanic ShopViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
         public readonly Dictionary<StationId, IStation> Stations = new();
         public IOrderStation OrderStation { get; private set; }
         public ICounterInput Counter { get; private set; }
+        public IShopInput ShopInput { get; private set; }
         public readonly HypeMechanic Hype;
         public readonly QueueMechanic Queue;
         public readonly ServeMechanic Serving;
@@ -104,6 +108,7 @@ namespace GameStartupScripts
             PantryViewMechanic = new PantryViewMechanic(PantryView);
             ServeViewMechanic = new ServeViewMechanic(ServeView, Clock);
             FocusMechanic = new FocusMechanic(Focus, Camera, Clock);
+            ShopViewMechanic = new ShopViewMechanic(ShopView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -136,6 +141,7 @@ namespace GameStartupScripts
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);
             OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations);
+            ShopInput = new ClickShopInput(Pointer, Clock);
         }
 
         /// <summary>
@@ -154,6 +160,7 @@ namespace GameStartupScripts
             Stations[StationId.Serve] = new StubStation(StationId.Serve, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations, () => RunMechanic.Place.Stock);
             OrderStation = new StubOrderStation(Clock);
+            ShopInput = new AutoShopInput();
             IdleTickSeconds = 0f;
         }
     }

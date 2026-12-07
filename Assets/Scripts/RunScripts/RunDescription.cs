@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HypeScripts;
 using QueueScripts;
+using ShopScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
@@ -35,6 +36,7 @@ namespace RunScripts
         public LatteArtSettings LatteArt = new();
         public PantrySettings Pantry = new();
         public ServeSettings Serve = new();
+        public ShopSettings Shop = new();
     }
 
     [Serializable]

@@ -2,6 +2,7 @@ using System.Linq;
 using HypeScripts;
 using NUnit.Framework;
 using RunScripts;
+using ShopScripts;
 using StationScripts;
 using UnityEditor;
 using UnityEngine;
@@ -112,6 +113,22 @@ namespace DataValidator.Tests
             _run = ScriptableObject.CreateInstance<RunDescription>();
             _run.Pantry.Jars.Clear();
             Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Pantry.Jars is empty")));
+        }
+
+        [Test]
+        public void JarWithoutShopLot_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Shop.Catalog.RemoveAll(l => l.Kind == ShopLotKind.CoffeeJar && l.Index == 2);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("no lot restocks Pantry.Jars[2]")));
+        }
+
+        [Test]
+        public void MoreLotsThanShopSlots_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Shop.LotsPerEvening = ShopMechanic.MaxLots + 1;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Shop.LotsPerEvening must be in")));
         }
 
         [Test]

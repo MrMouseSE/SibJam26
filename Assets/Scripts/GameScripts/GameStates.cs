@@ -11,6 +11,7 @@ namespace GameScripts
         EndOfDay,
         RetryWeek,
         NextPlace,
-        Victory
+        Victory,
+        Evening
     }
 }

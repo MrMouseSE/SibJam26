@@ -8,10 +8,11 @@ using RunScripts;
 using StationScripts;
 
 const string RunPath = "Assets/Descriptions/Run/RunDescription.asset";
-const int JarPortions = 12;    // per roast; 3 jars
-const int MilkPortions = 8;    // per carton; 4 cartons
-const int Cookies = 30;        // per week
-const int Chocolates = 15;
+// About two days of a week: the rest is bought in the evening shop (Tools/Data/shop.cs)
+const int JarPortions = 4;     // per roast; 3 jars
+const int MilkPortions = 2;    // per carton; 4 cartons
+const int Cookies = 8;         // per week
+const int Chocolates = 4;
 
 var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);
 foreach (var jar in run.Pantry.Jars) jar.StartPortions = JarPortions;

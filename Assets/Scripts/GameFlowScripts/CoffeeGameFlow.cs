@@ -2,6 +2,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using GameScripts;
 using GameStartupScripts;
+using ShopScripts;
 using StationScripts;
 
 namespace GameFlowScripts
@@ -38,10 +39,18 @@ namespace GameFlowScripts
                 while (!boughtOut && !run.IsWeekOver)
                 {
                     Stages.Stage(GameStates.Shift);
+                    var walletBefore = run.Place.Wallet;
                     await Shift(ct);
-                    // TODO: evening (shop, day report)
+                    var day = _game.ActionClock.Day;
+                    var report = new DayReport(day.CustomersServed, day.Satisfied, day.WaterServed, day.GuestsLeft,
+                        run.Place.Wallet - walletBefore);
                     Stages.Stage(GameStates.EndOfDay);
                     boughtOut = run.EndDay();                      // buyout is checked at the end of the day
+                    if (ShopMechanic.IsOpenTonight(boughtOut, run.IsWeekOver))
+                    {
+                        Stages.Stage(GameStates.Evening);
+                        await Evening(report, ct);                 // the shop spends the buyout wallet on stock
+                    }
                 }
                 if (boughtOut)
                 {
@@ -56,6 +65,24 @@ namespace GameFlowScripts
             Stages.Stage(GameStates.Victory);
             run.CompleteRun();                                     // the run is over, its save is removed
             // TODO: victory screen
+        }
+
+        /// <summary>The evening shop: tonight's lots from the week random; the player buys until "open the next shift".</summary>
+        private async UniTask Evening(DayReport report, CancellationToken ct)
+        {
+            var place = _game.RunMechanic.Place;
+            var offer = ShopMechanic.Offer(_game.Run.Shop, place.Random);
+            _game.ShopViewMechanic.Open(offer, report, place);
+            while (true)
+            {
+                var choice = await _game.ShopInput.NextChoice(offer, place, ct);
+                if (choice == ShopMechanic.Close) break;
+                ShopMechanic.Buy(place, offer, choice);
+                _game.ShopViewMechanic.Show(offer, place);
+                _game.PantryViewMechanic.ShowStock(place.Stock);
+            }
+
+            _game.ShopViewMechanic.Close();
         }
 
         /// <summary>One shift: guests are served until the ticks run out (the current drink is finished).</summary>
@@ -142,6 +169,7 @@ namespace GameFlowScripts
             Stages.Stage(GameStates.Serve);
             var satisfied = _game.Serving.Settle(guest, drink, run.Place);   // tip, hype multiplier, hype change; water never satisfies
             if (satisfied) day.Satisfied++;
+            if (!drink.IsAsOrdered) day.WaterServed++;
             run.AddToWallet(drink.Receipt.Total);
             _game.CounterViewMechanic.ShowReceipt(drink.Receipt, satisfied);
             ShowHud();

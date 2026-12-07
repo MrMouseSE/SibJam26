@@ -12,6 +12,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PourMilkScripts;
 using StationScripts.PantryScripts;
 using StationScripts.WaterScripts;
 using StationScripts.ServeScripts;
@@ -87,6 +88,9 @@ namespace BalanceSimulator
 
         /// <summary>How far the bots drift from the latte path: mean distance up to DistanceSpread, in cup units.</summary>
         public static float DistanceSpread = 0.12f;
+
+        /// <summary>How precisely the bots stop the milk pour: max deviation from the band center, in fill share.</summary>
+        public const float PourSpread = 0.08f;
 
         /// <summary>A sensible bot almost never runs out of ingredients: more water than this is a balance violation.</summary>
         public const float MaxWaterPercent = 5f;
@@ -245,6 +249,13 @@ namespace BalanceSimulator
                         var meanDistance = botRandom.Value() * DistanceSpread;
                         stepResult = LatteArtMechanic.Evaluate(run.LatteArt, LattePattern.Tulip, coverage, meanDistance,
                             drink.Values[DrinkValues.MilkTexture]);
+                    }
+                    else if (step == StationId.PourMilk)
+                    {
+                        // the station draws nothing from the week random
+                        var band = drink.Recipe.PourTarget;
+                        var fill = (band.x + band.y) / 2f + (botRandom.Value() * 2f - 1f) * PourSpread;
+                        stepResult = PourMilkMechanic.Evaluate(run.PourMilk, fill, band, drink.Values[DrinkValues.MilkTexture]);
                     }
                     else if (step == StationId.Extract)
                     {

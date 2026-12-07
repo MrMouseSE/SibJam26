@@ -119,6 +119,16 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void StepFor_ThreeArgs_CupOnLatteSpotPoursMilkWhenRecipeHasIt()
+        {
+            var pour = new DrinkInProgress(new DrinkRecipe { Name = "Cappuccino", Steps = { StationId.PourMilk, StationId.Serve } });
+            var latte = new DrinkInProgress(new DrinkRecipe { Name = "Latte", Steps = { StationId.LatteArt, StationId.Serve } });
+            Assert.AreEqual(StationId.PourMilk, CarryRules.StepFor(DragItemKind.Cup, StationId.LatteArt, pour));
+            Assert.AreEqual(StationId.LatteArt, CarryRules.StepFor(DragItemKind.Cup, StationId.LatteArt, latte));
+            Assert.AreEqual(StationId.Serve, CarryRules.StepFor(DragItemKind.Cup, StationId.Serve, pour));
+        }
+
+        [Test]
         public void StartsByDrop_ServeClickOnlyForWater()
         {
             var coffee = new DrinkInProgress(new DrinkRecipe { Name = "Test", Steps = { StationId.Extract, StationId.Serve } });

@@ -8,6 +8,7 @@ using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.PourMilkScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
@@ -34,6 +35,7 @@ namespace RunScripts
         public TampSettings Tamp = new();
         public SteamSettings Steam = new();
         public LatteArtSettings LatteArt = new();
+        public PourMilkSettings PourMilk = new();
         public PantrySettings Pantry = new();
         public ServeSettings Serve = new();
         public ShopSettings Shop = new();

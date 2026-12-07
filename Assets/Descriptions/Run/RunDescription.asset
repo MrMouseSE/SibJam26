@@ -83,30 +83,35 @@ MonoBehaviour:
     CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
     CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
     Cup: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    PourTarget: {x: 0, y: 0}
   - Name: "\u0410\u043C\u0435\u0440\u0438\u043A\u0430\u043D\u043E"
     BasePrice: 15
     Steps: 0100000002000000030000000400000008000000i
     CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
     CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
     Cup: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    PourTarget: {x: 0, y: 0}
   - Name: "\u041C\u0430\u043A\u0438\u0430\u0442\u043E"
     BasePrice: 35
-    Steps: 01000000020000000300000004000000050000000600000008000000i
+    Steps: 0100000002000000030000000400000005000000060000000a00000008000000i
     CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
     CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
     Cup: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    PourTarget: {x: 0.15, y: 0.35}
   - Name: "\u041A\u0430\u043F\u0443\u0447\u0438\u043D\u043E"
     BasePrice: 30
-    Steps: 01000000020000000300000004000000050000000600000008000000i
+    Steps: 0100000002000000030000000400000005000000060000000a00000008000000i
     CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
     CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
     Cup: {fileID: 21300000, guid: 977e4b8fa56c016489b59a4245bed904, type: 3}
+    PourTarget: {x: 0.75, y: 0.92}
   - Name: "\u041B\u0430\u0442\u0442\u0435"
     BasePrice: 50
     Steps: 0100000002000000030000000400000005000000060000000700000008000000i
     CupEmpty: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     CupEspresso: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     Cup: {fileID: 21300000, guid: ed3f280938b95d84a8dafe49c54feb6c, type: 3}
+    PourTarget: {x: 0, y: 0}
   Water:
     Name: "\u0412\u043E\u0434\u0430"
     BasePrice: 5
@@ -114,6 +119,7 @@ MonoBehaviour:
     CupEmpty: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     CupEspresso: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     Cup: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
+    PourTarget: {x: 0, y: 0}
   Hype:
     Bands:
     - Name: "\u0410\u043D\u0442\u0438\u0445\u0430\u0439\u043F"
@@ -283,6 +289,14 @@ MonoBehaviour:
     HeartMultiplier: 1.1
     TulipMultiplier: 1.2
     RosettaMultiplier: 1.35
+    ResultSeconds: 1
+  PourMilk:
+    FillSeconds: 2.4
+    AutoStopFill: 1.1
+    Falloff: 0.25
+    MaxPlus: 4
+    MinTextureShare: 0.5
+    SpillMultiplier: 0.8
     ResultSeconds: 1
   Pantry:
     Jars:

@@ -16,6 +16,7 @@ using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
+using StationScripts.PourMilkScripts;
 using StationScripts.PortafilterScripts;
 using StationScripts.PantryScripts;
 using StationScripts.ServeScripts;
@@ -122,7 +123,7 @@ namespace GameStartupScripts
             foreach (var id in new[]
                      {
                          StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract,
-                         StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.Serve
+                         StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.PourMilk, StationId.Serve
                      })
             {
                 Stations[id] = new StubStation(id, Clock, run.StubStationQuality);
@@ -138,6 +139,7 @@ namespace GameStartupScripts
             Stations[StationId.Steam] = new SteamStation(Pointer, Clock, run.Steam,
                 () => RunMechanic.Place.Random, SteamViewMechanic, DragMechanic, FocusMechanic);
             Stations[StationId.LatteArt] = new LatteArtStation(Pointer, DragMechanic, Clock, run.LatteArt, LatteArtViewMechanic, FocusMechanic);
+            Stations[StationId.PourMilk] = new PourMilkStation(Pointer, DragMechanic, Clock, run.PourMilk, LatteArtViewMechanic, FocusMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, DragMechanic, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic);
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,
@@ -160,6 +162,7 @@ namespace GameStartupScripts
             Stations[StationId.Tamp] = new StubStation(StationId.Tamp, Clock, Run.StubStationQuality);
             Stations[StationId.Steam] = new StubStation(StationId.Steam, Clock, Run.StubStationQuality);
             Stations[StationId.LatteArt] = new StubStation(StationId.LatteArt, Clock, Run.StubStationQuality);
+            Stations[StationId.PourMilk] = new StubStation(StationId.PourMilk, Clock, Run.StubStationQuality);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
             Stations[StationId.Serve] = new StubStation(StationId.Serve, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations, () => RunMechanic.Place.Stock);

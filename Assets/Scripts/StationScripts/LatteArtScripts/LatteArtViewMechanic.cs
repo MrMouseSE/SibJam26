@@ -38,6 +38,39 @@ namespace StationScripts.LatteArtScripts
             ClearDots();
             c.Hint.text = "";
             c.Result.text = "";
+            c.Title.text = "Латте-арт";
+            c.FillGauge.SetActive(false);
+        }
+
+        public void OpenPour(Vector2 target)
+        {
+            var c = _component.Container;
+            c.Root.SetActive(true);
+            c.Buttons.SetActive(false);
+            c.Art.gameObject.SetActive(false);
+            c.Marker.gameObject.SetActive(false);
+            ClearDots();
+            c.Title.text = "Влить молоко";
+            c.FillGauge.SetActive(true);
+            SetBar(c.FillBand, target.x, target.y - target.x, c.FillHeight);
+            SetBar(c.FillLevel, 0f, 0f, c.FillHeight);
+            c.Hint.text = "";
+            c.Result.text = "";
+        }
+
+        public void ShowFill(float fill)
+        {
+            var c = _component.Container;
+            var shown = Mathf.Min(fill, 1.1f);
+            SetBar(c.FillLevel, 0f, shown, c.FillHeight);
+            c.FillLevel.GetComponent<SpriteRenderer>().color = fill >= 1f ? Color.red : Color.white;
+        }
+
+        public void ShowPourResult(string text)
+        {
+            var c = _component.Container;
+            c.Result.text = text;
+            c.Hint.text = "";
         }
 
         public void PlacePitcher(DragItem pitcher)
@@ -45,6 +78,11 @@ namespace StationScripts.LatteArtScripts
             var c = _component.Container;
             pitcher.transform.position = c.PitcherPourSlot.position;
             pitcher.transform.rotation = Quaternion.Euler(0f, 0f, PitcherTilt);
+        }
+
+        public void ShowPatternChoice()
+        {
+            var c = _component.Container;
             c.Buttons.SetActive(true);
             c.Hint.text = "Выберите узор";
         }
@@ -139,6 +177,15 @@ namespace StationScripts.LatteArtScripts
             c.Art.gameObject.SetActive(false);
             ClearDots();
             c.Root.SetActive(false);
+        }
+
+        /// <summary>Sets a center-pivot bar under the gauge root (its origin is the gauge bottom): start and length are shares of the height.</summary>
+        private static void SetBar(Transform bar, float start, float length, float height)
+        {
+            var p = bar.localPosition;
+            bar.localPosition = new Vector3(p.x, (start + length / 2f) * height, p.z);
+            var s = bar.localScale;
+            bar.localScale = new Vector3(s.x, length * height, s.z);
         }
 
         private static Vector3 ToLocal(LatteArtViewContainer c, Vector2 cupPoint)

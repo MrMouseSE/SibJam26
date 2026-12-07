@@ -435,6 +435,8 @@ namespace SceneBuilder
                     tools.Pitcher.transform),
                 Frame(StationId.LatteArt, latteBounds.center, latteBounds.size, latteStation, latteArt.transform,
                     tools.Cup.transform, tools.Pitcher.transform),
+                Frame(StationId.PourMilk, latteBounds.center, latteBounds.size, latteStation, latteArt.transform,
+                    tools.Cup.transform, tools.Pitcher.transform),
                 Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer, tools.Cup.transform)
             };
             EditorUtility.SetDirty(focus);
@@ -1171,7 +1173,7 @@ namespace SceneBuilder
             sv.Station = StationId.LatteArt;
             sv.Body = coaster;
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
-                StationTitles.Title(StationId.LatteArt), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+                "Налив молока", 2.8f, TextAlignmentOptions.Center, Color.white, 12);
 
             // the panel stands right above the station, 0.1 over the collider top
             var panelSize = new Vector2(5f, 6.3f);
@@ -1452,7 +1454,7 @@ namespace SceneBuilder
             // the drop zone of the carried pitcher: over the cup top, in front of the station collider (world z -0.3)
             ControlHit("PitcherHit", rt, new Vector3(g.PitcherSlot.x - g.PanelPos.x, g.PitcherSlot.y - g.PanelPos.y, 0f),
                 new Vector2(1.4f, 1.4f), ControlId.LattePitcher);
-            Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Латте-арт", 3.2f,
+            var title = Text("Title", rt, new Vector3(0f, 2.8f, 0f), new Vector2(4.6f, 0.6f), "Латте-арт", 3.2f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
             // cup seen from above: the liquid circle center is (-57, +300) px from the pivot, radius 240 px
@@ -1467,6 +1469,19 @@ namespace SceneBuilder
             dot.gameObject.SetActive(false);
             var marker = Rect("Marker", rt, Vector3.zero, new Vector2(0.2f, 0.2f), Color.white, 44);
             marker.gameObject.SetActive(false);
+
+            // the milk pour gauge: its origin is the gauge bottom, the bars are center-pivot rects set by the view
+            const float gaugeHeight = 3.0f;
+            var gauge = new GameObject("FillGauge");
+            gauge.transform.SetParent(rt, false);
+            gauge.transform.localPosition = new Vector3(2.05f, cupPos.y + 3.0f * cupScale - gaugeHeight / 2f, 0f);
+            Rect("GaugeBack", gauge.transform, new Vector3(0f, gaugeHeight / 2f, 0f), new Vector2(0.28f, gaugeHeight),
+                new Color(0.12f, 0.12f, 0.12f, 1f), 44);
+            var fillBand = Rect("FillBand", gauge.transform, new Vector3(0f, gaugeHeight / 2f, -0.01f), new Vector2(0.28f, 0.5f),
+                new Color(0.25f, 0.8f, 0.3f, 1f), 45);
+            var fillLevel = Rect("FillLevel", gauge.transform, new Vector3(0f, 0f, -0.02f), new Vector2(0.14f, 0.01f),
+                Color.white, 46);
+            gauge.SetActive(false);
 
             var buttons = new GameObject("Buttons");
             buttons.transform.SetParent(rt, false);
@@ -1497,6 +1512,11 @@ namespace SceneBuilder
             view.Marker = marker.transform;
             view.Hint = hint;
             view.Result = result;
+            view.Title = title;
+            view.FillGauge = gauge;
+            view.FillBand = fillBand.transform;
+            view.FillLevel = fillLevel.transform;
+            view.FillHeight = gaugeHeight;
             root.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;

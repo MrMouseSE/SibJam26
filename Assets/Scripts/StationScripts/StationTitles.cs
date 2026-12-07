@@ -17,6 +17,7 @@ namespace StationScripts
             StationId.LatteArt => "Латте-арт",
             StationId.Serve => "Подача",
             StationId.Water => "Вода",
+            StationId.PourMilk => "Влить молоко",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
     }

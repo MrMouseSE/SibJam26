@@ -49,6 +49,23 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void PourMilk_NeedsExtractAndSteam()
+        {
+            var recipe = new DrinkRecipe
+            {
+                Name = "Cappuccino", BasePrice = 10,
+                Steps = { StationId.Extract, StationId.Steam, StationId.PourMilk, StationId.Serve }
+            };
+            var drink = new DrinkInProgress(recipe);
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.PourMilk));
+            drink.Apply(StationId.Extract, new StationResult());
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.PourMilk));
+            drink.Apply(StationId.Steam, new StationResult());
+            Assert.IsTrue(StationRules.CanDo(drink, StationId.PourMilk));
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve)); // not optional
+        }
+
+        [Test]
         public void LatteArt_IsOptional_ServeWithoutIt()
         {
             var recipe = new DrinkRecipe

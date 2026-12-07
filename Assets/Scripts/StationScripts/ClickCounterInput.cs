@@ -35,7 +35,7 @@ namespace StationScripts
                 if (drop != null)
                 {
                     if (drop.Target != null && drop.Target.Kind == ClickTargetKind.Station
-                        && CarryRules.StepFor(drop.Item.Kind, drop.Target.Station) is { } step
+                        && CarryRules.StepFor(drop.Item.Kind, drop.Target.Station, drink) is { } step
                         && _stations[step].CanUse(drink))
                     {
                         _drag.Claim();

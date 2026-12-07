@@ -38,5 +38,20 @@ namespace StationScripts.LatteArtScripts
 
         public Transform Marker;
         public TMP_Text Hint, Result;
+
+        /// <summary>The panel title: latte art or milk pour.</summary>
+        public TMP_Text Title;
+
+        /// <summary>The vertical fill gauge of the milk pour.</summary>
+        public GameObject FillGauge;
+
+        /// <summary>The green band of the gauge (the view sets its local y and y scale).</summary>
+        public Transform FillBand;
+
+        /// <summary>The fill level bar of the gauge (the view sets its local y and y scale).</summary>
+        public Transform FillLevel;
+
+        /// <summary>World-local height of the gauge for fill 1.</summary>
+        public float FillHeight;
     }
 }

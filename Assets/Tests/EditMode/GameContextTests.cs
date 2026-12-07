@@ -51,7 +51,7 @@ namespace Tests.EditMode
             Assert.IsNotNull(context.Counter);
             Assert.IsInstanceOf<ClickCounterInput>(context.Counter);
             Assert.IsInstanceOf<ClickShopInput>(context.ShopInput);
-            Assert.AreEqual(9, context.Stations.Count); // 8 recipe steps + water
+            Assert.AreEqual(10, context.Stations.Count); // 9 recipe steps + water
             Assert.IsInstanceOf<WaterStation>(context.Stations[StationId.Water]);
 
             Assert.IsInstanceOf<GrindStation>(context.Stations[StationId.Grind]);

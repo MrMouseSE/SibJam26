@@ -31,7 +31,7 @@ namespace StationScripts.PantryScripts
 
         private static Sprite PitcherSprite(PantryViewContainer c, DrinkInProgress drink, bool active)
         {
-            if (!active || drink.Done.Contains(StationId.LatteArt)) return c.PitcherEmpty;
+            if (!active || drink.Done.Contains(StationId.LatteArt) || drink.Done.Contains(StationId.PourMilk)) return c.PitcherEmpty;
             if (drink.Done.Contains(StationId.Steam)) return c.PitcherFoam;
             return drink.Done.Contains(StationId.TakeMilk) ? c.PitcherMilk : c.PitcherEmpty;
         }

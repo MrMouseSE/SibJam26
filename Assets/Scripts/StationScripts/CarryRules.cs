@@ -19,6 +19,14 @@ namespace StationScripts
             return null;
         }
 
+        /// <summary>Like the 2-arg one, but a cup on the latte art spot pours milk when the recipe has PourMilk.</summary>
+        public static StationId? StepFor(DragItemKind item, StationId target, DrinkInProgress drink)
+        {
+            var step = StepFor(item, target);
+            if (step == StationId.LatteArt && drink.Recipe.Steps.Contains(StationId.PourMilk)) return StationId.PourMilk;
+            return step;
+        }
+
         /// <summary>Steps that start only when their item is dropped on the station; a click does nothing (serving a water drink still starts by a click).</summary>
         public static bool StartsByDrop(StationId id, DrinkInProgress drink)
         {

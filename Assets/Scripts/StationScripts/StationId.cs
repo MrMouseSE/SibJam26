@@ -13,6 +13,9 @@ namespace StationScripts
         Serve,
 
         /// <summary>The emergency drink: water instead of the order (always at hand, the cup is poured out).</summary>
-        Water
+        Water,
+
+        /// <summary>Pour the steamed milk into the cup by hand (cappuccino, macchiato).</summary>
+        PourMilk
     }
 }

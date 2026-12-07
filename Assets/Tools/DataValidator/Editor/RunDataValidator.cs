@@ -55,6 +55,7 @@ namespace DataValidator
             ValidateTamp(run, errors);
             ValidateSteam(run, errors);
             ValidateLatteArt(run, errors);
+            ValidatePourMilk(run, errors);
             ValidatePantry(run, errors);
             ValidateServe(run, errors);
             ValidateWater(run, errors);
@@ -176,6 +177,14 @@ namespace DataValidator
             if (s.FlySeconds <= 0) errors.Add("Serve.FlySeconds must be > 0");
         }
 
+        private static void ValidatePourMilk(RunDescription run, List<string> errors)
+        {
+            var p = run.PourMilk;
+            if (p.FillSeconds <= 0) errors.Add("PourMilk.FillSeconds must be > 0");
+            if (p.AutoStopFill <= 1f) errors.Add("PourMilk.AutoStopFill must be > 1");
+            if (p.Falloff <= 0) errors.Add("PourMilk.Falloff must be > 0");
+        }
+
         private static void ValidateLatteArt(RunDescription run, List<string> errors)
         {
             var l = run.LatteArt;
@@ -282,6 +291,13 @@ namespace DataValidator
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
                 if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
                     errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");
+
+                if (seen.Contains(StationId.PourMilk))
+                {
+                    var t = r.PourTarget;
+                    if (!(t.x > 0f && t.x < t.y && t.y <= 1f)) errors.Add($"{where}: PourTarget must satisfy 0 < x < y <= 1");
+                    if (seen.Contains(StationId.LatteArt)) errors.Add($"{where}: LatteArt and PourMilk cannot be in one recipe");
+                }
 
                 for (var k = 0; k < r.Steps.Count; k++)
                 {

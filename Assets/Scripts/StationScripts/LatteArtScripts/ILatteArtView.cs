@@ -12,8 +12,20 @@ namespace StationScripts.LatteArtScripts
         /// <summary>The carried cup snaps to the latte art cup spot on the counter (stays locked).</summary>
         void PlaceCup(PointerScripts.DragItem cup);
 
-        /// <summary>The carried pitcher snaps to the pour spot over the cup, tilted (stays locked); the pattern buttons appear.</summary>
+        /// <summary>The carried pitcher snaps to the pour spot over the cup, tilted (stays locked).</summary>
         void PlacePitcher(PointerScripts.DragItem pitcher);
+
+        /// <summary>The pattern buttons appear.</summary>
+        void ShowPatternChoice();
+
+        /// <summary>Shows the overlay as the milk pour: gauge with the green band, no buttons.</summary>
+        void OpenPour(Vector2 target);
+
+        /// <summary>The gauge level shows the fill (1 = the rim).</summary>
+        void ShowFill(float fill);
+
+        /// <summary>Sets the pour result line.</summary>
+        void ShowPourResult(string text);
 
         /// <summary>Sets the hint line.</summary>
         void ShowHint(string text);

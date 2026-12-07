@@ -96,6 +96,29 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void PourTargetOutOfRange_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1, PourTarget = new Vector2(0.5f, 1.2f) };
+            recipe.Steps.Add(StationId.PourMilk);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("PourTarget must satisfy")));
+        }
+
+        [Test]
+        public void LatteArtAndPourMilk_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1, PourTarget = new Vector2(0.5f, 0.8f) };
+            recipe.Steps.Add(StationId.PourMilk);
+            recipe.Steps.Add(StationId.LatteArt);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("LatteArt and PourMilk cannot")));
+        }
+
+        [Test]
         public void LatteArtWithoutSteam_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

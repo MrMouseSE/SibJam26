@@ -52,6 +52,7 @@ namespace StationScripts.LatteArtScripts
             }
 
             _view.PlacePitcher(pitcher);
+            _view.ShowPatternChoice();
 
             // Phase 1: pick the pattern
             LattePattern pattern;

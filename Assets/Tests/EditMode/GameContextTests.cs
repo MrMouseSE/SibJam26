@@ -4,6 +4,8 @@ using GameStartupScripts;
 using NUnit.Framework;
 using RunScripts;
 using StationScripts;
+using StationScripts.WaterScripts;
+using StationScripts.PantryScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using UnityEngine;
@@ -47,7 +49,8 @@ namespace Tests.EditMode
             Assert.IsNotNull(context.OrderStation);
             Assert.IsNotNull(context.Counter);
             Assert.IsInstanceOf<ClickCounterInput>(context.Counter);
-            Assert.AreEqual(8, context.Stations.Count);
+            Assert.AreEqual(9, context.Stations.Count); // 8 recipe steps + water
+            Assert.IsInstanceOf<WaterStation>(context.Stations[StationId.Water]);
 
             Assert.IsInstanceOf<GrindStation>(context.Stations[StationId.Grind]);
             Assert.IsInstanceOf<ExtractStation>(context.Stations[StationId.Extract]);
@@ -64,6 +67,8 @@ namespace Tests.EditMode
             Assert.IsInstanceOf<StubOrderStation>(context.OrderStation);
             Assert.IsInstanceOf<StubStation>(context.Stations[StationId.Grind]);
             Assert.IsInstanceOf<StubStation>(context.Stations[StationId.Extract]);
+            Assert.IsInstanceOf<AutoPantryStation>(context.Stations[StationId.TakeCoffee]);
+            Assert.IsInstanceOf<WaterStation>(context.Stations[StationId.Water]);
         }
     }
 }

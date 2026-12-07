@@ -33,6 +33,7 @@ namespace GameFlowScripts
                 Stages.Stage(GameStates.StartWeek);
                 run.StartWeek();                                   // saves the run, new week seed, new cafe state
                 _game.CounterViewMechanic.ShowPlace(run.Run.PlaceIndex);
+                _game.PantryViewMechanic.ShowStock(run.Place.Stock);   // the start stock of the week
                 bool boughtOut = false;
                 while (!boughtOut && !run.IsWeekOver)
                 {
@@ -62,8 +63,6 @@ namespace GameFlowScripts
         {
             var run = _game.RunMechanic;
             _game.ActionClock.StartShift(_game.Run.TicksPerShift);
-            _game.ActionClock.Day.Cookies = _game.Run.Serve.CookiesPerShift;
-            _game.ActionClock.Day.Chocolates = _game.Run.Serve.ChocolatesPerShift;
             _game.Queue.OpenShift(_game.ActionClock.Day, run.Place);
             _game.CounterViewMechanic.ShowQueue(_game.ActionClock.Day.Queue);
             ShowHud();
@@ -132,15 +131,16 @@ namespace GameFlowScripts
             while (!drink.IsServed)
             {
                 var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool
-                var result = await station.Use(drink, ct);                   // the mini-game (a stub for now)
+                var result = await station.Use(drink, ct);                   // the mini-game; coffee and milk spend the stock
                 PassTicks(result.Ticks);
-                drink.Apply(station.Id, result);
+                drink.Apply(station.Id, result);                             // water instead: the cup is poured out
                 _game.CounterViewMechanic.ShowDrink(drink, guest);
                 _game.PantryViewMechanic.ShowDrink(drink);
+                _game.PantryViewMechanic.ShowStock(run.Place.Stock);
             }
 
             Stages.Stage(GameStates.Serve);
-            var satisfied = _game.Serving.Settle(guest, drink, run.Place);   // tip, hype multiplier, hype change
+            var satisfied = _game.Serving.Settle(guest, drink, run.Place);   // tip, hype multiplier, hype change; water never satisfies
             if (satisfied) day.Satisfied++;
             run.AddToWallet(drink.Receipt.Total);
             _game.CounterViewMechanic.ShowReceipt(drink.Receipt, satisfied);

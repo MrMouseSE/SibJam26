@@ -1,9 +1,11 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FocusScripts;
 using GameFlowScripts;
 using PointerScripts;
 using RunScripts;
+using StationScripts.PantryScripts;
 using UnityEngine;
 
 namespace StationScripts.ServeScripts
@@ -13,7 +15,7 @@ namespace StationScripts.ServeScripts
     {
         private readonly FrameClock _clock;
         private readonly DragMechanic _drag;
-        private readonly ActionClock _actions;
+        private readonly Func<PlaceState> _place;
         private readonly ServeSettings _settings;
         private readonly IServeView _view;
         private readonly IFocus _focus;
@@ -22,12 +24,12 @@ namespace StationScripts.ServeScripts
 
         public StationId Id => StationId.Serve;
 
-        public ServeStation(FrameClock clock, DragMechanic drag, ActionClock actions, ServeSettings settings,
+        public ServeStation(FrameClock clock, DragMechanic drag, Func<PlaceState> place, ServeSettings settings,
             IServeView view, IFocus focus)
         {
             _clock = clock;
             _drag = drag;
-            _actions = actions;
+            _place = place;
             _settings = settings;
             _view = view;
             _focus = focus;
@@ -37,8 +39,8 @@ namespace StationScripts.ServeScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
-            var day = _actions.Day;
-            _view.Open(drink.Recipe, day.Cookies, day.Chocolates);
+            var stock = _place().Stock;
+            _view.Open(drink.Recipe, stock.Cookies, stock.Chocolates);
             await _focus.Enter(Id, ct);
             _view.ShowHint(DefaultHint);
             var saucerOn = false;
@@ -114,8 +116,8 @@ namespace StationScripts.ServeScripts
                 }
             }
 
-            if (compliment == Compliment.Cookie) day.Cookies--;
-            else if (compliment == Compliment.Chocolate) day.Chocolates--;
+            if (compliment == Compliment.Cookie) PantryMechanic.Consume(stock, DragItemKind.Cookie, 0);
+            else if (compliment == Compliment.Chocolate) PantryMechanic.Consume(stock, DragItemKind.Chocolate, 0);
             var result = PresentationMechanic.Evaluate(_settings, accuracy, spoon, compliment);
             await _focus.Exit(ct);
             _view.Close();

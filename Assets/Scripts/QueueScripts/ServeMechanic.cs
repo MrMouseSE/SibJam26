@@ -30,7 +30,8 @@ namespace QueueScripts
         {
             var quality = Quality(drink);
             var band = _hype.Band(place.Hype);
-            var satisfied = quality >= guest.Expectation;
+            var satisfied = drink.IsAsOrdered && quality >= guest.Expectation; // not what was ordered: never satisfied
+            if (!drink.IsAsOrdered) drink.Receipt.Lines.Add(ReceiptLine.Add($"Заказывали: {drink.Order.Name}", 0f));
             if (satisfied)
             {
                 var tip = Mathf.Round(quality * _run.Queue.TipShare);

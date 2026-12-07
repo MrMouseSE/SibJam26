@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using PointerScripts;
+using StationScripts.ServeScripts;
 
 namespace StationScripts.PantryScripts
 {
-    /// <summary>Pure results of taking coffee and milk.</summary>
+    /// <summary>Pure results of taking coffee and milk; the stock of the cafe and its spending.</summary>
     public static class PantryMechanic
     {
         public static bool IsPantry(DragItemKind kind) => kind is DragItemKind.CoffeeJar or DragItemKind.MilkCarton;
@@ -31,5 +34,56 @@ namespace StationScripts.PantryScripts
         /// <summary>The counter station the item must be dropped on.</summary>
         public static StationId TargetFor(DragItemKind kind) =>
             kind == DragItemKind.CoffeeJar ? StationId.Grind : StationId.Steam;
+
+        /// <summary>The start stock of a week: every jar and carton at its StartPortions, compliments from ServeSettings.</summary>
+        public static void FillStart(PantryStock stock, PantrySettings pantry, ServeSettings serve)
+        {
+            stock.Jars.Clear();
+            foreach (var jar in pantry.Jars) stock.Jars.Add(jar.StartPortions);
+            stock.Milks.Clear();
+            foreach (var milk in pantry.Milks) stock.Milks.Add(milk.StartPortions);
+            stock.Cookies = serve.StartCookies;
+            stock.Chocolates = serve.StartChocolates;
+        }
+
+        /// <summary>Portions of one item: a jar / carton by index, a compliment kind.</summary>
+        public static int Portions(PantryStock stock, DragItemKind kind, int index) => kind switch
+        {
+            DragItemKind.CoffeeJar => stock.Jars[index],
+            DragItemKind.MilkCarton => stock.Milks[index],
+            DragItemKind.Cookie => stock.Cookies,
+            DragItemKind.Chocolate => stock.Chocolates,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a stock item")
+        };
+
+        /// <summary>One portion is spent. An empty item cannot be grabbed, so spending from zero is a logic error.</summary>
+        public static void Consume(PantryStock stock, DragItemKind kind, int index)
+        {
+            if (Portions(stock, kind, index) <= 0)
+                throw new InvalidOperationException($"No portions left: {kind} #{index}");
+            switch (kind)
+            {
+                case DragItemKind.CoffeeJar: stock.Jars[index]--; break;
+                case DragItemKind.MilkCarton: stock.Milks[index]--; break;
+                case DragItemKind.Cookie: stock.Cookies--; break;
+                case DragItemKind.Chocolate: stock.Chocolates--; break;
+            }
+        }
+
+        /// <summary>Index of the preferred jar / carton if it has portions, else the first one that has, else -1.</summary>
+        public static int PickAvailable(IReadOnlyList<int> portions, int preferred)
+        {
+            if (portions[preferred] > 0) return preferred;
+            for (var i = 0; i < portions.Count; i++)
+                if (portions[i] > 0) return i;
+            return -1;
+        }
+
+        /// <summary>Every ingredient step of the drink not done yet still has some jar / carton with portions.</summary>
+        public static bool CanFinish(PantryStock stock, DrinkInProgress drink) =>
+            HasFor(stock, drink, StationId.TakeCoffee, stock.Jars) && HasFor(stock, drink, StationId.TakeMilk, stock.Milks);
+
+        private static bool HasFor(PantryStock stock, DrinkInProgress drink, StationId step, IReadOnlyList<int> portions) =>
+            !drink.Recipe.Steps.Contains(step) || drink.Done.Contains(step) || PickAvailable(portions, 0) >= 0;
     }
 }

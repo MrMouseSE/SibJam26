@@ -12,10 +12,6 @@ namespace RunScripts
         public int GuestsLeft;
         public int Satisfied;
 
-        /// <summary>Compliment stock left this shift.</summary>
-        public int Cookies;
-        public int Chocolates;
-
         public DayState(int ticks)
         {
             TicksLeft = ticks;

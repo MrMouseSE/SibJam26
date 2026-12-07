@@ -55,6 +55,7 @@ namespace DataValidator
             ValidateLatteArt(run, errors);
             ValidatePantry(run, errors);
             ValidateServe(run, errors);
+            ValidateWater(run, errors);
 
             return errors;
         }
@@ -71,6 +72,7 @@ namespace DataValidator
                 if (string.IsNullOrEmpty(j.Tag)) errors.Add($"{where}: Tag is empty");
                 if (j.Sprite == null) errors.Add($"{where}: Sprite is not set");
                 if (j.Plus < 0) errors.Add($"{where}: Plus must be >= 0");
+                if (j.StartPortions < 0) errors.Add($"{where}: StartPortions must be >= 0");
                 if (j.GrindTarget <= 0 || j.GrindTarget >= 1) errors.Add($"{where}: GrindTarget must be in (0, 1)");
                 if (j.GrindTarget - run.Grind.PerfectTolerance < 0 || j.GrindTarget + run.Grind.PerfectTolerance > 1)
                     errors.Add($"{where}: GrindTarget ± Grind.PerfectTolerance must stay inside [0, 1]");
@@ -85,11 +87,32 @@ namespace DataValidator
                 if (string.IsNullOrEmpty(m.Tag)) errors.Add($"{where}: Tag is empty");
                 if (m.Sprite == null) errors.Add($"{where}: Sprite is not set");
                 if (m.Plus < 0) errors.Add($"{where}: Plus must be >= 0");
+                if (m.StartPortions < 0) errors.Add($"{where}: StartPortions must be >= 0");
             }
 
             if (p.FlySeconds <= 0) errors.Add("Pantry.FlySeconds must be > 0");
             if (p.TiltSeconds <= 0) errors.Add("Pantry.TiltSeconds must be > 0");
             if (p.PourSeconds <= 0) errors.Add("Pantry.PourSeconds must be > 0");
+        }
+
+        /// <summary>Water is the way out when ingredients run out: it must be makeable from nothing and not on the menu.</summary>
+        private static void ValidateWater(RunDescription run, List<string> errors)
+        {
+            var w = run.Water;
+            if (w == null)
+            {
+                errors.Add("Water is not set");
+                return;
+            }
+
+            if (string.IsNullOrEmpty(w.Name)) errors.Add("Water: Name is empty");
+            if (w.BasePrice < 0) errors.Add("Water: BasePrice must be >= 0");
+            if (w.Cup == null) errors.Add("Water: Cup is not set");
+            if (w.Steps.Count != 2 || w.Steps[0] != StationId.Water || w.Steps[1] != StationId.Serve)
+                errors.Add("Water: Steps must be exactly [Water, Serve] (no ingredients, it is never out of stock)");
+            if (run.Menu.Contains(w)) errors.Add("Water must not be on the Menu (guests do not order it)");
+            for (var i = 0; i < run.Menu.Count; i++)
+                if (run.Menu[i].Steps.Contains(StationId.Water)) errors.Add($"Menu[{i}] «{run.Menu[i].Name}»: Water must not be a step of a menu drink");
         }
 
         private static void ValidateServe(RunDescription run, List<string> errors)
@@ -102,7 +125,7 @@ namespace DataValidator
             if (s.PerfectMultiplier < 1) errors.Add("Serve.PerfectMultiplier must be >= 1");
             if (s.CookiePlus < 0 || s.ChocolatePlus < 0) errors.Add("Serve: compliment pluses must be >= 0");
             if (s.ComplimentTicks < 0) errors.Add("Serve.ComplimentTicks must be >= 0");
-            if (s.CookiesPerShift < 0 || s.ChocolatesPerShift < 0) errors.Add("Serve: compliment stocks must be >= 0");
+            if (s.StartCookies < 0 || s.StartChocolates < 0) errors.Add("Serve: compliment start stocks must be >= 0");
             if (s.FlySeconds <= 0) errors.Add("Serve.FlySeconds must be > 0");
         }
 

@@ -11,6 +11,9 @@ namespace StationScripts.PantryScripts
         public string Tag;
         public float GrindTarget;
         public float Plus;
+
+        /// <summary>Portions on the shelf at the start of a week.</summary>
+        public int StartPortions = 12;
         public Sprite Sprite;
     }
 }

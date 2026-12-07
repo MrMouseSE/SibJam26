@@ -94,7 +94,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 8 stations, {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry, serve, focus, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 9 stations (incl. water), {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry with stock labels, serve, focus, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites, RunDescription run)
@@ -213,6 +213,7 @@ namespace SceneBuilder
             var stations = new List<StationViewContainer>();
             var grinderGeo = default(GrinderGeometry);
             var pantryItems = new List<DragItem>();
+            var pantryCounts = new List<TMP_Text>();
             for (var i = 0; i < ids.Length; i++)
             {
                 var id = ids[i];
@@ -237,14 +238,14 @@ namespace SceneBuilder
                 if (id == StationId.TakeCoffee)
                 {
                     stations.Add(BuildShelf(ct, id, -10.8f + i * (21.6f / 7f), -6.5f, "Кофе", 0.85f, 0.92f,
-                        run.Pantry.Jars.Select(j => j.Sprite).ToList(), DragItemKind.CoffeeJar, "Jar", pantryItems));
+                        run.Pantry.Jars.Select(j => j.Sprite).ToList(), DragItemKind.CoffeeJar, "Jar", pantryItems, pantryCounts));
                     continue;
                 }
 
                 if (id == StationId.TakeMilk)
                 {
                     stations.Add(BuildShelf(ct, id, -10.8f + i * (21.6f / 7f), -6.5f, "Молоко", 0.66f, 0.7f,
-                        run.Pantry.Milks.Select(m => m.Sprite).ToList(), DragItemKind.MilkCarton, "Milk", pantryItems));
+                        run.Pantry.Milks.Select(m => m.Sprite).ToList(), DragItemKind.MilkCarton, "Milk", pantryItems, pantryCounts));
                     continue;
                 }
 
@@ -256,7 +257,9 @@ namespace SceneBuilder
 
                 if (id == StationId.Serve)
                 {
-                    stations.Add(BuildServeStation(ct, -10.8f + i * (21.6f / 7f), -6.5f));
+                    var serve = BuildServeStation(ct, -10.8f + i * (21.6f / 7f), -6.5f);
+                    stations.Add(serve);
+                    stations.Add(BuildWaterStation(ct, serve.GetComponent<BoxCollider>()));
                     continue;
                 }
 
@@ -346,7 +349,7 @@ namespace SceneBuilder
 
             var latteArtView = BuildLatteArtView(ct);
 
-            var pantryView = BuildPantryView(ct, pantryItems);
+            var pantryView = BuildPantryView(ct, pantryItems, pantryCounts);
 
             var serveView = BuildServeView(ct);
 
@@ -525,7 +528,8 @@ namespace SceneBuilder
 
         /// <summary>A shelf slot: a board with draggable items (jars / cartons) standing on it. The shelf itself is not clickable.</summary>
         private static StationViewContainer BuildShelf(Transform ct, StationId id, float bx, float by, string title,
-            float itemWidth, float spacing, List<Sprite> sprites, DragItemKind kind, string itemName, List<DragItem> items)
+            float itemWidth, float spacing, List<Sprite> sprites, DragItemKind kind, string itemName, List<DragItem> items,
+            List<TMP_Text> counts)
         {
             const float boardH = 0.18f;
             var st = new GameObject("Station_" + id);
@@ -554,13 +558,15 @@ namespace SceneBuilder
                 item.Index = i;
                 item.Renderer = sr;
                 items.Add(item);
+                counts.Add(Text($"{itemName}Count_{i}", st.transform, new Vector3(x, -0.8f, -0.03f), new Vector2(spacing, 0.45f),
+                    "×0", 2.4f, TextAlignmentOptions.Center, Color.white, 12)); // PantryViewMechanic.ShowStock
             }
 
             return sv;
         }
 
         /// <summary>The pantry view: grinder hopper, steam pitcher, pour points and all draggable items.</summary>
-        private static PantryViewContainer BuildPantryView(Transform ct, List<DragItem> items)
+        private static PantryViewContainer BuildPantryView(Transform ct, List<DragItem> items, List<TMP_Text> counts)
         {
             var go = new GameObject("Pantry");
             go.transform.SetParent(ct, false);
@@ -585,6 +591,7 @@ namespace SceneBuilder
             view.HopperPour = hopperPour.transform;
             view.PitcherPour = pitcherPour.transform;
             view.Items = new List<DragItem>(items);
+            view.Counts = new List<TMP_Text>(counts);
             EditorUtility.SetDirty(view);
             return view;
         }
@@ -898,6 +905,40 @@ namespace SceneBuilder
             sv.Body = saucer;
             sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(2.6f, 0.6f),
                 StationTitles.Title(StationId.Serve), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
+            return sv;
+        }
+
+        /// <summary>
+        /// The water carafe above the serving station: a click pours water instead of the order. Placeholder: the empty
+        /// latte glass tinted blue (Docs/MissingAssets.md).
+        /// </summary>
+        private static StationViewContainer BuildWaterStation(Transform ct, BoxCollider serveCollider)
+        {
+            // collider bounds are not synced in edit mode: from the local box
+            var serveRight = serveCollider.transform.TransformPoint(serveCollider.center + serveCollider.size / 2f);
+            var serveBottom = serveCollider.transform.TransformPoint(serveCollider.center - serveCollider.size / 2f);
+            const float width = 0.5f;
+            var sprite = LoadServeSprite("Glass_Latte_Empty");
+            var scale = width / sprite.bounds.size.x;
+            var height = sprite.bounds.size.y * scale;
+
+            var st = new GameObject("Station_Water");
+            st.transform.SetParent(ct, false);
+            st.transform.position = new Vector3(serveRight.x + 0.05f + width / 2f, serveBottom.y, serveCollider.transform.position.z);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Water;
+
+            var glass = SpriteObject("Glass", st.transform, new Vector3(0f, -sprite.bounds.min.y * scale, 0f), sprite, scale, 12);
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, height / 2f, 0f);
+            col.size = new Vector3(width + 0.2f, height, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Water;
+            sv.Body = glass;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(1.2f, 0.6f),
+                StationTitles.Title(StationId.Water), 2.8f, TextAlignmentOptions.Center, Color.white, 12);
             return sv;
         }
 

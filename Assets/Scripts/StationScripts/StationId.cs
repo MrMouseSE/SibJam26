@@ -10,6 +10,9 @@ namespace StationScripts
         TakeMilk,
         Steam,
         LatteArt,
-        Serve
+        Serve,
+
+        /// <summary>The emergency drink: water instead of the order (always at hand, the cup is poured out).</summary>
+        Water
     }
 }

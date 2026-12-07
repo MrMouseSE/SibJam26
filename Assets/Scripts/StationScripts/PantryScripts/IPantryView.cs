@@ -17,5 +17,8 @@ namespace StationScripts.PantryScripts
         void FillHopper();
 
         void FillPitcher();
+
+        /// <summary>"×N" under every jar and carton; an empty one is dimmed and cannot be grabbed.</summary>
+        void ShowStock(PantryStock stock);
     }
 }

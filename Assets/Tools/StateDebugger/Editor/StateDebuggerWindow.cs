@@ -59,6 +59,12 @@ namespace StateDebugger
                 EditorGUILayout.LabelField("Wallet / buyout", $"{place.Wallet} / {place.BuyoutPrice}");
                 EditorGUILayout.LabelField("Hype", $"{place.Hype:F1} ({context.Hype.Band(place.Hype).Name})");
                 EditorGUILayout.LabelField("Week seed", place.WeekSeed.ToString());
+                var stock = place.Stock;
+                EditorGUILayout.LabelField("Coffee", string.Join("  ",
+                    context.Run.Pantry.Jars.Select((j, i) => $"{j.Name} ×{stock.Jars[i]}")));
+                EditorGUILayout.LabelField("Milk", string.Join("  ",
+                    context.Run.Pantry.Milks.Select((m, i) => $"{m.Name} ×{stock.Milks[i]}")));
+                EditorGUILayout.LabelField("Cookies / chocolates", $"{stock.Cookies} / {stock.Chocolates}");
                 if (day != null)
                 {
                     EditorGUILayout.LabelField("Ticks left", day.TicksLeft.ToString());

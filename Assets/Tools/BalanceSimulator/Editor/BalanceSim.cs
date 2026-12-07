@@ -5,12 +5,14 @@ using System.Linq;
 using System.Text;
 using HypeScripts;
 using QueueScripts;
+using PointerScripts;
 using RunScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.WaterScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
@@ -46,6 +48,9 @@ namespace BalanceSimulator
         public int Served;
         public int Satisfied;
         public int Left;
+        public int Water;        // guests served water: an ingredient of their order had run out
+        public int CoffeeUsed;   // portions
+        public int MilkUsed;
         public readonly Dictionary<string, int> TicksPerBand = new();
     }
 
@@ -80,6 +85,9 @@ namespace BalanceSimulator
 
         /// <summary>How far the bots drift from the latte path: mean distance up to DistanceSpread, in cup units.</summary>
         public static float DistanceSpread = 0.12f;
+
+        /// <summary>A sensible bot almost never runs out of ingredients: more water than this is a balance violation.</summary>
+        public const float MaxWaterPercent = 5f;
 
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
         {
@@ -144,8 +152,7 @@ namespace BalanceSimulator
             var place = runMech.Place;
             clock.StartShift(run.TicksPerShift);
             var day = clock.Day;
-            var cookies = run.Serve.CookiesPerShift;
-            var chocolates = run.Serve.ChocolatesPerShift;
+            var stock = place.Stock;
             queue.OpenShift(day, place);
             while (!clock.IsShiftOver)
             {
@@ -159,8 +166,18 @@ namespace BalanceSimulator
                 queue.TakeToCounter(day, guest);
                 var drink = new DrinkInProgress(guest.Order);
                 PassTick(1, hype, queue, clock, place, stats);
-                foreach (var step in guest.Order.Steps)
+                if (!PantryMechanic.CanFinish(stock, drink))
                 {
+                    // like AutoCounterInput: an ingredient has run out, water instead of the order
+                    var water = WaterMechanic.Pour(run.Water);
+                    drink.Apply(StationId.Water, water);
+                    PassTick(water.Ticks, hype, queue, clock, place, stats);
+                    stats.Water++;
+                }
+
+                foreach (var step in drink.Recipe.Steps)
+                {
+                    if (drink.Done.Contains(step)) continue;
                     // optional steps (latte art): the Fast bot saves the tick, the others do them
                     if (bot == BotStrategy.Fast && StationRules.IsOptional(step)) continue;
 
@@ -174,12 +191,18 @@ namespace BalanceSimulator
                     }
                     else if (step == StationId.TakeCoffee)
                     {
-                        // the bot always takes the medium roast
-                        stepResult = PantryMechanic.TakeCoffee(run.Pantry.Jars[1]);
+                        // the bot takes the medium roast while there is some, then any jar with portions
+                        var jar = PantryMechanic.PickAvailable(stock.Jars, 1);
+                        PantryMechanic.Consume(stock, DragItemKind.CoffeeJar, jar);
+                        stats.CoffeeUsed++;
+                        stepResult = PantryMechanic.TakeCoffee(run.Pantry.Jars[jar]);
                     }
                     else if (step == StationId.TakeMilk)
                     {
-                        stepResult = PantryMechanic.TakeMilk(run.Pantry.Milks[0]);
+                        var milk = PantryMechanic.PickAvailable(stock.Milks, 0);
+                        PantryMechanic.Consume(stock, DragItemKind.MilkCarton, milk);
+                        stats.MilkUsed++;
+                        stepResult = PantryMechanic.TakeMilk(run.Pantry.Milks[milk]);
                     }
                     else if (step == StationId.Tamp)
                     {
@@ -228,13 +251,13 @@ namespace BalanceSimulator
                                           + PresentationMechanic.Evaluate(run.Serve, 1f, true, Compliment.None).Lines.Sum(l => l.Plus);
                             if (quality < guest.Expectation)
                             {
-                                if (cookies > 0 && quality + run.Serve.CookiePlus >= guest.Expectation) compliment = Compliment.Cookie;
-                                else if (chocolates > 0 && quality + run.Serve.ChocolatePlus >= guest.Expectation) compliment = Compliment.Chocolate;
+                                if (stock.Cookies > 0 && quality + run.Serve.CookiePlus >= guest.Expectation) compliment = Compliment.Cookie;
+                                else if (stock.Chocolates > 0 && quality + run.Serve.ChocolatePlus >= guest.Expectation) compliment = Compliment.Chocolate;
                             }
                         }
 
-                        if (compliment == Compliment.Cookie) cookies--;
-                        else if (compliment == Compliment.Chocolate) chocolates--;
+                        if (compliment == Compliment.Cookie) PantryMechanic.Consume(stock, DragItemKind.Cookie, 0);
+                        else if (compliment == Compliment.Chocolate) PantryMechanic.Consume(stock, DragItemKind.Chocolate, 0);
                         stepResult = PresentationMechanic.Evaluate(run.Serve, 1f, true, compliment);
                     }
                     else
@@ -323,8 +346,8 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"## Bot: {bot}");
                 sb.AppendLine();
-                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | stuck % |");
-                sb.AppendLine("|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|");
                 for (var p = 0; p < run.Places.Count; p++)
                 {
                     var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
@@ -340,8 +363,13 @@ namespace BalanceSimulator
                     var satisfiedPct = served == 0 ? 0f : 100f * stats.Sum(s => s.Satisfied) / served;
                     var leftPct = served + left == 0 ? 0f : 100f * left / (served + left);
                     var stuckPct = 100f * stats.Count(s => s.Stuck) / stats.Count;
+                    var waterPct = served == 0 ? 0f : 100f * stats.Sum(s => s.Water) / served;
+                    var coffeePerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.CoffeeUsed) / days.Count;
+                    var milkPerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.MilkUsed) / days.Count;
                     var name = run.Places[p].Name;
-                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {stuckPct:F0} |");
+                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {stuckPct:F0} |");
+
+                    if (waterPct > MaxWaterPercent) violations.Add($"{bot}: «{name}» runs out of ingredients ({waterPct:F1}% served water)");
 
                     if (stuckPct > 0) violations.Add($"{bot}: «{name}» impossible within the retry limit ({stuckPct:F0}% of runs stuck)");
                     else if (avgDays < 1.5f) violations.Add($"{bot}: «{name}» trivial (avg {avgDays:F2} days)");

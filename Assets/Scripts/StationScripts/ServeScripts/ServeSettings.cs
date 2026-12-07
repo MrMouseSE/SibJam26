@@ -1,4 +1,5 @@
 using System;
+using UnityEngine.Serialization;
 
 namespace StationScripts.ServeScripts
 {
@@ -21,8 +22,10 @@ namespace StationScripts.ServeScripts
         public float CookiePlus = 3f;
         public float ChocolatePlus = 5f;
         public int ComplimentTicks = 1;
-        public int CookiesPerShift = 6;
-        public int ChocolatesPerShift = 3;
+        /// <summary>Compliment stock at the start of a week (PantryStock); refilled in the evening shop.</summary>
+        [FormerlySerializedAs("CookiesPerShift")] public int StartCookies = 30;
+
+        [FormerlySerializedAs("ChocolatesPerShift")] public int StartChocolates = 15;
 
         /// <summary>The saucer flies to the guest.</summary>
         public float FlySeconds = 0.35f;

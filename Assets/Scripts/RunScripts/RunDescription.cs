@@ -22,6 +22,9 @@ namespace RunScripts
         public float StubStationQuality = 3f;
         public List<PlaceInfo> Places = new();
         public List<DrinkRecipe> Menu = new();
+
+        /// <summary>The emergency drink, not on the menu: served instead of an order that cannot be made.</summary>
+        public DrinkRecipe Water = new() { Name = "Вода", BasePrice = 5, Steps = { StationId.Water, StationId.Serve } };
         public HypeSettings Hype = new();
         public QueueSettings Queue = new();
         public List<GuestTypeInfo> Guests = new();

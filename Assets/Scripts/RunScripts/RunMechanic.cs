@@ -1,3 +1,4 @@
+using StationScripts.PantryScripts;
 using UnityEngine;
 
 namespace RunScripts
@@ -35,6 +36,7 @@ namespace RunScripts
             _store.Save(Run);
             _weekStart = Run.Clone();
             Place = new PlaceState(Run.PlaceIndex, _seeds.NextSeed(), CurrentPlace.BuyoutPrice);
+            PantryMechanic.FillStart(Place.Stock, _description.Pantry, _description.Serve);
         }
 
         public void AddToWallet(float total)

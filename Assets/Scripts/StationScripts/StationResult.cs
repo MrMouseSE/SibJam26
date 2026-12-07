@@ -9,5 +9,8 @@ namespace StationScripts
         public readonly List<ReceiptLine> Lines = new();
         public readonly List<string> Tags = new();
         public readonly Dictionary<string, float> Values = new();
+
+        /// <summary>Another drink is made instead of the order: the cup is poured out, finished steps are lost.</summary>
+        public DrinkRecipe SwitchTo;
     }
 }

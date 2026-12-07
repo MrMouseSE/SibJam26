@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using StationScripts.PantryScripts;
 
 namespace RunScripts
 {
@@ -17,6 +18,9 @@ namespace RunScripts
         public float LastReceiptTotal;
         public readonly Dictionary<string, int> Stamps = new();
         public readonly List<string> Equipment = new();
+
+        /// <summary>Coffee, milk and compliments left this week (RunMechanic.StartWeek fills the start stock).</summary>
+        public readonly PantryStock Stock = new();
 
         public PlaceState(int placeIndex, int weekSeed, int buyoutPrice)
         {

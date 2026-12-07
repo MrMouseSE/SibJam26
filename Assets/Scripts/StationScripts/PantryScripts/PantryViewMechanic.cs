@@ -32,5 +32,22 @@ namespace StationScripts.PantryScripts
         public void FillHopper() => _component.Container.Hopper.sprite = _component.Container.HopperFull;
 
         public void FillPitcher() => _component.Container.Pitcher.sprite = _component.Container.PitcherMilk;
+
+        public void ShowStock(PantryStock stock)
+        {
+            var c = _component.Container;
+            for (var i = 0; i < c.Items.Count; i++)
+            {
+                var item = c.Items[i];
+                var portions = PantryMechanic.Portions(stock, item.Kind, item.Index);
+                item.Empty = portions == 0;
+                item.Renderer.color = item.Empty ? EmptyTint : Color.white;
+                c.Counts[i].text = $"×{portions}";
+                c.Counts[i].color = item.Empty ? EmptyCountColor : Color.white;
+            }
+        }
+
+        private static readonly Color EmptyTint = new(0.35f, 0.35f, 0.35f, 0.6f);
+        private static readonly Color EmptyCountColor = new(1f, 0.45f, 0.4f);
     }
 }

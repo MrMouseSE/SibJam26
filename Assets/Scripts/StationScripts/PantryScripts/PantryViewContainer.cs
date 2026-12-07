@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using PointerScripts;
+using TMPro;
 using UnityEngine;
 
 namespace StationScripts.PantryScripts
@@ -15,5 +16,8 @@ namespace StationScripts.PantryScripts
 
         /// <summary>All jars and cartons.</summary>
         public List<DragItem> Items;
+
+        /// <summary>"×N" portion labels, parallel to Items.</summary>
+        public List<TMP_Text> Counts;
     }
 }

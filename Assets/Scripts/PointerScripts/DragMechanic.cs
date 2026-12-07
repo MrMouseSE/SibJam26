@@ -31,6 +31,9 @@ namespace PointerScripts
             }
         }
 
+        /// <summary>Neither animated by a station nor out of stock.</summary>
+        public static bool CanGrab(DragItem item) => !item.Locked && !item.Empty;
+
         /// <summary>The game accepted the drop: the item is locked for a station animation.</summary>
         public void Claim()
         {
@@ -65,7 +68,7 @@ namespace PointerScripts
             {
                 var hit = Physics.RaycastAll(ray, 100f).OrderBy(h => h.distance)
                     .Select(h => h.collider.GetComponent<DragItem>())
-                    .FirstOrDefault(i => i != null && !i.Locked);
+                    .FirstOrDefault(i => i != null && CanGrab(i));
                 if (hit != null)
                 {
                     c.Grabbed = hit;

@@ -86,6 +86,7 @@ namespace CounterScripts
         {
             View.Receipt.text = string.Empty;
             var ticket = new StringBuilder(drink.Recipe.Name);
+            if (!drink.IsAsOrdered) ticket.Append($" вместо «{drink.Order.Name}»");
             foreach (var step in drink.Recipe.Steps)
             {
                 ticket.Append('\n').Append(drink.Done.Contains(step) ? "✓ " : "• ").Append(StationTitles.Title(step));
@@ -98,7 +99,7 @@ namespace CounterScripts
             {
                 var id = station.Station;
                 if (drink.Done.Contains(id)) station.Body.color = new Color(0.55f, 0.55f, 0.55f, 1f);
-                else if (drink.Recipe.Steps.Contains(id)) station.Body.color = Color.white;
+                else if (drink.Recipe.Steps.Contains(id) || id == StationId.Water) station.Body.color = Color.white; // water is always at hand
                 else station.Body.color = new Color(1f, 1f, 1f, 0.35f);
             }
         }

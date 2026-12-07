@@ -20,5 +20,8 @@ namespace PointerScripts
 
         /// <summary>A station animates it: cannot be grabbed, does not return home by itself.</summary>
         [NonSerialized] public bool Locked;
+
+        /// <summary>Out of stock (no portions left): stays home, cannot be grabbed.</summary>
+        [NonSerialized] public bool Empty;
     }
 }

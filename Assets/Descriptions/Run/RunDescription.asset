@@ -97,6 +97,11 @@ MonoBehaviour:
     BasePrice: 50
     Steps: 0100000002000000030000000400000005000000060000000700000008000000i
     Cup: {fileID: 21300000, guid: ed3f280938b95d84a8dafe49c54feb6c, type: 3}
+  Water:
+    Name: "\u0412\u043E\u0434\u0430"
+    BasePrice: 5
+    Steps: 0900000008000000i
+    Cup: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
   Hype:
     Bands:
     - Name: "\u0410\u043D\u0442\u0438\u0445\u0430\u0439\u043F"
@@ -272,33 +277,40 @@ MonoBehaviour:
       Tag: "\u0421\u0432\u0435\u0442\u043B\u0430\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       GrindTarget: 0.35
       Plus: 3
+      StartPortions: 12
       Sprite: {fileID: 21300000, guid: 6a3ea637b221e284aaef80b68dbbe739, type: 3}
     - Name: "\u0441\u0440\u0435\u0434\u043D\u044F\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       Tag: "\u0421\u0440\u0435\u0434\u043D\u044F\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       GrindTarget: 0.5
       Plus: 3
+      StartPortions: 12
       Sprite: {fileID: 21300000, guid: ff4aea111d0b02d43a3b350b919d815a, type: 3}
     - Name: "\u0442\u0451\u043C\u043D\u0430\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       Tag: "\u0422\u0451\u043C\u043D\u0430\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       GrindTarget: 0.65
       Plus: 3
+      StartPortions: 12
       Sprite: {fileID: 21300000, guid: df16a059e0d3ef54aaafc53e4cf8d4f2, type: 3}
     Milks:
     - Name: "\u043A\u043E\u0440\u043E\u0432\u044C\u0435"
       Tag: "\u041A\u043E\u0440\u043E\u0432\u044C\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Plus: 3
+      StartPortions: 8
       Sprite: {fileID: 21300000, guid: 77ef691d00e1e1a48a78a4475645b53e, type: 3}
     - Name: "\u043E\u0432\u0441\u044F\u043D\u043E\u0435"
       Tag: "\u041E\u0432\u0441\u044F\u043D\u043E\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Plus: 4
+      StartPortions: 8
       Sprite: {fileID: 21300000, guid: 45cff8fd93abacb40b954eec3920ea49, type: 3}
     - Name: "\u043C\u0438\u043D\u0434\u0430\u043B\u044C\u043D\u043E\u0435"
       Tag: "\u041C\u0438\u043D\u0434\u0430\u043B\u044C\u043D\u043E\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Plus: 5
+      StartPortions: 8
       Sprite: {fileID: 21300000, guid: e064c31d50e9ac944ae0d324a457654e, type: 3}
     - Name: "\u0431\u0435\u0437\u043B\u0430\u043A\u0442\u043E\u0437\u043D\u043E\u0435"
       Tag: "\u0411\u0435\u0437\u043B\u0430\u043A\u0442\u043E\u0437\u043D\u043E\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Plus: 4
+      StartPortions: 8
       Sprite: {fileID: 21300000, guid: 402c8300e03d61e48ba0c7d2a9a6886d, type: 3}
     FlySeconds: 0.25
     TiltSeconds: 0.2
@@ -313,6 +325,6 @@ MonoBehaviour:
     CookiePlus: 3
     ChocolatePlus: 5
     ComplimentTicks: 1
-    CookiesPerShift: 6
-    ChocolatesPerShift: 3
+    StartCookies: 30
+    StartChocolates: 15
     FlySeconds: 0.35

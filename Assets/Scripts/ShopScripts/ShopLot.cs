@@ -9,21 +9,32 @@ namespace ShopScripts
         CoffeeJar,
         MilkCarton,
         Cookie,
-        Chocolate
+        Chocolate,
+
+        /// <summary>A blank card of a regular guest (RunState.BlankCards); needs room in the card file.</summary>
+        GuestCard,
+
+        /// <summary>One more place in the card file (RunState.RegularsCap), up to RegularsSettings.MaxCap.</summary>
+        CardFileSlot
     }
 
-    /// <summary>One item of the shop catalog: a pack of portions of one jar / carton / compliment.</summary>
+    /// <summary>One item of the shop catalog: a pack of portions of one jar / carton / compliment, a guest card, a card file slot.</summary>
     [Serializable]
     public class ShopLot
     {
         public string Name;
         public ShopLotKind Kind;
 
-        /// <summary>Index in PantrySettings.Jars / Milks (ignored for compliments).</summary>
+        /// <summary>Index in PantrySettings.Jars / Milks (ignored for the rest).</summary>
         public int Index;
 
+        /// <summary>Portions of a jar / carton / compliment; cards and slots are bought one at a time.</summary>
         public int Portions;
+
         public int Price;
+
+        /// <summary>Price grows by this for every card (GuestCard) or slot (CardFileSlot) bought over the run.</summary>
+        public int PriceStep;
 
         /// <summary>Chance weight in the evening offer.</summary>
         public float Weight = 1f;

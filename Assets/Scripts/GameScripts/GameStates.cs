@@ -12,6 +12,7 @@ namespace GameScripts
         RetryWeek,
         NextPlace,
         Victory,
-        Evening
+        Evening,
+        RegularCard
     }
 }

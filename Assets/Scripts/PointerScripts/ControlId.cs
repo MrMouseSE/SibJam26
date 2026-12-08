@@ -40,6 +40,10 @@ namespace PointerScripts
         LattePitcher,
 
         // the "no pattern" button of the latte art: a plain pour (appended: scene ints depend on the order)
-        LattePlain
+        LattePlain,
+
+        // the two buttons of the regular's card panel (appended: scene ints depend on the order)
+        CardYes,
+        CardNo
     }
 }

@@ -54,7 +54,7 @@ namespace Tests.EditMode
         {
             var state = new RunState();
             var clone = state.Clone();
-            clone.Cards.Add(new GuestCardState { CustomerId = "x" });
+            clone.Cards.Add(new GuestCardState { Sprite = "x" });
             Assert.AreEqual(0, state.Cards.Count);
             Assert.AreEqual(1, clone.Cards.Count);
         }
@@ -64,7 +64,7 @@ namespace Tests.EditMode
         {
             var store = new RunSaveStore(_path);
             var state = new RunState { PlaceIndex = 1, CardsBought = 2 };
-            state.Cards.Add(new GuestCardState { CustomerId = "x", Level = 3 });
+            state.Cards.Add(new GuestCardState { Sprite = "x", Level = 3 });
             store.Save(state);
 
             Assert.IsTrue(store.TryLoad(out var loaded));
@@ -107,7 +107,7 @@ namespace Tests.EditMode
             var before = JsonUtility.ToJson(mechanic.Run);
 
             mechanic.Run.CardsBought++;
-            mechanic.Run.Cards.Add(new GuestCardState { CustomerId = "x" });
+            mechanic.Run.Cards.Add(new GuestCardState { Sprite = "x" });
             mechanic.EndDay();
             mechanic.RollbackWeek();
 

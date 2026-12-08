@@ -1,0 +1,351 @@
+using System;
+using System.Linq;
+using HypeScripts;
+using NUnit.Framework;
+using QueueScripts;
+using RegularsScripts;
+using RunScripts;
+using ShopScripts;
+using StationScripts;
+using UnityEngine;
+
+namespace Tests.EditMode
+{
+    /// <summary>Regular guests: cards, the card file, stamps, levels, perks, daily visits, the shop lots.</summary>
+    public class RegularsTests
+    {
+        private RunDescription _d;
+        private RunState _state;
+        private HypeMechanic _hype;
+        private QueueMechanic _queue;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _d = ScriptableObject.CreateInstance<RunDescription>();
+            _d.Hype.Bands.Add(new HypeBand { Name = "Норма", MinHype = 0f, PayMultiplier = 1f, ArrivalsPerTick = 0f, StartExpectation = 10f });
+            _d.Queue.GuestsAtOpen = 0;
+            _d.Guests.Add(new GuestTypeInfo
+            {
+                Name = "Офисный", Patience = 10, Sprites = { "A", "B" },
+                Level2 = new RegularPerk { Text = "платит ×1.5", PayMultiplier = 1.5f, Plus = 2f, Hype = 3f },
+                Level3 = new RegularPerk { Text = "терпелив", Patience = 5, PayMultiplier = 2f },
+            });
+            _d.Menu.Add(new DrinkRecipe { Name = "Эспрессо", BasePrice = 10, Steps = { StationId.Serve } });
+            _d.Menu.Add(new DrinkRecipe { Name = "Латте", BasePrice = 12, Steps = { StationId.Serve } });
+            _d.Regulars.Names.Add(new RegularName { Sprite = "A", Name = "Ольга" });
+            _d.Regulars.Names.Add(new RegularName { Sprite = "B", Name = "Игорь" });
+            _d.Regulars.ArriveWithin = 0.01f; // a regular who comes is there at the opening
+            _state = new RunState();
+            _hype = new HypeMechanic(_d.Hype);
+            _queue = new QueueMechanic(_d, _hype, () => _state);
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_d);
+
+        private static PlaceState NewPlace(int seed = 1) => new(0, seed, 100);
+
+        private Guest Stranger(string sprite = "A") => new(_d.Guests[0], _d.Menu[0], sprite, 10, 10f);
+
+        private GuestCardState GiveCard(string sprite = "A")
+        {
+            _state.BlankCards++;
+            return RegularsMechanic.GiveCard(_d, _state, Stranger(sprite), new SeededRandom(5));
+        }
+
+        /// <summary>The order on the card, served and satisfied.</summary>
+        private CardEvent ServeCardOrder(GuestCardState card, bool satisfied = true)
+        {
+            var guest = new Guest(_d.Guests[card.Type], _d.Menu[card.Orders[card.Stamps]], card.Sprite, 10, 10f, card);
+            return RegularsMechanic.Stamp(_d, guest, new DrinkInProgress(guest.Order), satisfied);
+        }
+
+        private GuestCardState FullCard()
+        {
+            var card = GiveCard();
+            while (!card.IsFull) ServeCardOrder(card);
+            return card;
+        }
+
+        [Test]
+        public void HasRoom_BlankCardsTakePlacesInTheCardFile()
+        {
+            _state.RegularsCap = 2;
+            _state.BlankCards = 1;
+            Assert.IsTrue(RegularsMechanic.HasRoom(_state));
+            GiveCard("A");
+            _state.BlankCards = 1;
+            Assert.IsFalse(RegularsMechanic.HasRoom(_state));
+        }
+
+        [Test]
+        public void GiveCard_SpendsBlank_LevelOneWithItsOrders()
+        {
+            var card = GiveCard("B");
+
+            Assert.AreEqual(0, _state.BlankCards);
+            Assert.AreSame(card, _state.Cards.Single());
+            Assert.AreEqual("Игорь", card.Name);
+            Assert.AreEqual("B", card.Sprite);
+            Assert.AreEqual(1, card.Level);
+            Assert.AreEqual(_d.Regulars.OrdersPerLevel[0], card.Orders.Count);
+            Assert.AreEqual(0, card.Stamps);
+        }
+
+        [Test]
+        public void GiveCard_NoBlankOrAlreadyRegular_Throws()
+        {
+            Assert.IsFalse(RegularsMechanic.CanGiveCard(_state, Stranger()));
+            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.GiveCard(_d, _state, Stranger(), new SeededRandom(1)));
+            var card = GiveCard();
+            _state.BlankCards = 1;
+            var regular = new Guest(_d.Guests[0], _d.Menu[0], "A", 10, 10f, card);
+            Assert.IsFalse(RegularsMechanic.CanGiveCard(_state, regular));
+        }
+
+        [Test]
+        public void Stamp_OnlyTheCardOrderServedSatisfied()
+        {
+            var card = GiveCard();
+            var wrong = _d.Menu.First(m => m != _d.Menu[card.Orders[0]]);
+            var guest = new Guest(_d.Guests[0], wrong, "A", 10, 10f, card);
+
+            Assert.AreEqual(CardEvent.None, RegularsMechanic.Stamp(_d, guest, new DrinkInProgress(wrong), true));
+            Assert.AreEqual(CardEvent.None, ServeCardOrder(card, satisfied: false));
+            Assert.AreEqual(0, card.Stamps);
+            Assert.AreEqual(CardEvent.Stamped, ServeCardOrder(card));
+            Assert.AreEqual(1, card.Stamps);
+        }
+
+        [Test]
+        public void Stamp_LastOrder_CardIsFull()
+        {
+            var card = GiveCard();
+            for (var i = 1; i < card.Orders.Count; i++) Assert.AreEqual(CardEvent.Stamped, ServeCardOrder(card));
+
+            Assert.AreEqual(CardEvent.Full, ServeCardOrder(card));
+            Assert.IsTrue(card.IsFull);
+        }
+
+        [Test]
+        public void Raise_NextLevelNewOrders_LastLevelHasNoStamps()
+        {
+            var card = FullCard();
+
+            RegularsMechanic.Raise(_d, card, new SeededRandom(2));
+            Assert.AreEqual(2, card.Level);
+            Assert.AreEqual(_d.Regulars.OrdersPerLevel[1], card.Orders.Count);
+            Assert.AreEqual(0, card.Stamps);
+
+            while (!card.IsFull) ServeCardOrder(card);
+            RegularsMechanic.Raise(_d, card, new SeededRandom(2));
+            Assert.AreEqual(3, card.Level);
+            Assert.AreEqual(0, card.Orders.Count);
+            Assert.IsFalse(card.IsFull);
+            var guest = new Guest(_d.Guests[0], _d.Menu[0], "A", 10, 10f, card);
+            Assert.AreEqual(CardEvent.None, RegularsMechanic.Stamp(_d, guest, new DrinkInProgress(_d.Menu[0]), true));
+        }
+
+        [Test]
+        public void Raise_OrTake_NotFull_Throws()
+        {
+            var card = GiveCard();
+            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.Raise(_d, card, new SeededRandom(1)));
+            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.Take(_state, card));
+        }
+
+        [Test]
+        public void Take_FreesThePlace()
+        {
+            _state.RegularsCap = 1;
+            var card = FullCard();
+            Assert.IsFalse(RegularsMechanic.HasRoom(_state));
+
+            RegularsMechanic.Take(_state, card);
+
+            Assert.AreEqual(0, _state.Cards.Count);
+            Assert.IsTrue(RegularsMechanic.HasRoom(_state));
+        }
+
+        [Test]
+        public void StartWeek_StampsBurn_LevelsStay()
+        {
+            var card = FullCard();
+            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+            ServeCardOrder(card);
+
+            RegularsMechanic.StartWeek(_state);
+
+            Assert.AreEqual(0, card.Stamps);
+            Assert.AreEqual(2, card.Level);
+        }
+
+        [Test]
+        public void Perk_NothingAtLevelOne_LevelThreeAddsToLevelTwo()
+        {
+            var card = FullCard();
+            Assert.AreEqual(1f, RegularsMechanic.Perk(_d, card).PayMultiplier);
+
+            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+            Assert.AreEqual(1.5f, RegularsMechanic.Perk(_d, card).PayMultiplier, 1e-4f);
+            while (!card.IsFull) ServeCardOrder(card);
+            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+
+            var perk = RegularsMechanic.Perk(_d, card);
+            Assert.AreEqual(3f, perk.PayMultiplier, 1e-4f);
+            Assert.AreEqual(5, perk.Patience);
+            Assert.AreEqual(2f, perk.Plus);
+        }
+
+        [Test]
+        public void Queue_RegularComes_WithTheCardOrder_ExpectationDoesNotGrow()
+        {
+            _d.Regulars.VisitChance = 1f;
+            var card = GiveCard();
+            var day = new DayState(40);
+            var place = NewPlace();
+
+            _queue.OpenShift(day, place);
+
+            var guest = day.Queue.Single();
+            Assert.AreSame(card, guest.Card);
+            Assert.AreEqual("A", guest.Sprite);
+            Assert.AreSame(_d.Menu[card.Orders[0]], guest.Order);
+            var expectation = guest.Expectation;
+            day.TicksLeft--;
+            _queue.Tick(day, place);
+            Assert.AreEqual(expectation, guest.Expectation);
+        }
+
+        [Test]
+        public void Queue_VisitChanceZero_RegularStaysAway()
+        {
+            _d.Regulars.VisitChance = 0f;
+            GiveCard();
+            var day = new DayState(40);
+
+            _queue.OpenShift(day, NewPlace());
+
+            Assert.AreEqual(0, day.Queue.Count);
+            Assert.AreEqual(0, day.RegularsComing.Count);
+        }
+
+        [Test]
+        public void Queue_RegularComesOncePerDay_AfterTheLineHasRoom()
+        {
+            _d.Regulars.VisitChance = 1f;
+            _d.Queue.MaxLength = 1;
+            var card = GiveCard();
+            var day = new DayState(40);
+            var place = NewPlace();
+            _queue.Arrive(day, place); // the line is full
+
+            _queue.OpenShift(day, place);
+            Assert.IsTrue(day.Queue.All(g => g.Card == null), "no room: the regular waits outside");
+
+            _queue.TakeToCounter(day, day.Queue[0]);
+            day.TicksLeft--;
+            _queue.Tick(day, place);
+            Assert.AreSame(card, day.Queue.Single().Card);
+
+            _queue.TakeToCounter(day, day.Queue[0]);
+            for (var i = 0; i < 5; i++)
+            {
+                day.TicksLeft--;
+                _queue.Tick(day, place);
+            }
+
+            Assert.AreEqual(0, day.Queue.Count, "a regular comes once a day");
+        }
+
+        [Test]
+        public void Queue_StrangersAreNeverDrawnWithARegularsSprite()
+        {
+            GiveCard("A");
+            var day = new DayState(40);
+            var place = NewPlace();
+            _d.Queue.MaxLength = 100;
+
+            for (var i = 0; i < 50; i++) _queue.Arrive(day, place);
+
+            Assert.IsTrue(day.Queue.All(g => g.Sprite == "B"));
+        }
+
+        [Test]
+        public void Settle_RegularPerk_PlusMultiplierAndHype()
+        {
+            var card = FullCard();
+            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+            var serving = new ServeMechanic(_d, _hype);
+            var guest = new Guest(_d.Guests[0], _d.Menu[0], "A", 10, 1f, card);
+            var drink = new DrinkInProgress(_d.Menu[0]);
+            var place = NewPlace();
+            place.Hype = 50f;
+
+            Assert.IsTrue(serving.Settle(guest, drink, place));
+
+            Assert.IsTrue(drink.Receipt.Lines.Any(l => l.Plus == 2f && l.Label.Contains("Ольга")));
+            Assert.IsTrue(drink.Receipt.Lines.Any(l => l.Multiplier == 1.5f));
+            Assert.AreEqual(50f + _d.Hype.Satisfied + 3f, place.Hype, 1e-4f);
+        }
+
+        [Test]
+        public void Shop_CardGetsDearer_NeedsRoom_SlotGrowsTheCardFile()
+        {
+            var place = NewPlace();
+            place.Wallet = 1000;
+            var cardLot = new ShopLot { Kind = ShopLotKind.GuestCard, Price = 80, PriceStep = 40 };
+            var slotLot = new ShopLot { Kind = ShopLotKind.CardFileSlot, Price = 120, PriceStep = 60 };
+            _state.RegularsCap = 1;
+            _d.Regulars.MaxCap = 2;
+
+            var offer = new ShopOffer(new[] { cardLot, slotLot }.ToList());
+            ShopMechanic.Buy(_d, _state, place, offer, 0);
+            Assert.AreEqual(920, place.Wallet);
+            Assert.AreEqual(1, _state.BlankCards);
+            Assert.AreEqual(120, ShopMechanic.Price(cardLot, _state));
+
+            var next = new ShopOffer(new[] { cardLot, slotLot }.ToList());
+            Assert.IsFalse(ShopMechanic.CanBuy(_d, _state, place, next, 0), "the card file is full");
+            ShopMechanic.Buy(_d, _state, place, next, 1);
+            Assert.AreEqual(2, _state.RegularsCap);
+            Assert.AreEqual(180, ShopMechanic.Price(slotLot, _state));
+            var last = new ShopOffer(new[] { cardLot, slotLot }.ToList());
+            Assert.IsTrue(ShopMechanic.CanBuy(_d, _state, place, last, 0));
+            Assert.IsFalse(ShopMechanic.CanBuy(_d, _state, place, last, 1), "MaxCap reached");
+        }
+
+        [Test]
+        public void BotChoice_IngredientsFirst_ThenACardWhenNoBlank()
+        {
+            var place = NewPlace();
+            place.Wallet = 1000;
+            place.Stock.Jars.Add(0);
+            var offer = new ShopOffer(new[]
+            {
+                new ShopLot { Kind = ShopLotKind.GuestCard, Price = 10 },
+                new ShopLot { Kind = ShopLotKind.CoffeeJar, Index = 0, Portions = 20, Price = 50 },
+            }.ToList());
+
+            Assert.AreEqual(1, ShopMechanic.BotChoice(_d, _state, place, offer));
+            ShopMechanic.Buy(_d, _state, place, offer, 1);
+            Assert.AreEqual(0, ShopMechanic.BotChoice(_d, _state, place, offer));
+            ShopMechanic.Buy(_d, _state, place, offer, 0);
+            Assert.AreEqual(ShopMechanic.Close, ShopMechanic.BotChoice(_d, _state, place, offer));
+        }
+
+        [Test]
+        public void BotChoice_CardThatBreaksTheBuyoutPace_Skipped()
+        {
+            var place = NewPlace(); // buyout 100
+            place.Day = _d.DaysPerWeek - 1;
+            place.Wallet = 100;
+            var offer = new ShopOffer(new[] { new ShopLot { Kind = ShopLotKind.GuestCard, Price = 30 } }.ToList());
+            _state.BlankCards = 0;
+
+            Assert.AreEqual(ShopMechanic.Close, ShopMechanic.BotChoice(_d, _state, place, offer),
+                "a failed week rolls the card file back: buying every card regardless of the price starves the buyout");
+        }
+    }
+}

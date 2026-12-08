@@ -1,4 +1,5 @@
 using HypeScripts;
+using RegularsScripts;
 using RunScripts;
 using StationScripts;
 using UnityEngine;
@@ -25,9 +26,14 @@ namespace QueueScripts
             return quality;
         }
 
-        /// <summary>Tip and hype lines on the receipt, hype change. Returns true if the guest is satisfied.</summary>
+        /// <summary>
+        /// Perk, tip and hype lines on the receipt, hype change. Returns true if the guest is satisfied.
+        /// A regular's perk plus counts to the quality; its multiplier and hype apply when satisfied.
+        /// </summary>
         public bool Settle(Guest guest, DrinkInProgress drink, PlaceState place)
         {
+            var perk = guest.Card != null ? RegularsMechanic.Perk(_run, guest.Card) : null;
+            if (perk != null && perk.Plus != 0f) drink.Receipt.Lines.Add(ReceiptLine.Add($"{guest.Card.Name}: {perk.Text}", perk.Plus));
             var quality = Quality(drink);
             var band = _hype.Band(place.Hype);
             var satisfied = drink.IsAsOrdered && quality >= guest.Expectation; // not what was ordered: never satisfied
@@ -38,8 +44,11 @@ namespace QueueScripts
                 if (tip > 0) drink.Receipt.Lines.Add(ReceiptLine.Add("Чаевые", tip));
             }
 
+            if (satisfied && perk != null && perk.PayMultiplier != 1f)
+                drink.Receipt.Lines.Add(ReceiptLine.Multiply($"Постоянный гость {guest.Card.Name}", perk.PayMultiplier));
             drink.Receipt.Lines.Add(ReceiptLine.Multiply($"Хайп: {band.Name}", band.PayMultiplier));
             _hype.OnServed(place, satisfied);
+            if (satisfied && perk != null && perk.Hype != 0f) _hype.Add(place, perk.Hype);
             return satisfied;
         }
     }

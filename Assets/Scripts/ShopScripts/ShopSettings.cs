@@ -18,6 +18,8 @@ namespace ShopScripts
             new() { Name = "безлактозное молоко", Kind = ShopLotKind.MilkCarton, Index = 3, Portions = 4, Price = 30 },
             new() { Name = "печенье", Kind = ShopLotKind.Cookie, Portions = 6, Price = 15, Weight = 0.7f },
             new() { Name = "шоколадки", Kind = ShopLotKind.Chocolate, Portions = 3, Price = 20, Weight = 0.7f },
+            new() { Name = "карта гостя", Kind = ShopLotKind.GuestCard, Price = 80, PriceStep = 40, Weight = 1.5f },
+            new() { Name = "место в картотеке", Kind = ShopLotKind.CardFileSlot, Price = 120, PriceStep = 60, Weight = 0.8f },
         };
 
         /// <summary>Lots on the counter tonight, drawn from the catalog by weight (at most ShopMechanic.MaxLots).</summary>

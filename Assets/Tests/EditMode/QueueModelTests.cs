@@ -36,9 +36,11 @@ namespace Tests.EditMode
         private void Rebuild()
         {
             _hype = new HypeMechanic(_run.Hype);
-            _queue = new QueueMechanic(_run, _hype);
+            _queue = new QueueMechanic(_run, _hype, () => _state);
             _serving = new ServeMechanic(_run, _hype);
         }
+
+        private RunState _state = new();
 
         private static PlaceState NewPlace(int seed = 1) => new PlaceState(0, seed, 100);
 

@@ -10,6 +10,19 @@ namespace Tests.EditMode
     /// <summary>The evening shop: the offer from the week random, buying, the bot's choice, when the shop opens.</summary>
     public class ShopTests
     {
+        private RunDescription _d;
+        private RunState _state;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _d = UnityEngine.ScriptableObject.CreateInstance<RunDescription>();
+            _state = new RunState { BlankCards = 1 }; // the bot does not want a card: tests of ingredients stay as they were
+        }
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_d);
+
         private static PlaceState NewPlace(int wallet = 100)
         {
             var place = new PlaceState(0, 42, 500) { Wallet = wallet };
@@ -50,12 +63,12 @@ namespace Tests.EditMode
             var milk = new ShopLot { Kind = ShopLotKind.MilkCarton, Index = 2, Portions = 4, Price = 36 };
             var offer = new ShopOffer(new[] { milk }.ToList());
 
-            ShopMechanic.Buy(place, offer, 0);
+            ShopMechanic.Buy(_d, _state, place, offer, 0);
 
             Assert.AreEqual(64, place.Wallet);
             CollectionAssert.AreEqual(new[] { 0, 0, 4, 0 }, place.Stock.Milks);
             Assert.IsTrue(offer.Bought[0]);
-            Assert.IsFalse(ShopMechanic.CanBuy(place, offer, 0), "a lot is sold once per evening");
+            Assert.IsFalse(ShopMechanic.CanBuy(_d, _state, place, offer, 0), "a lot is sold once per evening");
         }
 
         [Test]
@@ -64,8 +77,8 @@ namespace Tests.EditMode
             var place = NewPlace(10);
             var offer = new ShopOffer(new[] { new ShopLot { Kind = ShopLotKind.Cookie, Portions = 6, Price = 15 } }.ToList());
 
-            Assert.IsFalse(ShopMechanic.CanBuy(place, offer, 0));
-            Assert.Throws<InvalidOperationException>(() => ShopMechanic.Buy(place, offer, 0));
+            Assert.IsFalse(ShopMechanic.CanBuy(_d, _state, place, offer, 0));
+            Assert.Throws<InvalidOperationException>(() => ShopMechanic.Buy(_d, _state, place, offer, 0));
             Assert.AreEqual(10, place.Wallet);
             Assert.AreEqual(0, place.Stock.Cookies);
         }
@@ -82,11 +95,11 @@ namespace Tests.EditMode
                 new ShopLot { Kind = ShopLotKind.MilkCarton, Index = 1, Portions = 4, Price = 24 },
             }.ToList());
 
-            Assert.AreEqual(2, ShopMechanic.BotChoice(place, offer));
-            ShopMechanic.Buy(place, offer, 2);
-            Assert.AreEqual(1, ShopMechanic.BotChoice(place, offer), "4 milk portions are still below the threshold");
-            ShopMechanic.Buy(place, offer, 1);
-            Assert.AreEqual(ShopMechanic.Close, ShopMechanic.BotChoice(place, offer));
+            Assert.AreEqual(2, ShopMechanic.BotChoice(_d, _state, place, offer));
+            ShopMechanic.Buy(_d, _state, place, offer, 2);
+            Assert.AreEqual(1, ShopMechanic.BotChoice(_d, _state, place, offer), "4 milk portions are still below the threshold");
+            ShopMechanic.Buy(_d, _state, place, offer, 1);
+            Assert.AreEqual(ShopMechanic.Close, ShopMechanic.BotChoice(_d, _state, place, offer));
         }
 
         [Test]
@@ -95,7 +108,7 @@ namespace Tests.EditMode
             var place = NewPlace(5);
             var offer = new ShopOffer(new[] { new ShopLot { Kind = ShopLotKind.CoffeeJar, Portions = 6, Price = 40 } }.ToList());
 
-            Assert.AreEqual(ShopMechanic.Close, ShopMechanic.BotChoice(place, offer));
+            Assert.AreEqual(ShopMechanic.Close, ShopMechanic.BotChoice(_d, _state, place, offer));
         }
 
         [Test]

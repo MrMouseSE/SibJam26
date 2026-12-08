@@ -3,6 +3,7 @@
 // the lot icon is the item's own sprite. Idempotent: run again after tuning the numbers here; the Balance Simulator
 // report says how much of the income the shop takes (column «shop %»).
 using System.Collections.Generic;
+using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using RunScripts;
@@ -14,7 +15,7 @@ int[] jarPrices = { 70, 70, 70 };
 const int JarPortions = 6;
 int[] milkPrices = { 44, 52, 60, 52 };
 const int MilkPortions = 4;
-const int LotsPerEvening = 5;
+const int LotsPerEvening = 6;
 
 var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);
 var catalog = new List<ShopLot>();
@@ -30,6 +31,8 @@ catalog.Add(new ShopLot { Name = "Шоколадки", Kind = ShopLotKind.Chocol
     Sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Serve + "Compliment_Chocolate.png") });
 
 run.Shop ??= new ShopSettings();
+// guest cards and card file slots are set by Tools/Data/regulars.cs: keep them
+catalog.AddRange(run.Shop.Catalog.Where(l => l.Kind is ShopLotKind.GuestCard or ShopLotKind.CardFileSlot));
 run.Shop.Catalog = catalog;
 run.Shop.LotsPerEvening = LotsPerEvening;
 EditorUtility.SetDirty(run);

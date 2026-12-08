@@ -4,11 +4,18 @@ using UnityEngine;
 
 namespace RunScripts
 {
+    /// <summary>A regular guest: one person (sprite) with a card; carried through the whole run.</summary>
     [Serializable]
     public class GuestCardState
     {
-        public string CustomerId;
+        public int Type;                      // index into RunDescription.Guests
+        public string Sprite;                 // the person: no stranger is drawn with this sprite
+        public string Name;
         public int Level = 1;
+        public List<int> Orders = new();      // menu indices of this level's orders; empty at the last level
+        public int Stamps;                    // orders done this week; burn at every week start
+
+        public bool IsFull => Orders.Count > 0 && Stamps >= Orders.Count;
     }
 
     /// <summary>Everything that carries over between cafes; saved at the start of every week.</summary>
@@ -18,7 +25,9 @@ namespace RunScripts
         public int PlaceIndex;          // current cafe, index into RunDescription.Places
         public int TotalDays;           // days played in bought-out weeks (achievements)
         public int CardsBought;         // guest cards bought over the run (card price grows with it)
-        public int RegularsCap = 3;
+        public int CapBought;           // card file expansions bought over the run
+        public int RegularsCap = 3;     // cards at most in hand of guests, blank cards included
+        public int BlankCards;          // bought, not given yet
         public List<GuestCardState> Cards = new();
         public List<string> Achievements = new();
 

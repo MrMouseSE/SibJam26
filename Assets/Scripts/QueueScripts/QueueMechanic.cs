@@ -1,24 +1,30 @@
 using System;
 using System.Collections.Generic;
 using HypeScripts;
+using RegularsScripts;
 using RunScripts;
 
 namespace QueueScripts
 {
-    /// <summary>The line: arrivals by hype, waiting, leaving, taking a guest to the counter.</summary>
+    /// <summary>The line: arrivals by hype, regulars on their day, waiting, leaving, taking a guest to the counter.</summary>
     public class QueueMechanic
     {
         private readonly RunDescription _run;
         private readonly HypeMechanic _hype;
+        private readonly Func<RunState> _state;
 
-        public QueueMechanic(RunDescription run, HypeMechanic hype)
+        public QueueMechanic(RunDescription run, HypeMechanic hype, Func<RunState> state)
         {
             _run = run;
             _hype = hype;
+            _state = state;
         }
 
+        /// <summary>The morning: which regulars come today, then the first strangers.</summary>
         public void OpenShift(DayState day, PlaceState place)
         {
+            RegularsMechanic.PlanDay(_run, _state(), day, place.Random);
+            JoinRegulars(day, place);
             for (var i = 0; i < _run.Queue.GuestsAtOpen; i++) Arrive(day, place);
         }
 
@@ -28,7 +34,7 @@ namespace QueueScripts
             foreach (var guest in day.Queue)
             {
                 guest.Patience--;
-                guest.Expectation += _run.Queue.ExpectationPerTick;
+                if (guest.Card == null) guest.Expectation += _run.Queue.ExpectationPerTick; // a regular does not grow impatient
             }
 
             var left = new List<Guest>();
@@ -46,31 +52,68 @@ namespace QueueScripts
             var rate = _hype.Band(place.Hype).ArrivalsPerTick;
             var whole = (int)rate;
             var n = whole + (place.Random.Value() < rate - whole ? 1 : 0);
+            JoinRegulars(day, place);
             while (n-- > 0 && day.Queue.Count < _run.Queue.MaxLength) Arrive(day, place);
 
             _hype.OnTick(place, day.Queue.Count);
             return left;
         }
 
-        public Guest Arrive(DayState day, PlaceState place)
+        /// <summary>Regulars whose time has come join the line while there is room; the rest wait for the next tick.</summary>
+        private void JoinRegulars(DayState day, PlaceState place)
         {
-            var sum = 0f;
-            foreach (var t in _run.Guests) sum += t.Weight;
-            var r = place.Random.Value() * sum;
-            var type = _run.Guests[_run.Guests.Count - 1];
-            foreach (var t in _run.Guests)
+            for (var i = 0; i < day.RegularsComing.Count && day.Queue.Count < _run.Queue.MaxLength;)
             {
-                if (r < t.Weight)
+                var (card, arriveAt) = day.RegularsComing[i];
+                if (day.TicksLeft > arriveAt)
                 {
-                    type = t;
-                    break;
+                    i++;
+                    continue;
                 }
 
-                r -= t.Weight;
+                day.RegularsComing.RemoveAt(i);
+                ArriveRegular(day, place, card);
+            }
+        }
+
+        /// <summary>A regular: the order on the card, patience and expectation with the perks of the level.</summary>
+        public Guest ArriveRegular(DayState day, PlaceState place, GuestCardState card)
+        {
+            var type = _run.Guests[card.Type];
+            var perk = RegularsMechanic.Perk(_run, card);
+            var order = RegularsMechanic.NextOrder(_run, card, place.Random);
+            var expectation = _hype.Band(place.Hype).StartExpectation + type.ExpectationBonus + perk.Expectation;
+            var guest = new Guest(type, order, card.Sprite, type.Patience + perk.Patience, expectation, card);
+            day.Queue.Add(guest);
+            return guest;
+        }
+
+        /// <summary>A stranger: a type by weight among people who are not regulars, a random order.</summary>
+        public Guest Arrive(DayState day, PlaceState place)
+        {
+            var state = _state();
+            var free = new List<List<string>>();
+            var sum = 0f;
+            foreach (var t in _run.Guests)
+            {
+                var sprites = t.Sprites.FindAll(s => !RegularsMechanic.IsRegular(state, s));
+                free.Add(sprites);
+                if (sprites.Count > 0) sum += t.Weight;
             }
 
+            var r = place.Random.Value() * sum;
+            var index = -1;
+            for (var i = 0; i < _run.Guests.Count; i++)
+            {
+                if (free[i].Count == 0) continue;
+                index = i;
+                if (r < _run.Guests[i].Weight) break;
+                r -= _run.Guests[i].Weight;
+            }
+
+            var type = _run.Guests[index];
             var order = _run.Menu[place.Random.Range(0, _run.Menu.Count)];
-            var sprite = type.Sprites[place.Random.Range(0, type.Sprites.Count)];
+            var sprite = free[index][place.Random.Range(0, free[index].Count)];
             var expectation = _hype.Band(place.Hype).StartExpectation + type.ExpectationBonus;
             var guest = new Guest(type, order, sprite, type.Patience, expectation);
             day.Queue.Add(guest);

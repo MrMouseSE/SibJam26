@@ -65,6 +65,12 @@ namespace StateDebugger
                 EditorGUILayout.LabelField("Milk", string.Join("  ",
                     context.Run.Pantry.Milks.Select((m, i) => $"{m.Name} ×{stock.Milks[i]}")));
                 EditorGUILayout.LabelField("Cookies / chocolates", $"{stock.Cookies} / {stock.Chocolates}");
+                var run = context.RunMechanic.Run;
+                EditorGUILayout.LabelField("Card file", $"{run.Cards.Count} cards + {run.BlankCards} blank / {run.RegularsCap}");
+                foreach (var card in run.Cards)
+                    EditorGUILayout.LabelField("  regular", RegularsScripts.RegularsMechanic.Describe(card));
+                if (day != null && day.RegularsComing.Count > 0)
+                    EditorGUILayout.LabelField("Coming today", string.Join(", ", RegularsScripts.RegularsMechanic.Coming(day)));
                 if (day != null)
                 {
                     EditorGUILayout.LabelField("Ticks left", day.TicksLeft.ToString());

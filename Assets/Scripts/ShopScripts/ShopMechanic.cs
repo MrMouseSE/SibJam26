@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PointerScripts;
+using RegularsScripts;
 using RunScripts;
 using StationScripts.PantryScripts;
 
@@ -58,15 +59,31 @@ namespace ShopScripts
             return new ShopOffer(lots);
         }
 
-        public static bool CanBuy(PlaceState place, ShopOffer offer, int index) =>
-            !offer.Bought[index] && place.Wallet >= offer.Lots[index].Price;
-
-        /// <summary>Pays from the wallet and adds the portions to the stock.</summary>
-        public static void Buy(PlaceState place, ShopOffer offer, int index)
+        /// <summary>Tonight's price: cards and card file slots get dearer with every one bought over the run.</summary>
+        public static int Price(ShopLot lot, RunState run) => lot.Kind switch
         {
-            if (!CanBuy(place, offer, index)) throw new InvalidOperationException($"Lot {index} cannot be bought");
+            ShopLotKind.GuestCard => lot.Price + lot.PriceStep * run.CardsBought,
+            ShopLotKind.CardFileSlot => lot.Price + lot.PriceStep * run.CapBought,
+            _ => lot.Price
+        };
+
+        /// <summary>A card needs room in the card file; a slot, a card file below RegularsSettings.MaxCap.</summary>
+        public static bool HasRoomFor(RunDescription d, RunState run, ShopLot lot) => lot.Kind switch
+        {
+            ShopLotKind.GuestCard => RegularsMechanic.HasRoom(run),
+            ShopLotKind.CardFileSlot => run.RegularsCap < d.Regulars.MaxCap,
+            _ => true
+        };
+
+        public static bool CanBuy(RunDescription d, RunState run, PlaceState place, ShopOffer offer, int index) =>
+            !offer.Bought[index] && place.Wallet >= Price(offer.Lots[index], run) && HasRoomFor(d, run, offer.Lots[index]);
+
+        /// <summary>Pays from the wallet; adds the portions to the stock, a blank card or a card file slot to the run.</summary>
+        public static void Buy(RunDescription d, RunState run, PlaceState place, ShopOffer offer, int index)
+        {
+            if (!CanBuy(d, run, place, offer, index)) throw new InvalidOperationException($"Lot {index} cannot be bought");
             var lot = offer.Lots[index];
-            place.Wallet -= lot.Price;
+            place.Wallet -= Price(lot, run);
             offer.Bought[index] = true;
             var stock = place.Stock;
             switch (lot.Kind)
@@ -75,6 +92,14 @@ namespace ShopScripts
                 case ShopLotKind.MilkCarton: stock.Milks[lot.Index] += lot.Portions; break;
                 case ShopLotKind.Cookie: stock.Cookies += lot.Portions; break;
                 case ShopLotKind.Chocolate: stock.Chocolates += lot.Portions; break;
+                case ShopLotKind.GuestCard:
+                    run.BlankCards++;
+                    run.CardsBought++;
+                    break;
+                case ShopLotKind.CardFileSlot:
+                    run.RegularsCap++;
+                    run.CapBought++;
+                    break;
                 default: throw new ArgumentOutOfRangeException(nameof(lot.Kind), lot.Kind, null);
             }
         }
@@ -90,27 +115,47 @@ namespace ShopScripts
         }
 
         /// <summary>
-        /// The bot's next purchase: the cheapest affordable lot of a kind that runs low (BotCoffeeBelow…), or Close.
+        /// The bot's next purchase: the cheapest affordable lot of a kind it needs (an ingredient that runs low, a blank card
+        /// when it has none, a slot when the card file is full), ingredients first; or Close.
         /// Used by auto-play and the Balance Simulator, so both shop the same way.
         /// </summary>
-        public static int BotChoice(PlaceState place, ShopOffer offer)
+        public static int BotChoice(RunDescription d, RunState run, PlaceState place, ShopOffer offer)
         {
             var best = Close;
+            var bestIngredient = false;
             for (var i = 0; i < offer.Lots.Count; i++)
             {
-                if (!CanBuy(place, offer, i) || !RunsLow(place.Stock, offer.Lots[i].Kind)) continue;
-                if (best == Close || offer.Lots[i].Price < offer.Lots[best].Price) best = i;
+                var lot = offer.Lots[i];
+                if (!CanBuy(d, run, place, offer, i) || !BotNeeds(run, place.Stock, lot.Kind)) continue;
+                var ingredient = lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot);
+                if (!ingredient && !BotOnPace(d, place, Price(lot, run))) continue;
+                if (best == Close || ingredient && !bestIngredient ||
+                    ingredient == bestIngredient && Price(lot, run) < Price(offer.Lots[best], run))
+                {
+                    best = i;
+                    bestIngredient = ingredient;
+                }
             }
 
             return best;
         }
 
-        private static bool RunsLow(PantryStock stock, ShopLotKind kind) => kind switch
+        /// <summary>
+        /// The bot buys a card or a card file slot only if the wallet stays on pace for the buyout by the end of the week:
+        /// their price grows over the run, and a failed week rolls the card file back, so buying regardless of the pace
+        /// spends every retry on the same cards.
+        /// </summary>
+        public static bool BotOnPace(RunDescription d, PlaceState place, int price) =>
+            place.Wallet - price >= (float)place.BuyoutPrice * place.Day / d.DaysPerWeek;
+
+        private static bool BotNeeds(RunState run, PantryStock stock, ShopLotKind kind) => kind switch
         {
             ShopLotKind.CoffeeJar => stock.Jars.Sum() < BotCoffeeBelow,
             ShopLotKind.MilkCarton => stock.Milks.Sum() < BotMilkBelow,
             ShopLotKind.Cookie => stock.Cookies < BotCookiesBelow,
             ShopLotKind.Chocolate => stock.Chocolates < BotChocolatesBelow,
+            ShopLotKind.GuestCard => run.BlankCards == 0,
+            ShopLotKind.CardFileSlot => !RegularsMechanic.HasRoom(run) && run.BlankCards == 0,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
         };
     }

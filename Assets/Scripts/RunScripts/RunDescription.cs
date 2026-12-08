@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using HypeScripts;
 using QueueScripts;
+using RegularsScripts;
 using ShopScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
@@ -39,6 +40,7 @@ namespace RunScripts
         public PantrySettings Pantry = new();
         public ServeSettings Serve = new();
         public ShopSettings Shop = new();
+        public RegularsSettings Regulars = new();
     }
 
     [Serializable]

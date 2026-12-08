@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text;
 using HypeScripts;
 using QueueScripts;
+using RegularsScripts;
 using RunScripts;
 using StationScripts;
 using UnityEngine;
@@ -48,7 +49,8 @@ namespace CounterScripts
             View.Hud.text = $"Кофейня {run.PlaceIndex + 1}/{_run.Places.Count} «{_run.Places[run.PlaceIndex].Name}»\n" +
                             $"День {place.Day + 1}/{_run.DaysPerWeek} · ходы {Mathf.Max(day.TicksLeft, 0)}/{_run.TicksPerShift}\n" +
                             $"Касса {place.Wallet}/{place.BuyoutPrice}\n" +
-                            $"Хайп {place.Hype:0} · {band.Name} ×{band.PayMultiplier:0.##} · очередь {day.Queue.Count} · ушли {day.GuestsLeft}";
+                            $"Хайп {place.Hype:0} · {band.Name} ×{band.PayMultiplier:0.##} · очередь {day.Queue.Count} · ушли {day.GuestsLeft}\n" +
+                            $"Картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap}" + (run.BlankCards > 0 ? $" · бланков {run.BlankCards}" : "");
         }
 
         public void ShowQueue(IReadOnlyList<Guest> queue)
@@ -63,7 +65,8 @@ namespace CounterScripts
                 if (!has) continue;
                 var g = queue[i];
                 slot.Body.sprite = _sprites[g.Sprite];
-                slot.Label.text = $"терпение {g.Patience}\nждёт {g.Expectation:0}";
+                slot.Label.text = (g.Card != null ? $"★ {g.Card.Name} · ур. {g.Card.Level}\n" : "") +
+                                  $"терпение {g.Patience}\nждёт {g.Expectation:0}";
             }
         }
 
@@ -93,6 +96,7 @@ namespace CounterScripts
             }
 
             ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");
+            if (guest.Card != null) ticket.Append("\n★ ").Append(RegularsMechanic.Describe(guest.Card));
             View.Ticket.text = ticket.ToString();
             foreach (var station in View.Stations)
             {

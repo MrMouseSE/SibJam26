@@ -60,6 +60,7 @@ namespace DataValidator
             ValidateServe(run, errors);
             ValidateWater(run, errors);
             ValidateShop(run, errors);
+            ValidateRegulars(run, errors);
 
             return errors;
         }
@@ -121,7 +122,9 @@ namespace DataValidator
                 var where = $"Shop.Catalog[{i}] «{lot.Name}»";
                 if (string.IsNullOrEmpty(lot.Name)) errors.Add($"Shop.Catalog[{i}]: Name is empty");
                 if (lot.Price <= 0) errors.Add($"{where}: Price must be > 0");
-                if (lot.Portions <= 0) errors.Add($"{where}: Portions must be > 0");
+                var ingredient = lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot);
+                if (ingredient && lot.Portions <= 0) errors.Add($"{where}: Portions must be > 0");
+                if (!ingredient && lot.Portions != 0) errors.Add($"{where}: Portions must be 0 (not an ingredient)");
                 if (lot.Weight <= 0) errors.Add($"{where}: Weight must be > 0");
                 if (lot.Sprite == null) errors.Add($"{where}: Sprite is not set");
                 var count = lot.Kind switch
@@ -141,6 +144,55 @@ namespace DataValidator
                     errors.Add($"Shop: no lot restocks Pantry.Milks[{m}] «{run.Pantry.Milks[m].Name}»");
             if (s.Catalog.All(l => l.Kind != ShopLotKind.Cookie)) errors.Add("Shop: no lot restocks cookies");
             if (s.Catalog.All(l => l.Kind != ShopLotKind.Chocolate)) errors.Add("Shop: no lot restocks chocolates");
+            if (s.Catalog.All(l => l.Kind != ShopLotKind.GuestCard)) errors.Add("Shop: no lot sells guest cards");
+            if (s.Catalog.All(l => l.Kind != ShopLotKind.CardFileSlot)) errors.Add("Shop: no lot expands the card file");
+            for (var i = 0; i < s.Catalog.Count; i++)
+                if (s.Catalog[i].PriceStep < 0) errors.Add($"Shop.Catalog[{i}] «{s.Catalog[i].Name}»: PriceStep must be >= 0");
+        }
+
+        /// <summary>
+        /// Regular guests: every person (customer sprite) belongs to one guest type and has a name, every type has its
+        /// level 2 and 3 perks, the card file never takes every person (strangers must still come).
+        /// </summary>
+        private static void ValidateRegulars(RunDescription run, List<string> errors)
+        {
+            var r = run.Regulars;
+            if (r.VisitChance < 0f || r.VisitChance > 1f) errors.Add("Regulars.VisitChance must be in [0, 1]");
+            if (r.ArriveWithin <= 0f || r.ArriveWithin > 1f) errors.Add("Regulars.ArriveWithin must be in (0, 1]");
+            if (r.OrdersPerLevel.Count == 0) errors.Add("Regulars.OrdersPerLevel is empty (no level to stamp)");
+            for (var i = 0; i < r.OrdersPerLevel.Count; i++)
+                if (r.OrdersPerLevel[i] < 1) errors.Add($"Regulars.OrdersPerLevel[{i}] must be >= 1");
+            if (r.MaxLevel != 3) errors.Add("Regulars: OrdersPerLevel must have 2 entries (levels 1 and 2; level 3 is the last, GuestTypeInfo.Level2 / Level3)");
+            if (r.GiveCardTicks < 0) errors.Add("Regulars.GiveCardTicks must be >= 0");
+
+            var sprites = run.Guests.SelectMany(g => g.Sprites).ToList();
+            foreach (var dup in sprites.GroupBy(x => x).Where(g => g.Count() > 1))
+                errors.Add($"Guests: sprite '{dup.Key}' belongs to several types (a sprite is one person)");
+            if (r.MaxCap < new RunState().RegularsCap) errors.Add("Regulars.MaxCap must be >= the start card file (RunState.RegularsCap)");
+            if (r.MaxCap >= sprites.Count) errors.Add("Regulars.MaxCap must be below the number of customer sprites (strangers must still come)");
+            foreach (var sprite in sprites)
+            {
+                var names = r.Names.Where(n => n.Sprite == sprite).ToList();
+                if (names.Count != 1) errors.Add($"Regulars.Names: sprite '{sprite}' needs exactly one name (has {names.Count})");
+                else if (string.IsNullOrEmpty(names[0].Name)) errors.Add($"Regulars.Names: sprite '{sprite}' has an empty name");
+            }
+
+            foreach (var n in r.Names)
+                if (!sprites.Contains(n.Sprite)) errors.Add($"Regulars.Names: '{n.Sprite}' is not a customer sprite");
+            for (var i = 0; i < run.Guests.Count; i++)
+            {
+                var g = run.Guests[i];
+                foreach (var (perk, level) in new[] { (g.Level2, 2), (g.Level3, 3) })
+                {
+                    var where = $"Guests[{i}] «{g.Name}».Level{level}";
+                    if (string.IsNullOrEmpty(perk.Text)) errors.Add($"{where}: Text is empty (the player chooses the level by it)");
+                    if (perk.PayMultiplier <= 0f) errors.Add($"{where}: PayMultiplier must be > 0");
+                    if (g.Patience + perk.Patience < 1) errors.Add($"{where}: Patience with the perk must stay >= 1");
+                }
+
+                var visit = r.VisitChance + g.Level2.VisitChance + g.Level3.VisitChance;
+                if (visit >= 1f) errors.Add($"Guests[{i}] «{g.Name}»: visit chance at level 3 is {visit:0.##}, must stay < 1 (a regular may skip a day)");
+            }
         }
 
         /// <summary>Water is the way out when ingredients run out: it must be makeable from nothing and not on the menu.</summary>

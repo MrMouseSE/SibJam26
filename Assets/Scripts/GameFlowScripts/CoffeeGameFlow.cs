@@ -1,7 +1,10 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using GameScripts;
+using RunScripts;
 using GameStartupScripts;
+using QueueScripts;
+using RegularsScripts;
 using ShopScripts;
 using StationScripts;
 
@@ -72,13 +75,14 @@ namespace GameFlowScripts
         {
             var place = _game.RunMechanic.Place;
             var offer = ShopMechanic.Offer(_game.Run.Shop, place.Random);
-            _game.ShopViewMechanic.Open(offer, report, place);
+            var state = _game.RunMechanic.Run;
+            _game.ShopViewMechanic.Open(offer, report, state, place);
             while (true)
             {
-                var choice = await _game.ShopInput.NextChoice(offer, place, ct);
+                var choice = await _game.ShopInput.NextChoice(offer, state, place, ct);
                 if (choice == ShopMechanic.Close) break;
-                ShopMechanic.Buy(place, offer, choice);
-                _game.ShopViewMechanic.Show(offer, place);
+                ShopMechanic.Buy(_game.Run, state, place, offer, choice);   // ingredients to the stock, cards to the run
+                _game.ShopViewMechanic.Show(offer, state, place);
                 _game.PantryViewMechanic.ShowStock(place.Stock);
             }
 
@@ -168,13 +172,43 @@ namespace GameFlowScripts
             }
 
             Stages.Stage(GameStates.Serve);
-            var satisfied = _game.Serving.Settle(guest, drink, run.Place);   // tip, hype multiplier, hype change; water never satisfies
+            var satisfied = _game.Serving.Settle(guest, drink, run.Place);   // perks, tip, hype multiplier, hype change; water never satisfies
+            var card = RegularsMechanic.Stamp(_game.Run, guest, drink, satisfied); // a regular's order from the card: a stamp
             if (satisfied) day.Satisfied++;
             if (!drink.IsAsOrdered) day.WaterServed++;
             run.AddToWallet(drink.Receipt.Total);
             _game.CounterViewMechanic.ShowReceipt(drink.Receipt, satisfied);
             ShowHud();
             day.CustomersServed++;
+
+            if (card == CardEvent.Full) await CardFull(guest.Card, ct);
+            else if (satisfied && RegularsMechanic.CanGiveCard(run.Run, guest)) await OfferCard(guest, ct);
+        }
+
+        /// <summary>A satisfied stranger and a blank card in hand: the player may make them a regular (costs ticks).</summary>
+        private async UniTask OfferCard(Guest guest, CancellationToken ct)
+        {
+            var run = _game.RunMechanic;
+            Stages.Stage(GameStates.RegularCard);
+            _game.CardViewMechanic.AskOffer(guest, run.Run);
+            var give = await _game.CardInput.Answer(CardQuestion.Offer, ct);
+            _game.CardViewMechanic.Close();
+            if (!give) return;
+            RegularsMechanic.GiveCard(_game.Run, run.Run, guest, run.Place.Random);
+            PassTicks(_game.Run.Regulars.GiveCardTicks);
+        }
+
+        /// <summary>The card is full: raise the regular's level (the slot stays taken) or take the card back (the slot is free).</summary>
+        private async UniTask CardFull(GuestCardState card, CancellationToken ct)
+        {
+            var run = _game.RunMechanic;
+            Stages.Stage(GameStates.RegularCard);
+            _game.CardViewMechanic.AskFull(card);
+            var raise = await _game.CardInput.Answer(CardQuestion.Full, ct);
+            _game.CardViewMechanic.Close();
+            if (raise) RegularsMechanic.Raise(_game.Run, card, run.Place.Random);
+            else RegularsMechanic.Take(run.Run, card);
+            ShowHud();
         }
     }
 }

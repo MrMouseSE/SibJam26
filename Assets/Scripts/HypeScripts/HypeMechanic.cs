@@ -38,6 +38,12 @@ namespace HypeScripts
             place.Hype = Mathf.Clamp(place.Hype, 0f, 100f);
         }
 
+        /// <summary>A bonus (a regular's perk), clamped like every change.</summary>
+        public void Add(PlaceState place, float amount)
+        {
+            place.Hype = Mathf.Clamp(place.Hype + amount, 0f, 100f);
+        }
+
         public void OnGuestLeft(PlaceState place)
         {
             if (Band(place.Hype).LeaveCrashes) place.Hype = Mathf.Min(place.Hype, _settings.CrashTo);

@@ -12,10 +12,12 @@ namespace ShopScripts
         private static readonly Color PriceTooDear = new(0.8f, 0.15f, 0.1f);
 
         private readonly ShopViewComponent _component;
+        private readonly RunDescription _run;
 
-        public ShopViewMechanic(ShopViewComponent component)
+        public ShopViewMechanic(ShopViewComponent component, RunDescription run)
         {
             _component = component;
+            _run = run;
         }
 
         public void SetContainer(ShopViewContainer c)
@@ -24,19 +26,20 @@ namespace ShopScripts
             c.Root.SetActive(false);
         }
 
-        public void Open(ShopOffer offer, DayReport report, PlaceState place)
+        public void Open(ShopOffer offer, DayReport report, RunState run, PlaceState place)
         {
             var c = _component.Container;
             c.Root.SetActive(true);
             c.Report.text = $"День {place.Day} закончен, выручка {report.Income}\n" +
                             $"Обслужено {report.Served}, довольны {report.Satisfied}, вода {report.Water}, ушли {report.Left}";
-            Show(offer, place);
+            Show(offer, run, place);
         }
 
-        public void Show(ShopOffer offer, PlaceState place)
+        public void Show(ShopOffer offer, RunState run, PlaceState place)
         {
             var c = _component.Container;
-            c.Wallet.text = $"Касса {place.Wallet} / выкуп {place.BuyoutPrice}";
+            c.Wallet.text = $"Касса {place.Wallet} / выкуп {place.BuyoutPrice} · картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap}" +
+                            (run.BlankCards > 0 ? $", бланков {run.BlankCards}" : "");
             for (var i = 0; i < c.Slots.Count; i++)
             {
                 var slot = c.Slots[i];
@@ -55,9 +58,11 @@ namespace ShopScripts
                 slot.Icon.transform.localPosition = -b.center * scale;
                 slot.Icon.color = sold ? SlotSold : Color.white;
                 slot.Back.color = sold ? SlotSold : SlotBack;
-                slot.Name.text = $"{lot.Name} ×{lot.Portions}";
-                slot.Price.text = sold ? "куплено" : lot.Price.ToString();
-                slot.Price.color = sold || place.Wallet >= lot.Price ? PriceOk : PriceTooDear;
+                var price = ShopMechanic.Price(lot, run);
+                var room = ShopMechanic.HasRoomFor(_run, run, lot);
+                slot.Name.text = lot.Portions > 0 ? $"{lot.Name} ×{lot.Portions}" : lot.Name;
+                slot.Price.text = sold ? "куплено" : room ? price.ToString() : "нет места";
+                slot.Price.color = sold || room && place.Wallet >= price ? PriceOk : PriceTooDear;
             }
         }
 

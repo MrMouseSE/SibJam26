@@ -10,6 +10,7 @@ using QueueScripts;
 using GameSystemsScripts.MainMenuSystems.ExitGameSystemScripts;
 using GameSystemsScripts.MainMenuSystems.StartGameSystemScripts;
 using PointerScripts;
+using RegularsScripts;
 using RunScripts;
 using ShopScripts;
 using StationScripts;
@@ -58,6 +59,7 @@ namespace GameStartupScripts
         public readonly FocusComponent Focus = new();
         public readonly EspressoToolsComponent EspressoTools = new();
         public readonly ShopViewComponent ShopView = new();
+        public readonly CardViewComponent CardView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -76,6 +78,7 @@ namespace GameStartupScripts
         public readonly FocusMechanic FocusMechanic;
         public readonly EspressoToolsMechanic EspressoToolsMechanic;
         public readonly ShopViewMechanic ShopViewMechanic;
+        public readonly CardViewMechanic CardViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -83,6 +86,7 @@ namespace GameStartupScripts
         public IOrderStation OrderStation { get; private set; }
         public ICounterInput Counter { get; private set; }
         public IShopInput ShopInput { get; private set; }
+        public ICardInput CardInput { get; private set; }
         public readonly HypeMechanic Hype;
         public readonly QueueMechanic Queue;
         public readonly ServeMechanic Serving;
@@ -113,12 +117,13 @@ namespace GameStartupScripts
             ServeViewMechanic = new ServeViewMechanic(ServeView, Clock);
             FocusMechanic = new FocusMechanic(Focus, Camera, Clock);
             EspressoToolsMechanic = new EspressoToolsMechanic(EspressoTools, DragMechanic);
-            ShopViewMechanic = new ShopViewMechanic(ShopView);
+            ShopViewMechanic = new ShopViewMechanic(ShopView, run);
+            CardViewMechanic = new CardViewMechanic(CardView, run);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
             Hype = new HypeMechanic(run.Hype);
-            Queue = new QueueMechanic(run, Hype);
+            Queue = new QueueMechanic(run, Hype, () => RunMechanic.Run);
             Serving = new ServeMechanic(run, Hype);
             foreach (var id in new[]
                      {
@@ -147,7 +152,8 @@ namespace GameStartupScripts
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);
             OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic);
-            ShopInput = new ClickShopInput(Pointer, Clock);
+            ShopInput = new ClickShopInput(Pointer, Clock, run);
+            CardInput = new ClickCardInput(Pointer, Clock);
         }
 
         /// <summary>
@@ -167,7 +173,8 @@ namespace GameStartupScripts
             Stations[StationId.Serve] = new StubStation(StationId.Serve, Clock, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations, () => RunMechanic.Place.Stock);
             OrderStation = new StubOrderStation(Clock);
-            ShopInput = new AutoShopInput();
+            ShopInput = new AutoShopInput(Run);
+            CardInput = new AutoCardInput();
             IdleTickSeconds = 0f;
         }
     }

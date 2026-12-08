@@ -15,6 +15,9 @@ namespace RunScripts
         /// <summary>Guests served water instead of their order.</summary>
         public int WaterServed;
 
+        /// <summary>Regulars who decided to come today and are not in the line yet: they join when TicksLeft falls to ArriveAt.</summary>
+        public readonly List<(GuestCardState Card, int ArriveAt)> RegularsComing = new();
+
         public DayState(int ticks)
         {
             TicksLeft = ticks;

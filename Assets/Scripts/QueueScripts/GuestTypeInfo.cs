@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using RegularsScripts;
 
 namespace QueueScripts
 {
@@ -12,5 +13,9 @@ namespace QueueScripts
         public int Patience = 14;
         public float ExpectationBonus;
         public List<string> Sprites = new();
+
+        /// <summary>A regular of this type at level 2 (a trait) and on top of it at level 3 (the strongest trait).</summary>
+        public RegularPerk Level2 = new();
+        public RegularPerk Level3 = new();
     }
 }

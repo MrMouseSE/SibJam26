@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using HypeScripts;
 using QueueScripts;
+using RegularsScripts;
 using PointerScripts;
 using RunScripts;
 using ShopScripts;
@@ -54,6 +55,14 @@ namespace BalanceSimulator
         public int CoffeeUsed;   // portions
         public int MilkUsed;
         public int ShopSpent;    // money spent in the evening shop
+        public int RegularsServed;
+        public int CardsGiven;
+        public int LevelUps;
+        public int L1Weeks;      // level 1 cards at the start of a week, summed over the weeks
+        public int L1Ups;        // of them, reached level 2 by the end of that week
+        public int L2Weeks;      // the same for level 2 cards and level 3
+        public int L2Ups;
+        public int RegularVisits; // regulars coming to the shift (planned in the morning)
         public readonly Dictionary<string, int> TicksPerBand = new();
     }
 
@@ -65,6 +74,7 @@ namespace BalanceSimulator
         public bool Completed;
         public int TotalDays;
         public int TotalIncome;
+        public readonly List<int> FinalLevels = new();  // levels of the regulars at the end of the run
     }
 
     /// <summary>Plays the game model with bots, without the scene.</summary>
@@ -95,14 +105,18 @@ namespace BalanceSimulator
         /// <summary>A sensible bot almost never runs out of ingredients: more water than this is a balance violation.</summary>
         public const float MaxWaterPercent = 5f;
 
+        /// <summary>Level 2 within a week for 60–70% of level 1 cards (Docs/GameDesign.md), with room for the bots' noise.</summary>
+        public const float MinLevelUpPercent = 50f;
+        public const float MaxLevelUpPercent = 80f;
+
         /// <summary>Mirrors CoffeeGameFlow.Evening with the shop bot (ShopMechanic.BotChoice); returns the money spent.</summary>
-        private static int Evening(RunDescription run, PlaceState place)
+        private static int Evening(RunDescription run, RunState state, PlaceState place)
         {
             var offer = ShopMechanic.Offer(run.Shop, place.Random);
             var before = place.Wallet;
-            for (var choice = ShopMechanic.BotChoice(place, offer); choice != ShopMechanic.Close;
-                 choice = ShopMechanic.BotChoice(place, offer))
-                ShopMechanic.Buy(place, offer, choice);
+            for (var choice = ShopMechanic.BotChoice(run, state, place, offer); choice != ShopMechanic.Close;
+                 choice = ShopMechanic.BotChoice(run, state, place, offer))
+                ShopMechanic.Buy(run, state, place, offer, choice);
             return before - place.Wallet;
         }
 
@@ -116,7 +130,7 @@ namespace BalanceSimulator
             var runMech = new RunMechanic(run, store, new SimSeedSource(seed));
             runMech.LoadOrNew();
             var hype = new HypeMechanic(run.Hype);
-            var queue = new QueueMechanic(run, hype);
+            var queue = new QueueMechanic(run, hype, () => runMech.Run);
             var serving = new ServeMechanic(run, hype);
             var clock = new ActionClock();
             var result = new SimRunResult();
@@ -141,6 +155,8 @@ namespace BalanceSimulator
                 }
 
                 runMech.StartWeek();
+                var level1 = runMech.Run.Cards.Where(c => c.Level == 1).ToList();
+                var level2 = runMech.Run.Cards.Where(c => c.Level == 2).ToList();
                 stats.WeeksPlayed++;
                 var boughtOut = false;
                 while (!boughtOut && !runMech.IsWeekOver)
@@ -150,14 +166,19 @@ namespace BalanceSimulator
                     stats.IncomePerDay.Add(runMech.Place.Wallet - walletBefore);
                     boughtOut = runMech.EndDay();
                     if (ShopMechanic.IsOpenTonight(boughtOut, runMech.IsWeekOver))
-                        stats.ShopSpent += Evening(run, runMech.Place);
+                        stats.ShopSpent += Evening(run, runMech.Run, runMech.Place);
                 }
 
+                stats.L1Weeks += level1.Count;
+                stats.L1Ups += level1.Count(c => c.Level >= 2); // before a rollback replaces the cards
+                stats.L2Weeks += level2.Count;
+                stats.L2Ups += level2.Count(c => c.Level >= 3);
                 if (boughtOut) stats.DaysInSuccessfulWeek = runMech.Place.Day;
                 else runMech.RollbackWeek();
             }
 
             result.Completed = runMech.IsRunComplete;
+            result.FinalLevels.AddRange(runMech.Run.Cards.Select(c => c.Level));
             result.TotalDays = result.Places.Sum(p => p.DaysInSuccessfulWeek);
             result.TotalIncome = result.Places.Sum(p => p.IncomePerDay.Sum());
             store.Delete();
@@ -173,6 +194,7 @@ namespace BalanceSimulator
             var day = clock.Day;
             var stock = place.Stock;
             queue.OpenShift(day, place);
+            stats.RegularVisits += day.RegularsComing.Count + day.Queue.Count(g => g.Card != null);
             while (!clock.IsShiftOver)
             {
                 if (day.Queue.Count == 0)
@@ -304,13 +326,28 @@ namespace BalanceSimulator
                 }
 
                 var satisfied = serving.Settle(guest, drink, place);
+                var card = RegularsMechanic.Stamp(run, guest, drink, satisfied);
                 runMech.AddToWallet(drink.Receipt.Total);
                 day.CustomersServed++;
                 stats.Served++;
+                if (guest.Card != null) stats.RegularsServed++;
                 if (satisfied)
                 {
                     day.Satisfied++;
                     stats.Satisfied++;
+                }
+
+                // like CoffeeGameFlow.CardFull / OfferCard with AutoCardInput: always raise, hand out every card
+                if (card == CardEvent.Full)
+                {
+                    RegularsMechanic.Raise(run, guest.Card, place.Random);
+                    stats.LevelUps++;
+                }
+                else if (satisfied && RegularsMechanic.CanGiveCard(runMech.Run, guest))
+                {
+                    RegularsMechanic.GiveCard(run, runMech.Run, guest, place.Random);
+                    stats.CardsGiven++;
+                    PassTick(run.Regulars.GiveCardTicks, hype, queue, clock, place, stats);
                 }
             }
         }
@@ -329,8 +366,11 @@ namespace BalanceSimulator
             }
         }
 
+        /// <summary>Regulars first (a player sees the star and the known order), then the bot's strategy.</summary>
         private static Guest Choose(BotStrategy bot, List<Guest> line, float stubQuality)
         {
+            var regulars = line.Where(g => g.Card != null).ToList();
+            if (regulars.Count > 0) line = regulars;
             switch (bot)
             {
                 case BotStrategy.Fifo:
@@ -366,6 +406,7 @@ namespace BalanceSimulator
             var sb = new StringBuilder();
             var violations = new List<string>();
             var incomePerDayByBot = new Dictionary<BotStrategy, float>();
+            var regularsByBot = new Dictionary<BotStrategy, float>();
             sb.AppendLine("# Balance report");
             sb.AppendLine();
             sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, temp spread {TempSpread} °C, foam spread {FoamSpread}, latte coverage spread {CoverageSpread}, latte distance spread {DistanceSpread}, " +
@@ -379,8 +420,8 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"## Bot: {bot}");
                 sb.AppendLine();
-                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | stuck % |");
-                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
                 for (var p = 0; p < run.Places.Count; p++)
                 {
                     var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
@@ -401,8 +442,14 @@ namespace BalanceSimulator
                     var milkPerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.MilkUsed) / days.Count;
                     var shopPerDay = days.Count == 0 ? 0f : (float)stats.Sum(s => s.ShopSpent) / days.Count;
                     var shopPct = income <= 0f ? 0f : 100f * shopPerDay / income;
+                    var regularsPct = served == 0 ? 0f : 100f * stats.Sum(s => s.RegularsServed) / served;
+                    var cardsGiven = (float)stats.Sum(s => s.CardsGiven) / stats.Count;
+                    var visits = stats.Sum(s => s.RegularVisits);
+                    var visitServedPct = visits == 0 ? 0f : 100f * stats.Sum(s => s.RegularsServed) / visits;
+                    var l1Weeks = stats.Sum(s => s.L1Weeks);
+                    var levelUpPct = l1Weeks == 0 ? 0f : 100f * stats.Sum(s => s.L1Ups) / l1Weeks;
                     var name = run.Places[p].Name;
-                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {stuckPct:F0} |");
+                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
 
                     if (waterPct > MaxWaterPercent) violations.Add($"{bot}: «{name}» runs out of ingredients ({waterPct:F1}% served water)");
 
@@ -418,6 +465,19 @@ namespace BalanceSimulator
                 sb.AppendLine($"Totals: avg days for the run (bought-out weeks) {results.Average(r => r.TotalDays):F1}, " +
                               $"avg income/day {incomePerDayByBot[bot]:F1}, runs stuck {stuckRuns:F0}%.");
                 sb.AppendLine();
+                var levels = results.SelectMany(r => r.FinalLevels).ToList();
+                var all = results.SelectMany(r => r.Places).ToList();
+                var allL1 = all.Sum(s => s.L1Weeks);
+                var allVisits = all.Sum(s => s.RegularVisits);
+                var allL2 = all.Sum(s => s.L2Weeks);
+                regularsByBot[bot] = allL1 == 0 ? 0f : 100f * all.Sum(s => s.L1Ups) / allL1;
+                sb.AppendLine($"Regulars over the run: L1→L2 within a week {regularsByBot[bot]:F0}% of level 1 cards, " +
+                              $"L2→L3 {(allL2 == 0 ? 0f : 100f * all.Sum(s => s.L2Ups) / allL2):F1}% of level 2 cards, " +
+                              $"visits served {(allVisits == 0 ? 0f : 100f * all.Sum(s => s.RegularsServed) / allVisits):F0}%.");
+                sb.AppendLine($"Regulars at the end of the run: avg {(float)levels.Count / results.Count:F1} cards, by level " +
+                              string.Join(" / ", Enumerable.Range(1, run.Regulars.MaxLevel).Select(l =>
+                                  $"L{l} {(float)levels.Count(x => x == l) / results.Count:F1}")) + ".");
+                sb.AppendLine();
                 sb.AppendLine("Ticks per hype band: " + string.Join(", ",
                     results.SelectMany(r => r.Places).SelectMany(s => s.TicksPerBand)
                         .GroupBy(kv => kv.Key).Select(g => $"{g.Key} {g.Sum(kv => kv.Value)}")));
@@ -431,6 +491,11 @@ namespace BalanceSimulator
             sb.AppendLine($"Greedy income/day {greedy:F1} vs Fast {fast:F1} (neither should dominate).");
             if (greedy > fast * 1.3f) violations.Add("Greedy dominates Fast (income/day > 1.3x)");
             if (fast > greedy * 1.3f) violations.Add("Fast dominates Greedy (income/day > 1.3x)");
+            sb.AppendLine("L1→L2 within a week: " + string.Join(", ", regularsByBot.Select(kv => $"{kv.Key} {kv.Value:F0}%")) +
+                          $" (goal 60–70%, allowed {MinLevelUpPercent:F0}–{MaxLevelUpPercent:F0}%).");
+            foreach (var (bot, pct) in regularsByBot)
+                if (pct < MinLevelUpPercent || pct > MaxLevelUpPercent)
+                    violations.Add($"{bot}: level 2 within a week for {pct:F0}% of level 1 cards (goal 60–70%)");
             sb.AppendLine();
             if (violations.Count == 0) sb.AppendLine("No violations.");
             foreach (var v in violations.Distinct()) sb.AppendLine("- " + v);

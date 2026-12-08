@@ -6,6 +6,7 @@ using CameraScripts;
 using CounterScripts;
 using FocusScripts;
 using PointerScripts;
+using RegularsScripts;
 using RunScripts;
 using ScenesOperatingScripts;
 using ShopScripts;
@@ -95,7 +96,7 @@ namespace SceneBuilder
             EditorSceneManager.SaveScene(scene);
             if (!wasLoaded) EditorSceneManager.CloseScene(scene, true);
 
-            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 9 stations (incl. water), {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry with stock labels, serve, evening shop, focus, removed {removed} missing scripts";
+            return $"GameScene rebuilt: {places.Count} backgrounds, {customerSprites.Count} customers, 9 stations (incl. water), {QueueSpots.Length} queue slots, extract gauge, grinder, tamp, steam, latte art, pantry with stock labels, serve, evening shop, regular card panel, focus, removed {removed} missing scripts";
         }
 
         private static int BuildScene(Scene scene, List<Sprite> places, List<Sprite> customerSprites, RunDescription run)
@@ -319,6 +320,8 @@ namespace SceneBuilder
 
             var shopView = BuildShopView(ct);
 
+            var cardView = BuildCardView(ct);
+
             var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, steamGeo,
                 latteArtView, latteGeo, serveView, customerGo.transform);
 
@@ -335,6 +338,7 @@ namespace SceneBuilder
             so.FindProperty("Focus").objectReferenceValue = focusView;
             so.FindProperty("EspressoTools").objectReferenceValue = tools;
             so.FindProperty("ShopView").objectReferenceValue = shopView;
+            so.FindProperty("CardView").objectReferenceValue = cardView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -1109,6 +1113,13 @@ namespace SceneBuilder
             return view;
         }
 
+        private static Sprite LoadSprite(string path)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite == null) throw new InvalidOperationException(path);
+            return sprite;
+        }
+
         private static Sprite LoadServeSprite(string name)
         {
             var path = $"Assets/Content/Textures/Sprites/Items/Serve/{name}.png";
@@ -1225,6 +1236,65 @@ namespace SceneBuilder
         /// The evening panel over the whole counter: day report, wallet, ShopMechanic.MaxLots lot slots on price tags and
         /// "Открыть смену". Placeholder art: rectangles and the shop items' own sprites (Docs/MissingAssets.md).
         /// </summary>
+        /// <summary>
+        /// The regular's card question over the counter: the card art of the level, a title, the text and two buttons
+        /// (ControlId.CardYes / CardNo). Placeholder: rectangles over a dimmed screen (Docs/MissingAssets.md).
+        /// </summary>
+        private static CardViewContainer BuildCardView(Transform ct)
+        {
+            const int order = 70;
+            var go = new GameObject("CardView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<CardViewContainer>();
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.localPosition = new Vector3(0f, 0.8f, -1.2f); // in front of the counter: clicks hit the buttons first
+            var rt = root.transform;
+
+            Rect("Dim", rt, Vector3.zero, new Vector2(80f, 50f), new Color(0f, 0f, 0f, 0.8f), order);
+            Rect("Panel", rt, new Vector3(0f, 0f, -0.01f), new Vector2(15f, 6.6f), new Color(0.96f, 0.91f, 0.8f), order + 1);
+            var cards = new List<Sprite>();
+            for (var level = 1; level <= 3; level++)
+                cards.Add(LoadSprite($"Assets/Content/Textures/Sprites/Items/Paper/GuestCard_L{level}.png"));
+            var cardScale = 3.4f / Mathf.Max(cards[0].bounds.size.x, cards[0].bounds.size.y);
+            var art = SpriteObject("CardArt", rt, new Vector3(-5.2f, 0.2f, -0.02f) - cards[0].bounds.center * cardScale, cards[0],
+                cardScale, order + 2);
+            var ink = new Color(0.15f, 0.1f, 0.05f);
+            var title = Text("Title", rt, new Vector3(1.6f, 2.55f, -0.02f), new Vector2(10.5f, 0.9f), "", 4.4f,
+                TextAlignmentOptions.Center, ink, order + 2);
+            var text = Text("Text", rt, new Vector3(1.6f, 0.45f, -0.02f), new Vector2(10.5f, 3.2f), "", 3.2f,
+                TextAlignmentOptions.TopLeft, ink, order + 2);
+            var yes = PanelButton("Yes", rt, new Vector3(-0.9f, -2.45f, -0.02f), ControlId.CardYes, new Color(0.55f, 0.8f, 0.45f), order + 2);
+            var no = PanelButton("No", rt, new Vector3(4.1f, -2.45f, -0.02f), ControlId.CardNo, new Color(0.85f, 0.72f, 0.6f), order + 2);
+
+            view.Root = root;
+            view.Title = title;
+            view.Text = text;
+            view.YesLabel = yes;
+            view.NoLabel = no;
+            view.CardArt = art;
+            view.LevelCards = cards;
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
+        }
+
+        /// <summary>A clickable placeholder button: a rectangle with a label, ClickTarget Control.</summary>
+        private static TextMeshPro PanelButton(string name, Transform parent, Vector3 pos, ControlId control, Color color, int order)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = pos;
+            var target = go.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Control;
+            target.Control = control;
+            var col = go.AddComponent<BoxCollider>();
+            col.size = new Vector3(4.6f, 1.0f, 0.2f);
+            Rect("Back", go.transform, Vector3.zero, new Vector2(4.5f, 0.95f), color, order);
+            return Text("Label", go.transform, new Vector3(0f, 0f, -0.01f), new Vector2(4.3f, 0.85f), "", 3.4f,
+                TextAlignmentOptions.Center, Color.black, order + 1);
+        }
+
         private static ShopViewContainer BuildShopView(Transform ct)
         {
             const int order = 60;

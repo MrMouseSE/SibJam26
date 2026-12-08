@@ -18,6 +18,9 @@ namespace RunScripts
         /// <summary>Regulars who decided to come today and are not in the line yet: they join when TicksLeft falls to ArriveAt.</summary>
         public readonly List<(GuestCardState Card, int ArriveAt)> RegularsComing = new();
 
+        /// <summary>Invitations for tomorrow given this shift (RegularsSettings.InvitesPerShift).</summary>
+        public int InvitesUsed;
+
         public DayState(int ticks)
         {
             TicksLeft = ticks;

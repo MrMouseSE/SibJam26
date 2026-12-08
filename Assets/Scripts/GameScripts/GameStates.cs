@@ -13,6 +13,7 @@ namespace GameScripts
         NextPlace,
         Victory,
         Evening,
-        RegularCard
+        RegularCard,
+        Invite
     }
 }

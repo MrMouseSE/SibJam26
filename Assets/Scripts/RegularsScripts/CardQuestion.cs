@@ -7,6 +7,9 @@ namespace RegularsScripts
         Offer,
 
         /// <summary>The card is full: raise the level (yes) or take the card back (no)?</summary>
-        Full
+        Full,
+
+        /// <summary>A satisfied regular: invite them for tomorrow (costs a tick, limited per shift)?</summary>
+        Invite
     }
 }

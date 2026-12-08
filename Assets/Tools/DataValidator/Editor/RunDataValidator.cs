@@ -164,6 +164,11 @@ namespace DataValidator
                 if (r.OrdersPerLevel[i] < 1) errors.Add($"Regulars.OrdersPerLevel[{i}] must be >= 1");
             if (r.MaxLevel != 3) errors.Add("Regulars: OrdersPerLevel must have 2 entries (levels 1 and 2; level 3 is the last, GuestTypeInfo.Level2 / Level3)");
             if (r.GiveCardTicks < 0) errors.Add("Regulars.GiveCardTicks must be >= 0");
+            if (r.InvitesPerShift < 0) errors.Add("Regulars.InvitesPerShift must be >= 0");
+            if (r.InviteTicks < 0) errors.Add("Regulars.InviteTicks must be >= 0");
+            if (r.InviteBonus <= 0f) errors.Add("Regulars.InviteBonus must be > 0");
+            if (r.InviteMaxChance <= 0f || r.InviteMaxChance >= 1f)
+                errors.Add("Regulars.InviteMaxChance must be in (0, 1): an invitation is never a sure visit");
 
             var sprites = run.Guests.SelectMany(g => g.Sprites).ToList();
             foreach (var dup in sprites.GroupBy(x => x).Where(g => g.Count() > 1))
@@ -192,6 +197,8 @@ namespace DataValidator
 
                 var visit = r.VisitChance + g.Level2.VisitChance + g.Level3.VisitChance;
                 if (visit >= 1f) errors.Add($"Guests[{i}] «{g.Name}»: visit chance at level 3 is {visit:0.##}, must stay < 1 (a regular may skip a day)");
+                else if (visit >= r.InviteMaxChance)
+                    errors.Add($"Guests[{i}] «{g.Name}»: visit chance at level 3 is {visit:0.##}, at or above Regulars.InviteMaxChance (an invitation would not help)");
             }
         }
 

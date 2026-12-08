@@ -160,6 +160,14 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void SureInvitation_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Regulars.InviteMaxChance = 1f;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("an invitation is never a sure visit")));
+        }
+
+        [Test]
         public void MoreLotsThanShopSlots_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

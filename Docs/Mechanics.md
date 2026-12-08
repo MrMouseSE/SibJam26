@@ -258,12 +258,14 @@ CoffeeGameFlow (день) → ServeCustomer:
 
 - **Что делает игрок:** покупает бланки карт вечером; после подачи довольному незнакомцу выдаёт карту (панель,
   ход); видит постоянных в очереди («★ Имя · ур. N») и на талоне (штампы); полная карта — выбор «Повысить» /
-  «Забрать карту».
+  «Забрать карту»; довольного постоянного можно пригласить на завтра (панель с купоном, ход, 2 за смену).
 - **Сделано v0 (2026-12-08), ждёт ручного теста:** `RegularsScripts` — `RegularsMechanic` (картотека, выдача,
   утренний план визитов, штампы, уровни, черты), `ClickCardInput` / `AutoCardInput`, `CardViewMechanic`; очередь —
   `QueueMechanic` (приход постоянных, незнакомцы без их спрайтов); черты в чеке — `ServeMechanic.Settle`; экран —
   `BuildCardView` в билдере сцены; данные — `Tools/Data/regulars.cs`; Data Validator: имена всех людей, черты всех
-  типов, кап ниже числа людей.
+  типов, кап ниже числа людей. Приглашения (2026-12-08): `RegularsMechanic.CanInvite / Invite / VisitChance`,
+  `GuestCardState.Invited` (сгорает в `PlanDay`), `DayState.InvitesUsed`, `CardQuestion.Invite`, стадия `Invite`;
+  числа — `RegularsSettings.Invite*`; Data Validator: приглашение не даёт 100 % и выше черт уровня 3.
 
 ## Доработки после основного пула
 

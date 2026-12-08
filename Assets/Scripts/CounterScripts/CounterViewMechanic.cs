@@ -50,7 +50,8 @@ namespace CounterScripts
                             $"День {place.Day + 1}/{_run.DaysPerWeek} · ходы {Mathf.Max(day.TicksLeft, 0)}/{_run.TicksPerShift}\n" +
                             $"Касса {place.Wallet}/{place.BuyoutPrice}\n" +
                             $"Хайп {place.Hype:0} · {band.Name} ×{band.PayMultiplier:0.##} · очередь {day.Queue.Count} · ушли {day.GuestsLeft}\n" +
-                            $"Картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap}" + (run.BlankCards > 0 ? $" · бланков {run.BlankCards}" : "");
+                            $"Картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap}" + (run.BlankCards > 0 ? $" · бланков {run.BlankCards}" : "") +
+                            (run.Cards.Count > 0 ? $" · приглашений {RegularsMechanic.InvitesLeft(_run, day)}" : "");
         }
 
         public void ShowQueue(IReadOnlyList<Guest> queue)

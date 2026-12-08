@@ -63,6 +63,7 @@ namespace BalanceSimulator
         public int L2Weeks;      // the same for level 2 cards and level 3
         public int L2Ups;
         public int RegularVisits; // regulars coming to the shift (planned in the morning)
+        public int Invites;
         public readonly Dictionary<string, int> TicksPerBand = new();
     }
 
@@ -98,6 +99,9 @@ namespace BalanceSimulator
 
         /// <summary>How far the bots drift from the latte path: mean distance up to DistanceSpread, in cup units.</summary>
         public static float DistanceSpread = 0.12f;
+
+        /// <summary>The bots invite every satisfied regular while the shift allows (the lever on); false — no invitations.</summary>
+        public static bool BotInvites = true;
 
         /// <summary>How precisely the bots stop the milk pour: max deviation from the band center, in fill share.</summary>
         public const float PourSpread = 0.08f;
@@ -349,6 +353,14 @@ namespace BalanceSimulator
                     stats.CardsGiven++;
                     PassTick(run.Regulars.GiveCardTicks, hype, queue, clock, place, stats);
                 }
+
+                // like CoffeeGameFlow.Invite with AutoCardInput: every satisfied regular while invitations last
+                if (BotInvites && RegularsMechanic.CanInvite(run, runMech.Run, day, guest, satisfied))
+                {
+                    RegularsMechanic.Invite(run, runMech.Run, day, guest);
+                    stats.Invites++;
+                    PassTick(run.Regulars.InviteTicks, hype, queue, clock, place, stats);
+                }
             }
         }
 
@@ -473,7 +485,9 @@ namespace BalanceSimulator
                 regularsByBot[bot] = allL1 == 0 ? 0f : 100f * all.Sum(s => s.L1Ups) / allL1;
                 sb.AppendLine($"Regulars over the run: L1→L2 within a week {regularsByBot[bot]:F0}% of level 1 cards, " +
                               $"L2→L3 {(allL2 == 0 ? 0f : 100f * all.Sum(s => s.L2Ups) / allL2):F1}% of level 2 cards, " +
-                              $"visits served {(allVisits == 0 ? 0f : 100f * all.Sum(s => s.RegularsServed) / allVisits):F0}%.");
+                              $"visits served {(allVisits == 0 ? 0f : 100f * all.Sum(s => s.RegularsServed) / allVisits):F0}%, " +
+                              $"invitations {(float)all.Sum(s => s.Invites) / Math.Max(1, all.Sum(s => s.IncomePerDay.Count)):F1}/day" +
+                              (BotInvites ? "" : " (bots do not invite)") + ".");
                 sb.AppendLine($"Regulars at the end of the run: avg {(float)levels.Count / results.Count:F1} cards, by level " +
                               string.Join(" / ", Enumerable.Range(1, run.Regulars.MaxLevel).Select(l =>
                                   $"L{l} {(float)levels.Count(x => x == l) / results.Count:F1}")) + ".");

@@ -79,11 +79,34 @@ namespace RegularsScripts
             var window = Math.Max(1, (int)(day.TicksLeft * d.Regulars.ArriveWithin));
             foreach (var card in run.Cards)
             {
-                var chance = d.Regulars.VisitChance + Perk(d, card).VisitChance;
-                var comes = random.Value() < chance;
+                var comes = random.Value() < VisitChance(d, card);
                 var after = random.Range(0, window);
+                card.Invited = false; // the invitation was for today
                 if (comes) day.RegularsComing.Add((card, day.TicksLeft - after));
             }
+        }
+
+        /// <summary>The chance to come tomorrow: VisitChance plus perks; an invitation adds InviteBonus up to InviteMaxChance.</summary>
+        public static float VisitChance(RunDescription d, GuestCardState card) => VisitChance(d, card, card.Invited);
+
+        public static float VisitChance(RunDescription d, GuestCardState card, bool invited)
+        {
+            var chance = d.Regulars.VisitChance + Perk(d, card).VisitChance;
+            return invited ? Math.Min(chance + d.Regulars.InviteBonus, d.Regulars.InviteMaxChance) : chance;
+        }
+
+        public static int InvitesLeft(RunDescription d, DayState day) => d.Regulars.InvitesPerShift - day.InvitesUsed;
+
+        /// <summary>A satisfied regular still in the card file, not invited yet, and invitations left this shift.</summary>
+        public static bool CanInvite(RunDescription d, RunState run, DayState day, Guest guest, bool satisfied) =>
+            satisfied && guest.Card != null && run.Cards.Contains(guest.Card) && !guest.Card.Invited && InvitesLeft(d, day) > 0;
+
+        /// <summary>The regular is invited for tomorrow: a higher visit chance in the next morning plan.</summary>
+        public static void Invite(RunDescription d, RunState run, DayState day, Guest guest)
+        {
+            if (!CanInvite(d, run, day, guest, true)) throw new InvalidOperationException("Cannot invite this guest");
+            guest.Card.Invited = true;
+            day.InvitesUsed++;
         }
 
         /// <summary>
@@ -123,7 +146,8 @@ namespace RegularsScripts
 
         /// <summary>Who is a regular, for the screens: "Имя · ур. 2 · 1/4".</summary>
         public static string Describe(GuestCardState card) =>
-            card.Orders.Count > 0 ? $"{card.Name} · ур. {card.Level} · {card.Stamps}/{card.Orders.Count}" : $"{card.Name} · ур. {card.Level}";
+            (card.Orders.Count > 0 ? $"{card.Name} · ур. {card.Level} · {card.Stamps}/{card.Orders.Count}" : $"{card.Name} · ур. {card.Level}") +
+            (card.Invited ? " · приглашение на завтра" : "");
 
         /// <summary>Regulars still to come today, for the debugger.</summary>
         public static IEnumerable<string> Coming(DayState day) => day.RegularsComing.Select(r => $"{r.Card.Name} @{r.ArriveAt}");

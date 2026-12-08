@@ -21,6 +21,11 @@ r.ArriveWithin = 0.75f;
 r.OrdersPerLevel = new() { 2, 5 };
 r.MaxCap = 8;
 r.GiveCardTicks = 1;
+// invitations for tomorrow: a lever for level 3 (5 visits in a week), never a sure visit
+r.InvitesPerShift = 2;
+r.InviteBonus = 0.15f;
+r.InviteMaxChance = 0.97f; // above the Student's 0.95 at level 3
+r.InviteTicks = 1;
 (string sprite, string name)[] names =
 {
     ("Customer01_Grandma", "Зинаида Петровна"), ("Customer02_Grandpa", "Пётр Ильич"),

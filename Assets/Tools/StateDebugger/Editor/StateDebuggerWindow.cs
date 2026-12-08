@@ -69,6 +69,8 @@ namespace StateDebugger
                 EditorGUILayout.LabelField("Card file", $"{run.Cards.Count} cards + {run.BlankCards} blank / {run.RegularsCap}");
                 foreach (var card in run.Cards)
                     EditorGUILayout.LabelField("  regular", RegularsScripts.RegularsMechanic.Describe(card));
+                if (day != null)
+                    EditorGUILayout.LabelField("Invitations left", RegularsScripts.RegularsMechanic.InvitesLeft(context.Run, day).ToString());
                 if (day != null && day.RegularsComing.Count > 0)
                     EditorGUILayout.LabelField("Coming today", string.Join(", ", RegularsScripts.RegularsMechanic.Coming(day)));
                 if (day != null)

@@ -218,6 +218,72 @@ namespace Tests.EditMode
             Assert.AreEqual(expectation, guest.Expectation);
         }
 
+        private Guest AtCounter(GuestCardState card) => new(_d.Guests[card.Type], _d.Menu[0], card.Sprite, 10, 10f, card);
+
+        [Test]
+        public void Invite_OnlyASatisfiedRegular_OncePerCard_WithinTheShiftLimit()
+        {
+            _d.Regulars.InvitesPerShift = 2;
+            var a = GiveCard("A");
+            var b = GiveCard("B");
+            var day = new DayState(40);
+
+            Assert.IsFalse(RegularsMechanic.CanInvite(_d, _state, day, Stranger(), true), "a stranger");
+            Assert.IsFalse(RegularsMechanic.CanInvite(_d, _state, day, AtCounter(a), false), "a disappointed regular");
+
+            RegularsMechanic.Invite(_d, _state, day, AtCounter(a));
+            Assert.IsTrue(a.Invited);
+            Assert.IsFalse(RegularsMechanic.CanInvite(_d, _state, day, AtCounter(a), true), "already invited");
+
+            _d.Regulars.InvitesPerShift = 1;
+            Assert.IsFalse(RegularsMechanic.CanInvite(_d, _state, day, AtCounter(b), true), "the shift limit");
+            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.Invite(_d, _state, day, AtCounter(b)));
+        }
+
+        [Test]
+        public void Invite_TakenCard_NotInvited()
+        {
+            var card = GiveCard();
+            card.Stamps = card.Orders.Count;
+            RegularsMechanic.Take(_state, card);
+
+            Assert.IsFalse(RegularsMechanic.CanInvite(_d, _state, new DayState(40), AtCounter(card), true));
+        }
+
+        [Test]
+        public void VisitChance_Invited_AddsTheBonus_UpToTheMax()
+        {
+            _d.Regulars.VisitChance = 0.5f;
+            _d.Regulars.InviteBonus = 0.2f;
+            _d.Regulars.InviteMaxChance = 0.6f;
+            var card = GiveCard();
+
+            Assert.AreEqual(0.5f, RegularsMechanic.VisitChance(_d, card), 1e-5f);
+            card.Invited = true;
+            Assert.AreEqual(0.6f, RegularsMechanic.VisitChance(_d, card), 1e-5f, "never above InviteMaxChance");
+            _d.Regulars.InviteMaxChance = 0.9f;
+            Assert.AreEqual(0.7f, RegularsMechanic.VisitChance(_d, card), 1e-5f);
+        }
+
+        [Test]
+        public void Queue_InvitedRegular_ComesWithTheInvitation_WhichIsSpentInTheMorning()
+        {
+            _d.Regulars.VisitChance = 0f;
+            _d.Regulars.InviteBonus = 1f;
+            _d.Regulars.InviteMaxChance = 1f; // a sure visit only to test the plan; the validator keeps it below 1
+            var card = GiveCard();
+            card.Invited = true;
+            var day = new DayState(40);
+
+            _queue.OpenShift(day, NewPlace());
+
+            Assert.AreSame(card, day.Queue.Single().Card);
+            Assert.IsFalse(card.Invited, "the invitation was for today");
+            var next = new DayState(40);
+            _queue.OpenShift(next, NewPlace(2));
+            Assert.AreEqual(0, next.Queue.Count, "without a new invitation the chance is back to VisitChance");
+        }
+
         [Test]
         public void Queue_VisitChanceZero_RegularStaysAway()
         {

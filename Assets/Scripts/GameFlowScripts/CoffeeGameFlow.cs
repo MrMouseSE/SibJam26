@@ -183,6 +183,20 @@ namespace GameFlowScripts
 
             if (card == CardEvent.Full) await CardFull(guest.Card, ct);
             else if (satisfied && RegularsMechanic.CanGiveCard(run.Run, guest)) await OfferCard(guest, ct);
+            if (RegularsMechanic.CanInvite(_game.Run, run.Run, day, guest, satisfied)) await Invite(guest, ct);
+        }
+
+        /// <summary>A satisfied regular and invitations left this shift: the player may invite them for tomorrow (costs ticks).</summary>
+        private async UniTask Invite(Guest guest, CancellationToken ct)
+        {
+            var day = _game.ActionClock.Day;
+            Stages.Stage(GameStates.Invite);
+            _game.CardViewMechanic.AskInvite(guest.Card, day);
+            var invite = await _game.CardInput.Answer(CardQuestion.Invite, ct);
+            _game.CardViewMechanic.Close();
+            if (!invite) return;
+            RegularsMechanic.Invite(_game.Run, _game.RunMechanic.Run, day, guest);
+            PassTicks(_game.Run.Regulars.InviteTicks);
         }
 
         /// <summary>A satisfied stranger and a blank card in hand: the player may make them a regular (costs ticks).</summary>

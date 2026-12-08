@@ -15,8 +15,12 @@ namespace RegularsScripts
         public TMP_Text YesLabel;
         public TMP_Text NoLabel;
 
-        /// <summary>The card art; LevelCards[level - 1] is the card of that level.</summary>
+        /// <summary>The art, fit into an ArtSize square around its parent anchor; LevelCards[level - 1] is the card of that level.</summary>
         public SpriteRenderer CardArt;
+        public float ArtSize = 3.4f;
         public List<Sprite> LevelCards;
+
+        /// <summary>The invitation coupon (Items/Paper/InviteCoupon).</summary>
+        public Sprite InviteArt;
     }
 }

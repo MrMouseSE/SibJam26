@@ -14,6 +14,7 @@ namespace RunScripts
         public int Level = 1;
         public List<int> Orders = new();      // menu indices of this level's orders; empty at the last level
         public int Stamps;                    // orders done this week; burn at every week start
+        public bool Invited;                  // invited for tomorrow: a higher visit chance, spent by the next morning
 
         public bool IsFull => Orders.Count > 0 && Stamps >= Orders.Count;
     }

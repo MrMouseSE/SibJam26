@@ -12,6 +12,9 @@ namespace RegularsScripts
         /// <summary>"The card is full": the next level's perk against taking the card back.</summary>
         void AskFull(GuestCardState card);
 
+        /// <summary>"Invite for tomorrow?": the visit chance with and without, invitations left this shift.</summary>
+        void AskInvite(GuestCardState card, DayState day);
+
         void Close();
     }
 }

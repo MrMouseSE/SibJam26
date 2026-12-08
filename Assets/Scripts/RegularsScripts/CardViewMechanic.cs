@@ -1,4 +1,5 @@
 using QueueScripts;
+using UnityEngine;
 using RunScripts;
 
 namespace RegularsScripts
@@ -29,7 +30,7 @@ namespace RegularsScripts
                 "Постоянный гость приходит почти каждый день, его заказ известен заранее, в очереди он не капризничает. " +
                 $"За заказы с карты — штампы, полная карта — новый уровень.\n" +
                 $"Бланков {run.BlankCards}, картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap} (бланк тоже занимает место).",
-                "Выдать (ход)", "Не сейчас", 1);
+                "Выдать (ход)", "Не сейчас", _component.Container.LevelCards[0]);
         }
 
         public void AskFull(GuestCardState card)
@@ -39,13 +40,28 @@ namespace RegularsScripts
             Show($"Карта заполнена: {card.Name}",
                 $"Повысить до уровня {card.Level + 1}: {next.Text}. Место в картотеке остаётся занятым.\n" +
                 "Забрать карту: место освободится, гость станет обычным посетителем.",
-                "Повысить", "Забрать карту", card.Level + 1);
+                "Повысить", "Забрать карту", _component.Container.LevelCards[card.Level]);
         }
 
-        private void Show(string title, string text, string yes, string no, int level)
+        public void AskInvite(GuestCardState card, DayState day)
+        {
+            var now = RegularsMechanic.VisitChance(_run, card, false);
+            var invited = RegularsMechanic.VisitChance(_run, card, true);
+            Show($"Приглашение на завтра: {card.Name}",
+                $"Завтра придёт с шансом {invited:P0} вместо {now:P0}: приглашение не гарантирует визит.\n" +
+                $"Приглашений на смену осталось {RegularsMechanic.InvitesLeft(_run, day)} из {_run.Regulars.InvitesPerShift}.",
+                "Пригласить (ход)", "Не сейчас", _component.Container.InviteArt);
+        }
+
+        private void Show(string title, string text, string yes, string no, Sprite art)
         {
             var c = _component.Container;
-            c.CardArt.sprite = c.LevelCards[level - 1];
+            // fit into the ArtSize square, centered on the anchor (the card and the coupon differ in size)
+            c.CardArt.sprite = art;
+            var b = art.bounds;
+            var scale = c.ArtSize / Mathf.Max(b.size.x, b.size.y);
+            c.CardArt.transform.localScale = new Vector3(scale, scale, 1f);
+            c.CardArt.transform.localPosition = -b.center * scale;
             c.Root.SetActive(true);
             c.Title.text = title;
             c.Text.text = text;

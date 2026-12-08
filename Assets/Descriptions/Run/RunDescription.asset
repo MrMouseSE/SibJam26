@@ -577,12 +577,13 @@ MonoBehaviour:
   Regulars:
     VisitChance: 0.8
     ArriveWithin: 0.75
-    OrdersPerLevel: 0200000005000000i
+    OrdersPerLevel: 0200000006000000i
     MaxCap: 8
     GiveCardTicks: 1
     InvitesPerShift: 2
     InviteBonus: 0.15
     InviteMaxChance: 0.97
+    InviteSecondVisitChance: 0.5
     InviteTicks: 1
     Names:
     - Sprite: Customer01_Grandma

@@ -22,7 +22,7 @@ namespace RegularsScripts
         public float ArriveWithin = 0.75f;
 
         /// <summary>Orders (stamps) on the card at level 1, 2, ...; the last level (count + 1) has no stamps.</summary>
-        public List<int> OrdersPerLevel = new() { 2, 5 };
+        public List<int> OrdersPerLevel = new() { 2, 6 };
 
         /// <summary>The card file cannot grow beyond this.</summary>
         public int MaxCap = 8;
@@ -38,6 +38,9 @@ namespace RegularsScripts
 
         /// <summary>... but never above this: an invitation is never a sure visit.</summary>
         public float InviteMaxChance = 0.97f;
+
+        /// <summary>An invited regular who comes may come a second time that day (after the first visit is over).</summary>
+        public float InviteSecondVisitChance = 0.5f;
 
         /// <summary>Inviting costs ticks.</summary>
         public int InviteTicks = 1;

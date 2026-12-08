@@ -169,16 +169,47 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void StartWeek_StampsBurn_LevelsStay()
+        public void PlanDay_InvitedRegular_MayComeTwice_NotInvitedOnce()
         {
-            var card = FullCard();
-            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
-            ServeCardOrder(card);
+            _d.Regulars.VisitChance = 1f;
+            _d.Regulars.InviteMaxChance = 1f; // sure visits only to test the plan; the validator keeps it below 1
+            _d.Regulars.InviteSecondVisitChance = 1f;
+            var invited = GiveCard("A");
+            var other = GiveCard("B");
+            invited.Invited = true;
+            var day = new DayState(40);
 
-            RegularsMechanic.StartWeek(_state);
+            RegularsMechanic.PlanDay(_d, _state, day, new SeededRandom(3));
 
-            Assert.AreEqual(0, card.Stamps);
-            Assert.AreEqual(2, card.Level);
+            Assert.AreEqual(2, day.RegularsComing.Count(r => r.Card == invited));
+            Assert.AreEqual(1, day.RegularsComing.Count(r => r.Card == other));
+        }
+
+        [Test]
+        public void Queue_SecondVisit_WaitsUntilTheFirstLeavesTheCounter()
+        {
+            _d.Regulars.VisitChance = 1f;
+            _d.Regulars.InviteMaxChance = 1f;
+            _d.Regulars.InviteSecondVisitChance = 1f;
+            var card = GiveCard();
+            card.Invited = true;
+            var day = new DayState(40);
+            var place = NewPlace();
+
+            _queue.OpenShift(day, place);
+            Assert.AreEqual(1, day.Queue.Count(g => g.Card == card), "one visit at a time");
+
+            _queue.TakeToCounter(day, day.Queue.Single());
+            day.TicksLeft--;
+            _queue.Tick(day, place);
+            Assert.AreEqual(0, day.Queue.Count, "still at the counter");
+
+            var next = Stranger("B");
+            day.Queue.Add(next);
+            _queue.TakeToCounter(day, next); // the first visit is over
+            day.TicksLeft--;
+            _queue.Tick(day, place);
+            Assert.AreSame(card, day.Queue.Single().Card, "the second visit");
         }
 
         [Test]

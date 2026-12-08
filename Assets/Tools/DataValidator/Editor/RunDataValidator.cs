@@ -167,6 +167,7 @@ namespace DataValidator
             if (r.InvitesPerShift < 0) errors.Add("Regulars.InvitesPerShift must be >= 0");
             if (r.InviteTicks < 0) errors.Add("Regulars.InviteTicks must be >= 0");
             if (r.InviteBonus <= 0f) errors.Add("Regulars.InviteBonus must be > 0");
+            if (r.InviteSecondVisitChance < 0f || r.InviteSecondVisitChance > 1f) errors.Add("Regulars.InviteSecondVisitChance must be in [0, 1]");
             if (r.InviteMaxChance <= 0f || r.InviteMaxChance >= 1f)
                 errors.Add("Regulars.InviteMaxChance must be in (0, 1): an invitation is never a sure visit");
 

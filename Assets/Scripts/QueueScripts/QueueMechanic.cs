@@ -59,13 +59,16 @@ namespace QueueScripts
             return left;
         }
 
-        /// <summary>Regulars whose time has come join the line while there is room; the rest wait for the next tick.</summary>
+        /// <summary>
+        /// Regulars whose time has come join the line while there is room; the rest wait for the next tick. A second visit of
+        /// the same regular waits until the first one is neither in the line nor at the counter.
+        /// </summary>
         private void JoinRegulars(DayState day, PlaceState place)
         {
             for (var i = 0; i < day.RegularsComing.Count && day.Queue.Count < _run.Queue.MaxLength;)
             {
                 var (card, arriveAt) = day.RegularsComing[i];
-                if (day.TicksLeft > arriveAt)
+                if (day.TicksLeft > arriveAt || day.Queue.Exists(g => g.Card == card) || day.AtCounter?.Card == card)
                 {
                     i++;
                     continue;
@@ -123,6 +126,7 @@ namespace QueueScripts
         public void TakeToCounter(DayState day, Guest guest)
         {
             if (!day.Queue.Remove(guest)) throw new InvalidOperationException("Guest is not in the line");
+            day.AtCounter = guest;
         }
     }
 }

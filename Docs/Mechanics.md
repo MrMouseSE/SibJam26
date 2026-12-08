@@ -265,7 +265,9 @@ CoffeeGameFlow (день) → ServeCustomer:
   `BuildCardView` в билдере сцены; данные — `Tools/Data/regulars.cs`; Data Validator: имена всех людей, черты всех
   типов, кап ниже числа людей. Приглашения (2026-12-08): `RegularsMechanic.CanInvite / Invite / VisitChance`,
   `GuestCardState.Invited` (сгорает в `PlanDay`), `DayState.InvitesUsed`, `CardQuestion.Invite`, стадия `Invite`;
-  числа — `RegularsSettings.Invite*`; Data Validator: приглашение не даёт 100 % и выше черт уровня 3.
+  числа — `RegularsSettings.Invite*`; Data Validator: приглашение не даёт 100 % и выше черт уровня 3. Второй визит
+  приглашённого (`InviteSecondVisitChance`) — вторая запись в `DayState.RegularsComing`; `QueueMechanic.JoinRegulars`
+  не пускает его, пока первый в очереди или у стойки (`DayState.AtCounter`). Штампы между неделями не сгорают.
 
 ## Доработки после основного пула
 

@@ -17,15 +17,16 @@ var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);
 var r = run.Regulars ??= new RegularsSettings();
 r.VisitChance = 0.8f;
 r.ArriveWithin = 0.75f;
-// weeks end at the buyout (2–4 days): level 2 within a week for ~60–70 %, level 3 only on a full 5-day week (Docs/Balance)
-r.OrdersPerLevel = new() { 2, 5 };
+// stamps stay on the card between weeks; level 3 needs 6 orders on the level 2 card (owner, 2026-12-08)
+r.OrdersPerLevel = new() { 2, 6 };
 r.MaxCap = 8;
 r.GiveCardTicks = 1;
-// invitations for tomorrow: a lever for level 3 (5 visits in a week), never a sure visit
+// invitations for tomorrow: a lever for level 3, never a sure visit
 r.InvitesPerShift = 2;
 r.InviteBonus = 0.15f;
 r.InviteMaxChance = 0.97f; // above the Student's 0.95 at level 3
 r.InviteTicks = 1;
+r.InviteSecondVisitChance = 0.5f; // an invited regular may come twice that day
 (string sprite, string name)[] names =
 {
     ("Customer01_Grandma", "Зинаида Петровна"), ("Customer02_Grandpa", "Пётр Ильич"),

@@ -100,6 +100,17 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void StartWeek_StampsStayOnTheCard()
+        {
+            var mechanic = NewMechanic();
+            mechanic.Run.Cards.Add(new GuestCardState { Sprite = "x", Orders = { 0, 0, 0 }, Stamps = 2 });
+
+            mechanic.StartWeek();
+
+            Assert.AreEqual(2, mechanic.Run.Cards[0].Stamps, "stamps carry over between weeks (owner, 2026-12-08)");
+        }
+
+        [Test]
         public void RollbackWeek_RestoresWeekStart()
         {
             var mechanic = NewMechanic();

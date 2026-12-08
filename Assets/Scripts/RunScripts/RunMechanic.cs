@@ -34,7 +34,6 @@ namespace RunScripts
         /// <summary>A new seed every week start, retry or new cafe.</summary>
         public void StartWeek()
         {
-            RegularsMechanic.StartWeek(Run);   // stamps burn before the save: a retried week starts without them too
             _store.Save(Run);
             _weekStart = Run.Clone();
             Place = new PlaceState(Run.PlaceIndex, _seeds.NextSeed(), CurrentPlace.BuyoutPrice);

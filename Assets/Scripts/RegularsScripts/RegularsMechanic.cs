@@ -70,8 +70,8 @@ namespace RegularsScripts
         }
 
         /// <summary>
-        /// The morning: each regular comes today with VisitChance (plus perks) and joins the line within ArriveWithin of the
-        /// shift. Draws from the week random in card order, so the simulator and the game draw the same.
+        /// The morning: each regular comes today with VisitChance (plus perks, plus the invitation) and joins the line within
+        /// ArriveWithin of the shift; an invited one may come a second time (InviteSecondVisitChance). Draws from the week random in card order, so the simulator and the game draw the same.
         /// </summary>
         public static void PlanDay(RunDescription d, RunState run, DayState day, IRandom random)
         {
@@ -81,8 +81,13 @@ namespace RegularsScripts
             {
                 var comes = random.Value() < VisitChance(d, card);
                 var after = random.Range(0, window);
-                card.Invited = false; // the invitation was for today
                 if (comes) day.RegularsComing.Add((card, day.TicksLeft - after));
+                if (!card.Invited) continue;
+                // an invited regular may come twice: the second visit waits until the first one has left the counter
+                var twice = random.Value() < d.Regulars.InviteSecondVisitChance;
+                var later = random.Range(0, window);
+                if (comes && twice) day.RegularsComing.Add((card, day.TicksLeft - later));
+                card.Invited = false; // the invitation was for today
             }
         }
 
@@ -136,12 +141,6 @@ namespace RegularsScripts
         {
             if (!card.IsFull) throw new InvalidOperationException("The card is not full");
             if (!run.Cards.Remove(card)) throw new InvalidOperationException("Not a card of this run");
-        }
-
-        /// <summary>Stamps burn at every week start (a new cafe, a new promotion; a retried week too).</summary>
-        public static void StartWeek(RunState run)
-        {
-            foreach (var card in run.Cards) card.Stamps = 0;
         }
 
         /// <summary>Who is a regular, for the screens: "Имя · ур. 2 · 1/4".</summary>

@@ -128,5 +128,12 @@ namespace QueueScripts
             if (!day.Queue.Remove(guest)) throw new InvalidOperationException("Guest is not in the line");
             day.AtCounter = guest;
         }
+
+        /// <summary>The guest at the counter has gone (served or refused): the counter is free.</summary>
+        public void LeaveCounter(DayState day)
+        {
+            if (day.AtCounter == null) throw new InvalidOperationException("Nobody is at the counter");
+            day.AtCounter = null;
+        }
     }
 }

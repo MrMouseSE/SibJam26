@@ -361,6 +361,8 @@ namespace BalanceSimulator
                     stats.Invites++;
                     PassTick(run.Regulars.InviteTicks, hype, queue, clock, place, stats);
                 }
+
+                queue.LeaveCounter(day);
             }
         }
 

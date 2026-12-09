@@ -204,12 +204,11 @@ namespace Tests.EditMode
             _queue.Tick(day, place);
             Assert.AreEqual(0, day.Queue.Count, "still at the counter");
 
-            var next = Stranger("B");
-            day.Queue.Add(next);
-            _queue.TakeToCounter(day, next); // the first visit is over
+            _queue.LeaveCounter(day); // the first visit is over: served or refused
+            Assert.IsNull(day.AtCounter);
             day.TicksLeft--;
             _queue.Tick(day, place);
-            Assert.AreSame(card, day.Queue.Single().Card, "the second visit");
+            Assert.AreSame(card, day.Queue.Single().Card, "the second visit, with nobody taken to the counter after the first");
         }
 
         [Test]

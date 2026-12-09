@@ -184,6 +184,7 @@ namespace GameFlowScripts
             if (card == CardEvent.Full) await CardFull(guest.Card, ct);
             else if (satisfied && RegularsMechanic.CanGiveCard(run.Run, guest)) await OfferCard(guest, ct);
             if (RegularsMechanic.CanInvite(_game.Run, run.Run, day, guest, satisfied)) await Invite(guest, ct);
+            _game.Queue.LeaveCounter(day);
         }
 
         /// <summary>A satisfied regular and invitations left this shift: the player may invite them for tomorrow (costs ticks).</summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using EquipmentScripts;
 using HypeScripts;
 using QueueScripts;
 using RegularsScripts;
@@ -58,6 +59,9 @@ namespace BalanceSimulator
         public int CoffeeUsed;   // portions
         public int MilkUsed;
         public int ShopSpent;    // money spent in the evening shop
+        public int EquipmentSpent;   // of it, on equipment
+        public int EquipmentBought;  // pieces
+        public float EquipmentPlus;  // plus of the equipment lines on the receipts
         public int RegularsServed;
         public int CardsGiven;
         public int LevelUps;
@@ -106,11 +110,17 @@ namespace BalanceSimulator
         /// <summary>The bots invite every satisfied regular while the shift allows (the lever on); false — no invitations.</summary>
         public static bool BotInvites = true;
 
+        /// <summary>The bots buy equipment upgrades in the shop when on pace; false — never (the report compares both).</summary>
+        public static bool BotBuysEquipment = true;
+
         /// <summary>How precisely the bots stop the milk pour: max deviation from the band center, in fill share.</summary>
         public const float PourSpread = 0.08f;
 
         /// <summary>A sensible bot almost never runs out of ingredients: more water than this is a balance violation.</summary>
         public const float MaxWaterPercent = 5f;
+
+        /// <summary>Equipment may shorten the run by at most this share: more and nothing else in the shop matters.</summary>
+        public const float MaxEquipmentGainShare = 0.25f;
 
         /// <summary>Of the additives asked for, at most this share may be missing (none left in stock).</summary>
         public const float MaxAdditiveMissingPercent = 10f;
@@ -119,15 +129,21 @@ namespace BalanceSimulator
         public const float MinLevelUpPercent = 50f;
         public const float MaxLevelUpPercent = 80f;
 
-        /// <summary>Mirrors CoffeeGameFlow.Evening with the shop bot (ShopMechanic.BotChoice); returns the money spent.</summary>
-        private static int Evening(RunDescription run, RunState state, PlaceState place)
+        /// <summary>Mirrors CoffeeGameFlow.Evening with the shop bot (ShopMechanic.BotChoice); counts the money spent.</summary>
+        private static void Evening(RunDescription run, RunState state, PlaceState place, PlaceStats stats)
         {
             var offer = ShopMechanic.Offer(run.Shop, place.Random);
-            var before = place.Wallet;
-            for (var choice = ShopMechanic.BotChoice(run, state, place, offer); choice != ShopMechanic.Close;
-                 choice = ShopMechanic.BotChoice(run, state, place, offer))
+            for (var choice = ShopMechanic.BotChoice(run, state, place, offer, BotBuysEquipment); choice != ShopMechanic.Close;
+                 choice = ShopMechanic.BotChoice(run, state, place, offer, BotBuysEquipment))
+            {
+                var lot = offer.Lots[choice];
+                var price = ShopMechanic.Price(lot, state);
                 ShopMechanic.Buy(run, state, place, offer, choice);
-            return before - place.Wallet;
+                stats.ShopSpent += price;
+                if (lot.Kind != ShopLotKind.Equipment) continue;
+                stats.EquipmentSpent += price;
+                stats.EquipmentBought++;
+            }
         }
 
         public static SimRunResult RunOne(RunDescription run, BotStrategy bot, int seed, int maxWeeksPerPlace = 10)
@@ -176,7 +192,7 @@ namespace BalanceSimulator
                     stats.IncomePerDay.Add(runMech.Place.Wallet - walletBefore);
                     boughtOut = runMech.EndDay();
                     if (ShopMechanic.IsOpenTonight(boughtOut, runMech.IsWeekOver))
-                        stats.ShopSpent += Evening(run, runMech.Run, runMech.Place);
+                        Evening(run, runMech.Run, runMech.Place, stats);
                 }
 
                 stats.L1Weeks += level1.Count;
@@ -345,6 +361,9 @@ namespace BalanceSimulator
                         stepResult.Lines.Add(ReceiptLine.Add($"{StationTitles.Title(step)} (заглушка)", run.StubStationQuality));
                     }
 
+                    var linesBefore = stepResult.Lines.Count;
+                    EquipmentMechanic.AddTo(stepResult, run.Equipment, place, step);
+                    stats.EquipmentPlus += stepResult.Lines.Skip(linesBefore).Sum(l => l.Plus);
                     drink.Apply(step, stepResult);
                     PassTick(stepResult.Ticks, hype, queue, clock, place, stats);
                 }
@@ -520,6 +539,12 @@ namespace BalanceSimulator
                               $"missing (none left) {missingPct:F1}% of those.");
                 if (missingPct > MaxAdditiveMissingPercent)
                     violations.Add($"{bot}: additives run out ({missingPct:F1}% of the asked ones missing)");
+                var weeks = all.Sum(s => s.WeeksPlayed);
+                var allIncome = all.Sum(s => s.IncomePerDay.Sum());
+                sb.AppendLine($"Equipment: {(float)all.Sum(s => s.EquipmentBought) / Math.Max(1, weeks):F1} pieces bought per week, " +
+                              $"{(allIncome <= 0 ? 0f : 100f * all.Sum(s => s.EquipmentSpent) / allIncome):F1}% of the income, " +
+                              $"its plus {(allServed == 0 ? 0f : all.Sum(s => s.EquipmentPlus) / allServed):F1} per drink served" +
+                              (BotBuysEquipment ? "" : " (bots do not buy equipment)") + ".");
                 sb.AppendLine();
                 sb.AppendLine("Ticks per hype band: " + string.Join(", ",
                     results.SelectMany(r => r.Places).SelectMany(s => s.TicksPerBand)
@@ -534,6 +559,31 @@ namespace BalanceSimulator
             sb.AppendLine($"Greedy income/day {greedy:F1} vs Fast {fast:F1} (neither should dominate).");
             if (greedy > fast * 1.3f) violations.Add("Greedy dominates Fast (income/day > 1.3x)");
             if (fast > greedy * 1.3f) violations.Add("Fast dominates Greedy (income/day > 1.3x)");
+            if (BotBuysEquipment && run.Equipment.Items.Count > 0)
+            {
+                // the same Greedy runs without equipment: buying it should shorten the run, not lengthen it
+                var with = Enumerable.Range(0, runsPerBot).Select(i => RunOne(run, BotStrategy.Greedy, startSeed + i)).ToList();
+                BotBuysEquipment = false;
+                List<SimRunResult> without;
+                try
+                {
+                    without = Enumerable.Range(0, runsPerBot).Select(i => RunOne(run, BotStrategy.Greedy, startSeed + i)).ToList();
+                }
+                finally
+                {
+                    BotBuysEquipment = true;
+                }
+
+                var daysWith = with.Average(r => r.TotalDays);
+                var daysWithout = without.Average(r => r.TotalDays);
+                sb.AppendLine($"Equipment pays back: Greedy runs {daysWith:F1} days with it, {daysWithout:F1} without " +
+                              $"(income/day {with.Average(r => (double)r.TotalIncome / Math.Max(1, r.Places.Sum(p => p.IncomePerDay.Count))):F1} vs " +
+                              $"{without.Average(r => (double)r.TotalIncome / Math.Max(1, r.Places.Sum(p => p.IncomePerDay.Count))):F1}).");
+                if (daysWith > daysWithout) violations.Add($"Equipment does not pay back: the run takes {daysWith:F1} days with it, {daysWithout:F1} without");
+                if (daysWith < daysWithout * (1f - MaxEquipmentGainShare))
+                    violations.Add($"Equipment dominates: the run takes {daysWith:F1} days with it, {daysWithout:F1} without (> {MaxEquipmentGainShare:P0} shorter)");
+            }
+
             sb.AppendLine("L1→L2 within a week: " + string.Join(", ", regularsByBot.Select(kv => $"{kv.Key} {kv.Value:F0}%")) +
                           $" (goal 60–70%, allowed {MinLevelUpPercent:F0}–{MaxLevelUpPercent:F0}%).");
             foreach (var (bot, pct) in regularsByBot)

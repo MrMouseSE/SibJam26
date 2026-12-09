@@ -1,5 +1,6 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using EquipmentScripts;
 using GameScripts;
 using RunScripts;
 using GameStartupScripts;
@@ -164,6 +165,7 @@ namespace GameFlowScripts
             {
                 var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool, drops an item, throws one away or refuses
                 var result = await station.Use(drink, ct);                   // the mini-game; coffee and milk spend the stock
+                EquipmentMechanic.AddTo(result, _game.Run.Equipment, run.Place, station.Id); // the cafe's equipment adds to its step
                 PassTicks(result.Ticks);
                 drink.Apply(station.Id, result);                             // water instead: the cup is poured out; the bin undoes steps
                 _game.CounterViewMechanic.ShowDrink(drink, guest);

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using EquipmentScripts;
 using RunScripts;
 using ShopScripts;
 using StationScripts;
@@ -65,6 +66,7 @@ namespace DataValidator
             ValidateShop(run, errors);
             ValidateRegulars(run, errors);
             ValidateAdditives(run, errors);
+            ValidateEquipment(run, errors);
 
             return errors;
         }
@@ -126,7 +128,7 @@ namespace DataValidator
                 var where = $"Shop.Catalog[{i}] «{lot.Name}»";
                 if (string.IsNullOrEmpty(lot.Name)) errors.Add($"Shop.Catalog[{i}]: Name is empty");
                 if (lot.Price <= 0) errors.Add($"{where}: Price must be > 0");
-                var ingredient = lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot);
+                var ingredient = ShopMechanic.IsIngredient(lot);
                 if (ingredient && lot.Portions <= 0) errors.Add($"{where}: Portions must be > 0");
                 if (!ingredient && lot.Portions != 0) errors.Add($"{where}: Portions must be 0 (not an ingredient)");
                 if (lot.Weight <= 0) errors.Add($"{where}: Weight must be > 0");
@@ -136,6 +138,7 @@ namespace DataValidator
                     ShopLotKind.CoffeeJar => run.Pantry.Jars.Count,
                     ShopLotKind.MilkCarton => run.Pantry.Milks.Count,
                     ShopLotKind.Additive => run.Additives.Items.Count,
+                    ShopLotKind.Equipment => run.Equipment.Items.Count,
                     _ => 1
                 };
                 if (lot.Index < 0 || lot.Index >= count) errors.Add($"{where}: Index {lot.Index} is out of range for {lot.Kind}");
@@ -419,6 +422,33 @@ namespace DataValidator
                 if (item.Sprite == null) errors.Add($"{where}: Sprite is not set");
                 if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.Additive && l.Index == i))
                     errors.Add($"Shop: no lot restocks Additives.Items[{i}] «{item.Name}»");
+            }
+        }
+
+        /// <summary>
+        /// Equipment: every item is named, drawn, of a tier 1–3, one item per piece and tier, adds something (a plus or a
+        /// multiplier above 1, never a penalty), a higher tier is not worse than a lower one, and the shop sells it.
+        /// </summary>
+        private static void ValidateEquipment(RunDescription run, List<string> errors)
+        {
+            var items = run.Equipment.Items;
+            for (var i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                var where = $"Equipment.Items[{i}] «{item.Name}»";
+                if (string.IsNullOrEmpty(item.Name)) errors.Add($"Equipment.Items[{i}]: Name is empty");
+                if (item.Sprite == null) errors.Add($"{where}: Sprite is not set");
+                if (item.Tier < 1 || item.Tier > 3) errors.Add($"{where}: Tier must be 1–3");
+                if (item.Plus < 0f) errors.Add($"{where}: Plus must be >= 0");
+                if (item.Multiplier < 1f) errors.Add($"{where}: Multiplier must be >= 1");
+                if (item.Plus == 0f && item.Multiplier == 1f) errors.Add($"{where}: gives nothing (Plus 0, Multiplier 1)");
+                if (items.Take(i).Any(o => o.Piece == item.Piece && o.Tier == item.Tier))
+                    errors.Add($"{where}: another item is already {item.Piece} of tier {item.Tier}");
+                foreach (var lower in items.Where(o => o.Piece == item.Piece && o.Tier < item.Tier))
+                    if (item.Plus < lower.Plus || item.Multiplier < lower.Multiplier)
+                        errors.Add($"{where}: worse than the lower tier «{lower.Name}»");
+                if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.Equipment && l.Index == i))
+                    errors.Add($"Shop: no lot sells Equipment.Items[{i}] «{item.Name}»");
             }
         }
 

@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Reflection;
+using EquipmentScripts;
 using GameFlowScripts;
 using GameStartupScripts;
 using UnityEditor;
@@ -68,6 +69,8 @@ namespace StateDebugger
                 EditorGUILayout.LabelField("Additives", string.Join("  ",
                     context.Run.Additives.Items.Select((a, i) => $"{a.Name} ×{stock.Additives[i]}")));
                 if (day != null && day.Refused > 0) EditorGUILayout.LabelField("Refused today", day.Refused.ToString());
+                EditorGUILayout.LabelField("Equipment", place.Equipment.Count == 0 ? "the cafe's own"
+                    : string.Join(", ", place.Equipment.OrderBy(kv => kv.Key).Select(kv => context.Run.Equipment.Items[kv.Value].Name)));
                 var run = context.RunMechanic.Run;
                 EditorGUILayout.LabelField("Card file", $"{run.Cards.Count} cards + {run.BlankCards} blank / {run.RegularsCap}");
                 foreach (var card in run.Cards)

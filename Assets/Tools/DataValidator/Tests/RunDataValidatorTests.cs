@@ -184,6 +184,23 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void EquipmentNotSoldInTheShop_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Equipment.Items.Add(new EquipmentScripts.EquipmentDescription { Name = "Темпер б/у", Tier = 1, Plus = 2f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("no lot sells Equipment.Items[0]")));
+        }
+
+        [Test]
+        public void EquipmentHigherTierWorseThanLower_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Equipment.Items.Add(new EquipmentScripts.EquipmentDescription { Name = "Темпер б/у", Tier = 1, Plus = 3f });
+            _run.Equipment.Items.Add(new EquipmentScripts.EquipmentDescription { Name = "Темпер новый", Tier = 2, Plus = 2f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("worse than the lower tier «Темпер б/у»")));
+        }
+
+        [Test]
         public void MoreLotsThanShopSlots_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

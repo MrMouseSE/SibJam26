@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using EquipmentScripts;
 using StationScripts.PantryScripts;
 
 namespace RunScripts
@@ -17,7 +18,8 @@ namespace RunScripts
         public float Hype = 50f;
         public float LastReceiptTotal;
         public readonly Dictionary<string, int> Stamps = new();
-        public readonly List<string> Equipment = new();
+        /// <summary>Equipment bought for this cafe: piece → index in EquipmentSettings.Items (EquipmentMechanic).</summary>
+        public readonly Dictionary<EquipmentPiece, int> Equipment = new();
 
         /// <summary>Coffee, milk and compliments left this week (RunMechanic.StartWeek fills the start stock).</summary>
         public readonly PantryStock Stock = new();

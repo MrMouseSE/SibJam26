@@ -31,8 +31,9 @@ catalog.Add(new ShopLot { Name = "Шоколадки", Kind = ShopLotKind.Chocol
     Sprite = AssetDatabase.LoadAssetAtPath<Sprite>(Serve + "Compliment_Chocolate.png") });
 
 run.Shop ??= new ShopSettings();
-// guest cards and card file slots are set by Tools/Data/regulars.cs, additives by Tools/Data/additives.cs: keep them
-catalog.AddRange(run.Shop.Catalog.Where(l => l.Kind is ShopLotKind.GuestCard or ShopLotKind.CardFileSlot or ShopLotKind.Additive));
+// guest cards and card file slots are set by Tools/Data/regulars.cs, additives by Tools/Data/additives.cs,
+// equipment by Tools/Data/equipment.cs: keep them
+catalog.AddRange(run.Shop.Catalog.Where(l => l.Kind is ShopLotKind.GuestCard or ShopLotKind.CardFileSlot or ShopLotKind.Additive or ShopLotKind.Equipment));
 run.Shop.Catalog = catalog;
 run.Shop.LotsPerEvening = LotsPerEvening;
 EditorUtility.SetDirty(run);

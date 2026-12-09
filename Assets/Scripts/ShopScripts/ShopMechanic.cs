@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using EquipmentScripts;
 using PointerScripts;
 using RegularsScripts;
 using RunScripts;
@@ -68,16 +69,23 @@ namespace ShopScripts
             _ => lot.Price
         };
 
-        /// <summary>A card needs room in the card file; a slot, a card file below RegularsSettings.MaxCap.</summary>
-        public static bool HasRoomFor(RunDescription d, RunState run, ShopLot lot) => lot.Kind switch
+        /// <summary>
+        /// A card needs room in the card file; a slot, a card file below RegularsSettings.MaxCap; equipment, a higher tier
+        /// than the cafe has.
+        /// </summary>
+        public static bool HasRoomFor(RunDescription d, RunState run, PlaceState place, ShopLot lot) => lot.Kind switch
         {
             ShopLotKind.GuestCard => RegularsMechanic.HasRoom(run),
             ShopLotKind.CardFileSlot => run.RegularsCap < d.Regulars.MaxCap,
+            ShopLotKind.Equipment => EquipmentMechanic.IsUpgrade(d.Equipment, place, lot.Index),
             _ => true
         };
 
+        /// <summary>Why a lot cannot be bought though there is money: the shop slot shows it instead of the price.</summary>
+        public static string NoRoomText(ShopLot lot) => lot.Kind == ShopLotKind.Equipment ? "уже есть" : "нет места";
+
         public static bool CanBuy(RunDescription d, RunState run, PlaceState place, ShopOffer offer, int index) =>
-            !offer.Bought[index] && place.Wallet >= Price(offer.Lots[index], run) && HasRoomFor(d, run, offer.Lots[index]);
+            !offer.Bought[index] && place.Wallet >= Price(offer.Lots[index], run) && HasRoomFor(d, run, place, offer.Lots[index]);
 
         /// <summary>Pays from the wallet; adds the portions to the stock, a blank card or a card file slot to the run.</summary>
         public static void Buy(RunDescription d, RunState run, PlaceState place, ShopOffer offer, int index)
@@ -102,9 +110,14 @@ namespace ShopScripts
                     run.RegularsCap++;
                     run.CapBought++;
                     break;
+                case ShopLotKind.Equipment: EquipmentMechanic.Install(d.Equipment, place, lot.Index); break;
                 default: throw new ArgumentOutOfRangeException(nameof(lot.Kind), lot.Kind, null);
             }
         }
+
+        /// <summary>Portions for the stock (coffee, milk, compliments, additives), not a card, a slot or equipment.</summary>
+        public static bool IsIngredient(ShopLot lot) =>
+            lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot or ShopLotKind.Equipment);
 
         /// <summary>The control of a lot slot on the shop screen.</summary>
         public static ControlId LotControl(int index) => ControlId.ShopLot0 + index;
@@ -118,10 +131,11 @@ namespace ShopScripts
 
         /// <summary>
         /// The bot's next purchase: the cheapest affordable lot of a kind it needs (an ingredient that runs low, a blank card
-        /// when it has none, a slot when the card file is full), ingredients first; or Close.
-        /// Used by auto-play and the Balance Simulator, so both shop the same way.
+        /// when it has none, a slot when the card file is full, an upgrade of equipment), ingredients first; or Close.
+        /// Used by auto-play and the Balance Simulator, so both shop the same way; the simulator turns equipment off to
+        /// compare (buysEquipment).
         /// </summary>
-        public static int BotChoice(RunDescription d, RunState run, PlaceState place, ShopOffer offer)
+        public static int BotChoice(RunDescription d, RunState run, PlaceState place, ShopOffer offer, bool buysEquipment = true)
         {
             var best = Close;
             var bestIngredient = false;
@@ -129,7 +143,8 @@ namespace ShopScripts
             {
                 var lot = offer.Lots[i];
                 if (!CanBuy(d, run, place, offer, i) || !BotNeeds(run, place.Stock, lot)) continue;
-                var ingredient = lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot);
+                if (lot.Kind == ShopLotKind.Equipment && !buysEquipment) continue;
+                var ingredient = IsIngredient(lot);
                 if (!ingredient && !BotOnPace(d, place, Price(lot, run))) continue;
                 if (best == Close || ingredient && !bestIngredient ||
                     ingredient == bestIngredient && Price(lot, run) < Price(offer.Lots[best], run))
@@ -143,9 +158,9 @@ namespace ShopScripts
         }
 
         /// <summary>
-        /// The bot buys a card or a card file slot only if the wallet stays on pace for the buyout by the end of the week:
-        /// their price grows over the run, and a failed week rolls the card file back, so buying regardless of the pace
-        /// spends every retry on the same cards.
+        /// The bot buys a card, a card file slot or equipment only if the wallet stays on pace for the buyout by the end of
+        /// the week: card prices grow over the run, a failed week rolls the card file back and takes the equipment away,
+        /// so buying regardless of the pace spends every retry on the same things.
         /// </summary>
         public static bool BotOnPace(RunDescription d, PlaceState place, int price) =>
             place.Wallet - price >= (float)place.BuyoutPrice * place.Day / d.DaysPerWeek;
@@ -159,6 +174,7 @@ namespace ShopScripts
             ShopLotKind.Additive => stock.Additives[lot.Index] < BotAdditiveBelow,
             ShopLotKind.GuestCard => run.BlankCards == 0,
             ShopLotKind.CardFileSlot => !RegularsMechanic.HasRoom(run) && run.BlankCards == 0,
+            ShopLotKind.Equipment => true, // CanBuy: only an upgrade
             _ => throw new ArgumentOutOfRangeException(nameof(lot.Kind), lot.Kind, null)
         };
     }

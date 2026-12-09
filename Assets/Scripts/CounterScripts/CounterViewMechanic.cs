@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using EquipmentScripts;
 using HypeScripts;
 using QueueScripts;
 using RegularsScripts;
@@ -52,7 +53,8 @@ namespace CounterScripts
                             $"Касса {place.Wallet}/{place.BuyoutPrice}\n" +
                             $"Хайп {place.Hype:0} · {band.Name} ×{band.PayMultiplier:0.##} · очередь {day.Queue.Count} · ушли {day.GuestsLeft}\n" +
                             $"Картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap}" + (run.BlankCards > 0 ? $" · бланков {run.BlankCards}" : "") +
-                            (run.Cards.Count > 0 ? $" · приглашений {RegularsMechanic.InvitesLeft(_run, day)}" : "");
+                            (run.Cards.Count > 0 ? $" · приглашений {RegularsMechanic.InvitesLeft(_run, day)}" : "") +
+                            (place.Equipment.Count > 0 ? "\n" + EquipmentMechanic.Describe(_run.Equipment, place) : "");
         }
 
         public void ShowQueue(IReadOnlyList<Guest> queue)

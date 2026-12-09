@@ -18,7 +18,10 @@ namespace ShopScripts
         CardFileSlot,
 
         /// <summary>Portions of one additive (PantryStock.Additives[Index]).</summary>
-        Additive
+        Additive,
+
+        /// <summary>A piece of equipment for this cafe (EquipmentSettings.Items[Index]); only an upgrade can be bought.</summary>
+        Equipment
     }
 
     /// <summary>One item of the shop catalog: a pack of portions of one jar / carton / compliment, a guest card, a card file slot.</summary>
@@ -28,7 +31,7 @@ namespace ShopScripts
         public string Name;
         public ShopLotKind Kind;
 
-        /// <summary>Index in PantrySettings.Jars / Milks or AdditiveSettings.Items (ignored for the rest).</summary>
+        /// <summary>Index in PantrySettings.Jars / Milks, AdditiveSettings.Items or EquipmentSettings.Items (ignored for the rest).</summary>
         public int Index;
 
         /// <summary>Portions of a jar / carton / compliment; cards and slots are bought one at a time.</summary>

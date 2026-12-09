@@ -43,6 +43,7 @@ namespace RunScripts
         public ShopSettings Shop = new();
         public RegularsSettings Regulars = new();
         public AdditiveSettings Additives = new();
+        public EquipmentScripts.EquipmentSettings Equipment = new();
 
         /// <summary>Throwing the portafilter, the cup or the pitcher into the bin.</summary>
         public int TrashTicks = 1;

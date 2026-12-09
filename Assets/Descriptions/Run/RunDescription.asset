@@ -614,6 +614,102 @@ MonoBehaviour:
       PriceStep: 0
       Weight: 0.5
       Sprite: {fileID: 21300000, guid: 9d4aa2b41d4b69f45b8631e8dba0c286, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u0431/\u0443 +3"
+      Kind: 7
+      Index: 0
+      Portions: 0
+      Price: 40
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: c06859ae090fa0e498c00a9a9c75a444, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u043D\u043E\u0432\u0430\u044F +5"
+      Kind: 7
+      Index: 1
+      Portions: 0
+      Price: 80
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 356ae8ea2aba9c848a45839006977bed, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u043F\u0440\u043E\u0444. +6"
+      Kind: 7
+      Index: 2
+      Portions: 0
+      Price: 160
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 9aa8db1b11afeba42862fe8e0782eed0, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u0431/\u0443 +3"
+      Kind: 7
+      Index: 3
+      Portions: 0
+      Price: 50
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 806d5329243091a4ca46fbf562d70d6f, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u043D\u043E\u0432\u0430\u044F +5"
+      Kind: 7
+      Index: 4
+      Portions: 0
+      Price: 100
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 9f48b66d2ee787b42bce18d76ba973bb, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u043F\u0440\u043E\u0444. +6"
+      Kind: 7
+      Index: 5
+      Portions: 0
+      Price: 200
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 7a3af00af7c59ac4abd14d3274b51d2d, type: 3}
+    - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u0431/\u0443 +3"
+      Kind: 7
+      Index: 6
+      Portions: 0
+      Price: 30
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: f631892b9e9cacb41820105bc901fc51, type: 3}
+    - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u043D\u043E\u0432\u044B\u0439 +5"
+      Kind: 7
+      Index: 7
+      Portions: 0
+      Price: 60
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: f0f71121e7c305f4c851ac797e713359, type: 3}
+    - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u043F\u0440\u043E\u0444. +6"
+      Kind: 7
+      Index: 8
+      Portions: 0
+      Price: 120
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 63bad9d75eee7c04a822f74c8211267f, type: 3}
+    - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u0431/\u0443 +3"
+      Kind: 7
+      Index: 9
+      Portions: 0
+      Price: 30
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 088d7dc6042f38448bf75b41a2f47d75, type: 3}
+    - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u043D\u043E\u0432\u044B\u0439 +5"
+      Kind: 7
+      Index: 10
+      Portions: 0
+      Price: 60
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 531c5947a08cb324093e563818e8942f, type: 3}
+    - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u043F\u0440\u043E\u0444. +6"
+      Kind: 7
+      Index: 11
+      Portions: 0
+      Price: 120
+      PriceStep: 0
+      Weight: 0.1
+      Sprite: {fileID: 21300000, guid: 415e162d151ab114bb1d5005d8fc411d, type: 3}
     LotsPerEvening: 6
   Regulars:
     VisitChance: 0.8
@@ -680,5 +776,79 @@ MonoBehaviour:
     MissingPenalty: 5
     WrongPenalty: 3
     Ticks: 1
+  Equipment:
+    Items:
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u0431/\u0443"
+      Piece: 0
+      Tier: 1
+      Plus: 3
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: c06859ae090fa0e498c00a9a9c75a444, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u043D\u043E\u0432\u0430\u044F"
+      Piece: 0
+      Tier: 2
+      Plus: 5
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: 356ae8ea2aba9c848a45839006977bed, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u043F\u0440\u043E\u0444."
+      Piece: 0
+      Tier: 3
+      Plus: 6
+      Multiplier: 1.1
+      Sprite: {fileID: 21300000, guid: 9aa8db1b11afeba42862fe8e0782eed0, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u0431/\u0443"
+      Piece: 1
+      Tier: 1
+      Plus: 3
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: 806d5329243091a4ca46fbf562d70d6f, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u043D\u043E\u0432\u0430\u044F"
+      Piece: 1
+      Tier: 2
+      Plus: 5
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: 9f48b66d2ee787b42bce18d76ba973bb, type: 3}
+    - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u043F\u0440\u043E\u0444."
+      Piece: 1
+      Tier: 3
+      Plus: 6
+      Multiplier: 1.1
+      Sprite: {fileID: 21300000, guid: 7a3af00af7c59ac4abd14d3274b51d2d, type: 3}
+    - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u0431/\u0443"
+      Piece: 2
+      Tier: 1
+      Plus: 3
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: f631892b9e9cacb41820105bc901fc51, type: 3}
+    - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u043D\u043E\u0432\u044B\u0439"
+      Piece: 2
+      Tier: 2
+      Plus: 5
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: f0f71121e7c305f4c851ac797e713359, type: 3}
+    - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u043F\u0440\u043E\u0444."
+      Piece: 2
+      Tier: 3
+      Plus: 6
+      Multiplier: 1.1
+      Sprite: {fileID: 21300000, guid: 63bad9d75eee7c04a822f74c8211267f, type: 3}
+    - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u0431/\u0443"
+      Piece: 3
+      Tier: 1
+      Plus: 3
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: 088d7dc6042f38448bf75b41a2f47d75, type: 3}
+    - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u043D\u043E\u0432\u044B\u0439"
+      Piece: 3
+      Tier: 2
+      Plus: 5
+      Multiplier: 1
+      Sprite: {fileID: 21300000, guid: 531c5947a08cb324093e563818e8942f, type: 3}
+    - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u043F\u0440\u043E\u0444."
+      Piece: 3
+      Tier: 3
+      Plus: 6
+      Multiplier: 1.1
+      Sprite: {fileID: 21300000, guid: 415e162d151ab114bb1d5005d8fc411d, type: 3}
   TrashTicks: 1
   RefuseTicks: 1

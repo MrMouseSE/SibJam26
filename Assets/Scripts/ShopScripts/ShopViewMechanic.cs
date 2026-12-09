@@ -60,9 +60,9 @@ namespace ShopScripts
                 slot.Icon.color = sold ? SlotSold : Color.white;
                 slot.Back.color = sold ? SlotSold : SlotBack;
                 var price = ShopMechanic.Price(lot, run);
-                var room = ShopMechanic.HasRoomFor(_run, run, lot);
+                var room = ShopMechanic.HasRoomFor(_run, run, place, lot);
                 slot.Name.text = lot.Portions > 0 ? $"{lot.Name} ×{lot.Portions}" : lot.Name;
-                slot.Price.text = sold ? "куплено" : room ? price.ToString() : "нет места";
+                slot.Price.text = sold ? "куплено" : room ? price.ToString() : ShopMechanic.NoRoomText(lot);
                 slot.Price.color = sold || room && place.Wallet >= price ? PriceOk : PriceTooDear;
             }
         }

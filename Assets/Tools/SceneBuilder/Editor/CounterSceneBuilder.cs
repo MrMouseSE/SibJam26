@@ -272,6 +272,7 @@ namespace SceneBuilder
                     var serve = BuildServeStation(ct, -10.8f + i * (21.6f / 7f), -6.5f);
                     stations.Add(serve);
                     stations.Add(BuildWaterStation(ct, serve.GetComponent<BoxCollider>()));
+                    stations.Add(BuildTrashStation(ct, -10.8f + (i - 0.45f) * (21.6f / 7f), -6.5f)); // between the latte spot and serving
                     continue;
                 }
 
@@ -283,6 +284,8 @@ namespace SceneBuilder
                 "", 3.2f, TextAlignmentOptions.TopLeft, new Color(0.15f, 0.1f, 0.05f), 21);
             var receipt = Text("Receipt", ct, new Vector3(-9.6f, 2.0f, -0.15f), new Vector2(4.6f, 5.2f),
                 "", 3.0f, TextAlignmentOptions.TopLeft, Color.black, 21);
+
+            stations.Add(BuildRefuseButton(ct));
 
             // HUD
             Rect("HudPanel", ct, new Vector3(-8.6f, 6.3f, -0.1f), new Vector2(7.4f, 2.4f), new Color(0f, 0f, 0f, 0.55f), 20);
@@ -316,7 +319,7 @@ namespace SceneBuilder
 
             var pantryView = BuildPantryView(ct, pantryItems, pantryCounts, tools);
 
-            var serveView = BuildServeView(ct, tools);
+            var serveView = BuildServeView(ct, tools, run);
 
             var shopView = BuildShopView(ct);
 
@@ -1374,6 +1377,63 @@ namespace SceneBuilder
         }
 
         /// <summary>
+        /// The trash bin on the counter: the portafilter, the cup or the pitcher dropped into it is emptied (TrashScripts).
+        /// A drop target only: a click does nothing (CarryRules.StartsByDrop).
+        /// </summary>
+        private static StationViewContainer BuildTrashStation(Transform ct, float bx, float by)
+        {
+            const float width = 0.9f;
+            var sprite = LoadSprite("Assets/Content/Textures/Sprites/Items/Extras/Trash_Open.png");
+            var scale = width / sprite.bounds.size.x;
+            var height = sprite.bounds.size.y * scale;
+
+            var st = new GameObject("Station_Trash");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(bx, by, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Trash;
+
+            var bin = SpriteObject("Bin", st.transform, new Vector3(0f, -sprite.bounds.min.y * scale, 0f), sprite, scale, 12);
+            var col = st.AddComponent<BoxCollider>();
+            col.center = new Vector3(0f, height / 2f, 0f);
+            col.size = new Vector3(width + 0.3f, height + 0.3f, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Trash;
+            sv.Body = bin;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, -0.35f, -0.03f), new Vector2(1.5f, 0.6f),
+                StationTitles.Title(StationId.Trash), 2.4f, TextAlignmentOptions.Center, Color.white, 12);
+            return sv;
+        }
+
+        /// <summary>
+        /// "Отказать гостю" under the ticket: a click sends the guest at the counter away without a drink. Placeholder: a
+        /// paper-white rectangle with dark red text (Docs/MissingAssets.md); dimmed while nobody is at the counter.
+        /// </summary>
+        private static StationViewContainer BuildRefuseButton(Transform ct)
+        {
+            var st = new GameObject("Station_Refuse");
+            st.transform.SetParent(ct, false);
+            st.transform.localPosition = new Vector3(-9.6f, -1.4f, -0.12f);
+            var target = st.AddComponent<ClickTarget>();
+            target.Kind = ClickTargetKind.Station;
+            target.Station = StationId.Refuse;
+
+            var size = new Vector2(2.8f, 0.7f); // narrow: the grinder hopper starts right of it
+            var body = Rect("Button", st.transform, Vector3.zero, size, Color.white, 20);
+            var col = st.AddComponent<BoxCollider>();
+            col.size = new Vector3(size.x, size.y, 0.2f);
+
+            var sv = st.AddComponent<StationViewContainer>();
+            sv.Station = StationId.Refuse;
+            sv.Body = body;
+            sv.Label = Text("Label", st.transform, new Vector3(0f, 0f, -0.03f), new Vector2(2.7f, 0.65f),
+                "Отказать гостю", 2.8f, TextAlignmentOptions.Center, new Color(0.55f, 0.1f, 0.1f), 21);
+            return sv;
+        }
+
+        /// <summary>
         /// The water carafe above the serving station: a click pours water instead of the order. Placeholder: the empty
         /// latte glass tinted blue (Docs/MissingAssets.md).
         /// </summary>
@@ -1429,7 +1489,7 @@ namespace SceneBuilder
         }
 
         /// <summary>The serving panel: tray, saucer, cup, spoon, cookie, chocolate, the guest target.</summary>
-        private static ServeViewContainer BuildServeView(Transform ct, EspressoToolsContainer tools)
+        private static ServeViewContainer BuildServeView(Transform ct, EspressoToolsContainer tools, RunDescription run)
         {
             var go = new GameObject("ServeView");
             go.transform.SetParent(ct, false);
@@ -1477,6 +1537,22 @@ namespace SceneBuilder
             var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
+            // the additives above the tray, each fitted into a 0.55 x 0.8 box, "×N" under it
+            var additives = new List<DragItem>();
+            var additiveCounts = new List<TMP_Text>();
+            for (var i = 0; i < run.Additives.Items.Count; i++)
+            {
+                var a = run.Additives.Items[i];
+                var size = a.Sprite.bounds.size;
+                var width = size.x * Mathf.Min(0.55f / size.x, 0.8f / size.y);
+                var x = -0.25f + i * 0.75f;
+                var item = DragSprite($"Additive_{i}", rt, new Vector3(x, 1.75f, -0.02f), a.Sprite, width, 48 + i, DragItemKind.Additive);
+                item.Index = i;
+                additives.Add(item);
+                additiveCounts.Add(Text($"AdditiveCount_{i}", rt, new Vector3(x, 1.2f, -0.03f), new Vector2(0.7f, 0.35f), "×0", 2.0f,
+                    TextAlignmentOptions.Center, Color.white, 47));
+            }
+
             // the guest at the counter: the saucer flies to GuestPoint, an invisible target over the guest catches the drop
             var guestWorld = ct.TransformPoint(new Vector3(-1.8f, Waist(1f) + 0.45f * GuestHeight, -0.35f));
             var guestPoint = new GameObject("GuestPoint");
@@ -1501,11 +1577,14 @@ namespace SceneBuilder
             view.Chocolate = chocolate;
             view.CookieCount = cookieCount;
             view.ChocolateCount = chocolateCount;
+            view.Additives = additives;
+            view.AdditiveCounts = additiveCounts;
             view.Hint = hint;
             view.TrayCenter = trayCenter.transform;
             view.Reach = 0.5f * saucerWidth * 0.8f;
             view.SpoonOffset = new Vector3(0.32f * sw, 0f, 0f);
             view.ComplimentOffset = new Vector3(-0.3f * sw, -0.18f * sw, 0f);
+            view.AdditiveOffset = new Vector3(-0.36f * sw, 0.12f * sw, 0f);
             view.GuestPoint = guestPoint.transform;
             root.SetActive(false);
             EditorUtility.SetDirty(view);

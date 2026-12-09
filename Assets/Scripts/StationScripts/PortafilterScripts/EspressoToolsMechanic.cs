@@ -31,5 +31,31 @@ namespace StationScripts.PortafilterScripts
             foreach (var item in new[] { c.Portafilter, c.Tamper, c.Cup, c.Pitcher })
                 if (_drag.Component.Grabbed != item) _drag.Release(item);
         }
+
+        /// <summary>Thrown into the bin: the portafilter, the cup or the pitcher is empty and glides back to its rest spot.</summary>
+        public void Empty(DragItem item, DrinkRecipe order)
+        {
+            var c = _component.Container;
+            if (item == c.Portafilter)
+            {
+                c.Portafilter.Renderer.sprite = c.PortafilterEmpty;
+                c.Portafilter.Home = c.PortafilterRest.position;
+            }
+            else if (item == c.Cup)
+            {
+                DragMechanic.SetSprite(c.Cup, order.CupEmpty);
+                c.Cup.Home = c.CupRest.position;
+            }
+            else if (item == c.Pitcher)
+            {
+                c.Pitcher.Home = c.PitcherRest.position; // its sprite follows the drink (PantryViewMechanic.ShowDrink)
+            }
+            else
+            {
+                throw new System.ArgumentException($"Not a tool that can be emptied: {item.name}", nameof(item));
+            }
+
+            _drag.Release(item);
+        }
     }
 }

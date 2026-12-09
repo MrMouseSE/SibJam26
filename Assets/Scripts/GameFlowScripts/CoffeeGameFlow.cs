@@ -46,7 +46,7 @@ namespace GameFlowScripts
                     await Shift(ct);
                     var day = _game.ActionClock.Day;
                     var report = new DayReport(day.CustomersServed, day.Satisfied, day.WaterServed, day.GuestsLeft,
-                        run.Place.Wallet - walletBefore);
+                        run.Place.Wallet - walletBefore, day.Refused);
                     Stages.Stage(GameStates.EndOfDay);
                     boughtOut = run.EndDay();                      // buyout is checked at the end of the day
                     if (ShopMechanic.IsOpenTonight(boughtOut, run.IsWeekOver))
@@ -152,7 +152,7 @@ namespace GameFlowScripts
             _game.CounterViewMechanic.ShowChooseGuest();
             var guest = await _game.OrderStation.ChooseGuest(day.Queue, ct);   // the player clicks a guest in the line
             _game.Queue.TakeToCounter(day, guest);                              // the guest is frozen at the counter
-            var drink = new DrinkInProgress(guest.Order);
+            var drink = new DrinkInProgress(guest.Order, guest.Additive);
             _game.EspressoToolsMechanic.ResetForDrink(guest.Order); // every drink starts with the tools in place
             _game.CounterViewMechanic.ShowGuestAtCounter(guest);
             PassTicks(1);
@@ -160,15 +160,26 @@ namespace GameFlowScripts
             _game.PantryViewMechanic.ShowDrink(drink);
 
             Stages.Stage(GameStates.Prepare);
-            while (!drink.IsServed)
+            while (!drink.IsFinished)
             {
-                var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool
+                var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool, drops an item, throws one away or refuses
                 var result = await station.Use(drink, ct);                   // the mini-game; coffee and milk spend the stock
                 PassTicks(result.Ticks);
-                drink.Apply(station.Id, result);                             // water instead: the cup is poured out
+                drink.Apply(station.Id, result);                             // water instead: the cup is poured out; the bin undoes steps
                 _game.CounterViewMechanic.ShowDrink(drink, guest);
                 _game.PantryViewMechanic.ShowDrink(drink);
                 _game.PantryViewMechanic.ShowStock(run.Place.Stock);
+            }
+
+            if (drink.IsRefused)
+            {
+                Stages.Stage(GameStates.Refused);
+                _game.Serving.Refuse(run.Place);                                 // no money, the hype drops
+                day.Refused++;
+                _game.CounterViewMechanic.ShowRefused(drink);
+                ShowHud();
+                _game.Queue.LeaveCounter(day);
+                return;
             }
 
             Stages.Stage(GameStates.Serve);

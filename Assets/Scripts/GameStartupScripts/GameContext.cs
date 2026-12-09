@@ -24,6 +24,8 @@ using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
 using StationScripts.WaterScripts;
+using StationScripts.TrashScripts;
+using StationScripts.RefuseScripts;
 
 namespace GameStartupScripts
 {
@@ -148,8 +150,11 @@ namespace GameStartupScripts
             Stations[StationId.Extract] = new ExtractStation(Pointer, DragMechanic, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic);
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,
-                ServeViewMechanic, FocusMechanic);
+                run.Additives, ServeViewMechanic, FocusMechanic);
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);
+            foreach (var id in new[] { StationId.TrashGrounds, StationId.TrashCup, StationId.TrashMilk })
+                Stations[id] = new TrashStation(id, Clock, DragMechanic, EspressoToolsMechanic, FocusMechanic, run.TrashTicks);
+            Stations[StationId.Refuse] = new RefuseStation(Clock, FocusMechanic, run.RefuseTicks);
             OrderStation = new ClickOrderStation(Pointer, Clock);
             Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic);
             ShopInput = new ClickShopInput(Pointer, Clock, run);
@@ -170,7 +175,7 @@ namespace GameStartupScripts
             Stations[StationId.LatteArt] = new StubStation(StationId.LatteArt, Clock, Run.StubStationQuality);
             Stations[StationId.PourMilk] = new StubStation(StationId.PourMilk, Clock, Run.StubStationQuality);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
-            Stations[StationId.Serve] = new StubStation(StationId.Serve, Clock, Run.StubStationQuality);
+            Stations[StationId.Serve] = new AutoServeStation(Clock, Run.Additives, () => RunMechanic.Place, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations, () => RunMechanic.Place.Stock);
             OrderStation = new StubOrderStation(Clock);
             ShopInput = new AutoShopInput(Run);

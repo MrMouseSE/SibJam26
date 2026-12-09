@@ -16,6 +16,7 @@ using StationScripts.LatteArtScripts;
 using StationScripts.PourMilkScripts;
 using StationScripts.PantryScripts;
 using StationScripts.WaterScripts;
+using StationScripts.AdditiveScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
 using StationScripts.TampScripts;
@@ -52,6 +53,8 @@ namespace BalanceSimulator
         public int Satisfied;
         public int Left;
         public int Water;        // guests served water: an ingredient of their order had run out
+        public int AdditivesAdded;   // the additive asked for was added
+        public int AdditivesMissing; // asked for, none left
         public int CoffeeUsed;   // portions
         public int MilkUsed;
         public int ShopSpent;    // money spent in the evening shop
@@ -108,6 +111,9 @@ namespace BalanceSimulator
 
         /// <summary>A sensible bot almost never runs out of ingredients: more water than this is a balance violation.</summary>
         public const float MaxWaterPercent = 5f;
+
+        /// <summary>Of the additives asked for, at most this share may be missing (none left in stock).</summary>
+        public const float MaxAdditiveMissingPercent = 10f;
 
         /// <summary>Level 2 within a week for 60–70% of level 1 cards (Docs/GameDesign.md), with room for the bots' noise.</summary>
         public const float MinLevelUpPercent = 50f;
@@ -209,7 +215,7 @@ namespace BalanceSimulator
 
                 var guest = Choose(bot, day.Queue, run.StubStationQuality);
                 queue.TakeToCounter(day, guest);
-                var drink = new DrinkInProgress(guest.Order);
+                var drink = new DrinkInProgress(guest.Order, guest.Additive);
                 PassTick(1, hype, queue, clock, place, stats);
                 if (!PantryMechanic.CanFinish(stock, drink))
                 {
@@ -318,6 +324,20 @@ namespace BalanceSimulator
                         if (compliment == Compliment.Cookie) PantryMechanic.Consume(stock, DragItemKind.Cookie, 0);
                         else if (compliment == Compliment.Chocolate) PantryMechanic.Consume(stock, DragItemKind.Chocolate, 0);
                         stepResult = PresentationMechanic.Evaluate(run.Serve, 1f, true, compliment);
+
+                        // every bot adds the additive the guest asked for while there is some (AutoServeStation.BotAdditive)
+                        var added = AutoServeStation.BotAdditive(stock, drink);
+                        if (added != AdditiveMechanic.None)
+                        {
+                            PantryMechanic.Consume(stock, DragItemKind.Additive, added);
+                            stats.AdditivesAdded++;
+                        }
+                        else if (drink.IsAsOrdered && drink.OrderedAdditive != AdditiveMechanic.None)
+                        {
+                            stats.AdditivesMissing++;
+                        }
+
+                        AdditiveMechanic.AddTo(stepResult, run.Additives, drink, added);
                     }
                     else
                     {
@@ -493,6 +513,13 @@ namespace BalanceSimulator
                 sb.AppendLine($"Regulars at the end of the run: avg {(float)levels.Count / results.Count:F1} cards, by level " +
                               string.Join(" / ", Enumerable.Range(1, run.Regulars.MaxLevel).Select(l =>
                                   $"L{l} {(float)levels.Count(x => x == l) / results.Count:F1}")) + ".");
+                var asked = all.Sum(s => s.AdditivesAdded + s.AdditivesMissing);
+                var missingPct = asked == 0 ? 0f : 100f * all.Sum(s => s.AdditivesMissing) / asked;
+                var allServed = all.Sum(s => s.Served);
+                sb.AppendLine($"Additives: asked with {(allServed == 0 ? 0f : 100f * asked / allServed):F0}% of drinks served, " +
+                              $"missing (none left) {missingPct:F1}% of those.");
+                if (missingPct > MaxAdditiveMissingPercent)
+                    violations.Add($"{bot}: additives run out ({missingPct:F1}% of the asked ones missing)");
                 sb.AppendLine();
                 sb.AppendLine("Ticks per hype band: " + string.Join(", ",
                     results.SelectMany(r => r.Places).SelectMany(s => s.TicksPerBand)

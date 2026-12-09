@@ -24,10 +24,23 @@ namespace StationScripts
         /// <summary>Every recipe step except serving and optional steps is done: the cup can go to the guest.</summary>
         public bool IsReadyToServe => Recipe.Steps.All(step => step == StationId.Serve || Done.Contains(step));
 
-        public DrinkInProgress(DrinkRecipe recipe)
+        /// <summary>The additive the guest asked for (index in AdditiveSettings.Items), -1 for none.</summary>
+        public readonly int OrderedAdditive;
+
+        /// <summary>The guest was refused: the drink is over without serving.</summary>
+        public bool IsRefused => Done.Contains(StationId.Refuse);
+
+        /// <summary>Served or refused: the guest leaves the counter.</summary>
+        public bool IsFinished => IsServed || IsRefused;
+
+        /// <summary>Every step applied so far with its result, in order: a discard rebuilds the drink from the rest.</summary>
+        private readonly List<(StationId Id, StationResult Result)> _steps = new();
+
+        public DrinkInProgress(DrinkRecipe recipe, int orderedAdditive = -1)
         {
             Order = recipe;
             Recipe = recipe;
+            OrderedAdditive = orderedAdditive;
             Receipt.Base = recipe.BasePrice;
         }
 
@@ -37,16 +50,37 @@ namespace StationScripts
             {
                 Recipe = result.SwitchTo;
                 Receipt.Base = Recipe.BasePrice;
-                Done.Clear();
-                Receipt.Lines.Clear();
-                Tags.Clear();
-                Values.Clear();
+                _steps.Clear();
+                Rebuild();
             }
 
+            if (result.Discard.Count > 0)
+            {
+                _steps.RemoveAll(s => result.Discard.Contains(s.Id));
+                Rebuild();
+            }
+
+            _steps.Add((id, result));
             Done.Add(id);
             Receipt.Lines.AddRange(result.Lines);
             Tags.AddRange(result.Tags);
             foreach (var pair in result.Values) Values[pair.Key] = pair.Value;
+        }
+
+        /// <summary>Done, receipt lines, tags and values again from the steps that are left.</summary>
+        private void Rebuild()
+        {
+            Done.Clear();
+            Receipt.Lines.Clear();
+            Tags.Clear();
+            Values.Clear();
+            foreach (var (id, result) in _steps)
+            {
+                Done.Add(id);
+                Receipt.Lines.AddRange(result.Lines);
+                Tags.AddRange(result.Tags);
+                foreach (var pair in result.Values) Values[pair.Key] = pair.Value;
+            }
         }
     }
 }

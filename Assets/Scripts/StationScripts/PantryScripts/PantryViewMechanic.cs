@@ -24,7 +24,7 @@ namespace StationScripts.PantryScripts
         public void ShowDrink(DrinkInProgress drink)
         {
             var c = _component.Container;
-            var active = drink != null && !drink.IsServed;
+            var active = drink != null && !drink.IsFinished;
             c.Hopper.sprite = active && drink.Done.Contains(StationId.TakeCoffee) ? c.HopperFull : c.HopperEmpty;
             SetPitcher(c, PitcherSprite(c, drink, active));
         }

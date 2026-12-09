@@ -14,6 +14,9 @@ namespace HypeScripts
         public float Satisfied = 4f;
         public float Disappointed = -6f;
         public float GuestLeft = -8f;
+
+        /// <summary>A guest refused at the counter: no crash of a high band, unlike a guest who leaves the line.</summary>
+        public float Refused = -8f;
         public float CrashTo = 60f;
     }
 }

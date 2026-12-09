@@ -18,6 +18,11 @@ namespace StationScripts
             StationId.Serve => "Подача",
             StationId.Water => "Вода",
             StationId.PourMilk => "Влить молоко",
+            StationId.Trash => "Мусорка",
+            StationId.TrashGrounds => "Выбросить кофе",
+            StationId.TrashCup => "Вылить чашку",
+            StationId.TrashMilk => "Вылить молоко",
+            StationId.Refuse => "Отказать",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
     }

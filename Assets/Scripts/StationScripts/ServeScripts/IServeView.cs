@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using PointerScripts;
@@ -8,8 +9,8 @@ namespace StationScripts.ServeScripts
     /// <summary>What the serving station needs from the screen.</summary>
     public interface IServeView
     {
-        /// <summary>Show the panel: compliment items visible by stock, "×N" labels, hint.</summary>
-        void Open(DrinkRecipe recipe, int cookies, int chocolates);
+        /// <summary>Show the panel: compliment and additive items visible by stock, "×N" labels, hint.</summary>
+        void Open(DrinkRecipe recipe, int cookies, int chocolates, IReadOnlyList<int> additives);
 
         /// <summary>The persistent cup snaps to the cup spot (Home too), shows the finished drink, is unlocked.</summary>
         void BringCup(Sprite sprite);
@@ -31,6 +32,8 @@ namespace StationScripts.ServeScripts
 
         /// <summary>Parent to the saucer at the compliment offset, above the saucer.</summary>
         void PlaceCompliment(DragItem item);
+        /// <summary>Parent to the saucer at the additive offset, next to the cup.</summary>
+        void PlaceAdditive(DragItem item);
 
         void ShowHint(string text);
 

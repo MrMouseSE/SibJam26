@@ -12,6 +12,9 @@ namespace PointerScripts
         Chocolate,
         Portafilter,
         Tamper,
-        Pitcher
+        Pitcher,
+
+        /// <summary>A syrup, sugar or spice by the serving tray; DragItem.Index is its place in AdditiveSettings.Items.</summary>
+        Additive
     }
 }

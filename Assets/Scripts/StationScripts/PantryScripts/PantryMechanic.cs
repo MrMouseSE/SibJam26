@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PointerScripts;
+using StationScripts.AdditiveScripts;
 using StationScripts.ServeScripts;
 
 namespace StationScripts.PantryScripts
@@ -35,9 +36,11 @@ namespace StationScripts.PantryScripts
         public static StationId TargetFor(DragItemKind kind) =>
             kind == DragItemKind.CoffeeJar ? StationId.Grind : StationId.Steam;
 
-        /// <summary>The start stock of a week: every jar and carton at its StartPortions, compliments from ServeSettings.</summary>
-        public static void FillStart(PantryStock stock, PantrySettings pantry, ServeSettings serve)
+        /// <summary>The start stock of a week: every jar, carton and additive at its StartPortions, compliments from ServeSettings.</summary>
+        public static void FillStart(PantryStock stock, PantrySettings pantry, ServeSettings serve, AdditiveSettings additives)
         {
+            stock.Additives.Clear();
+            foreach (var additive in additives.Items) stock.Additives.Add(additive.StartPortions);
             stock.Jars.Clear();
             foreach (var jar in pantry.Jars) stock.Jars.Add(jar.StartPortions);
             stock.Milks.Clear();
@@ -46,13 +49,14 @@ namespace StationScripts.PantryScripts
             stock.Chocolates = serve.StartChocolates;
         }
 
-        /// <summary>Portions of one item: a jar / carton by index, a compliment kind.</summary>
+        /// <summary>Portions of one item: a jar / carton / additive by index, a compliment kind.</summary>
         public static int Portions(PantryStock stock, DragItemKind kind, int index) => kind switch
         {
             DragItemKind.CoffeeJar => stock.Jars[index],
             DragItemKind.MilkCarton => stock.Milks[index],
             DragItemKind.Cookie => stock.Cookies,
             DragItemKind.Chocolate => stock.Chocolates,
+            DragItemKind.Additive => stock.Additives[index],
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a stock item")
         };
 
@@ -67,6 +71,7 @@ namespace StationScripts.PantryScripts
                 case DragItemKind.MilkCarton: stock.Milks[index]--; break;
                 case DragItemKind.Cookie: stock.Cookies--; break;
                 case DragItemKind.Chocolate: stock.Chocolates--; break;
+                case DragItemKind.Additive: stock.Additives[index]--; break;
             }
         }
 

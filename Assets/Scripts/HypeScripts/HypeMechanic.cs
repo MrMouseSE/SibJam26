@@ -44,6 +44,11 @@ namespace HypeScripts
             place.Hype = Mathf.Clamp(place.Hype + amount, 0f, 100f);
         }
 
+        public void OnRefused(PlaceState place)
+        {
+            place.Hype = Mathf.Clamp(place.Hype + _settings.Refused, 0f, 100f);
+        }
+
         public void OnGuestLeft(PlaceState place)
         {
             if (Band(place.Hype).LeaveCrashes) place.Hype = Mathf.Min(place.Hype, _settings.CrashTo);

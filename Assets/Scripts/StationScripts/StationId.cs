@@ -16,6 +16,21 @@ namespace StationScripts
         Water,
 
         /// <summary>Pour the steamed milk into the cup by hand (cappuccino, macchiato).</summary>
-        PourMilk
+        PourMilk,
+
+        /// <summary>The trash bin on the counter: the drop target; the step depends on the item thrown away.</summary>
+        Trash,
+
+        /// <summary>The portafilter into the bin: the grounds are lost (take coffee, grind, tamp again).</summary>
+        TrashGrounds,
+
+        /// <summary>The cup into the bin: the shot and the milk poured into it are lost.</summary>
+        TrashCup,
+
+        /// <summary>The pitcher into the bin: the milk is lost (take milk, steam again).</summary>
+        TrashMilk,
+
+        /// <summary>Refuse the guest at the counter: they leave without a drink, the hype drops.</summary>
+        Refuse
     }
 }

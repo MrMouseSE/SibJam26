@@ -168,6 +168,22 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void GuestsAskForAdditives_WithoutAny_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Guests.Add(new QueueScripts.GuestTypeInfo { Name = "Студент", AdditiveChance = 0.4f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Additives.Items is empty")));
+        }
+
+        [Test]
+        public void AdditiveNotSoldInTheShop_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Additives.Items.Add(new StationScripts.AdditiveScripts.AdditiveDescription { Name = "сахар", Plus = 2f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("no lot restocks Additives.Items[0]")));
+        }
+
+        [Test]
         public void MoreLotsThanShopSlots_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

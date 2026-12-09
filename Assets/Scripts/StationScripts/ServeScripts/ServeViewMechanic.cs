@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using GameFlowScripts;
@@ -12,6 +13,7 @@ namespace StationScripts.ServeScripts
         private const int CupOrder = 101;
         private const int SpoonOrder = 102;
         private const int ComplimentOrder = 103;
+        private const int AdditiveOrder = 104;
 
         private readonly ServeViewComponent _component;
         private readonly FrameClock _clock;
@@ -26,13 +28,15 @@ namespace StationScripts.ServeScripts
         public Vector3 TrayPoint => _component.Container.TrayCenter.position;
         public float SaucerReach => _component.Container.Reach;
 
-        /// <summary>The five items, to register in the DragMechanic.</summary>
+        /// <summary>The items of the panel, to register in the DragMechanic.</summary>
         public DragItem[] Items => _items;
 
         public void SetContainer(ServeViewContainer c)
         {
             _component.Container = c;
-            _items = new[] { c.Saucer, c.Cup, c.Spoon, c.Cookie, c.Chocolate };
+            var items = new List<DragItem> { c.Saucer, c.Cup, c.Spoon, c.Cookie, c.Chocolate };
+            items.AddRange(c.Additives);
+            _items = items.ToArray();
             foreach (var item in _items)
             {
                 var t = item.transform;
@@ -50,10 +54,17 @@ namespace StationScripts.ServeScripts
             c.Root.SetActive(false);
         }
 
-        public void Open(DrinkRecipe recipe, int cookies, int chocolates)
+        public void Open(DrinkRecipe recipe, int cookies, int chocolates, IReadOnlyList<int> additives)
         {
             var c = _component.Container;
             c.Root.SetActive(true);
+            for (var i = 0; i < c.Additives.Count; i++)
+            {
+                c.Additives[i].gameObject.SetActive(additives[i] > 0);
+                c.AdditiveCounts[i].gameObject.SetActive(additives[i] > 0);
+                c.AdditiveCounts[i].text = $"×{additives[i]}";
+            }
+
             c.Cookie.gameObject.SetActive(cookies > 0);
             c.Chocolate.gameObject.SetActive(chocolates > 0);
             c.CookieCount.gameObject.SetActive(cookies > 0);
@@ -92,6 +103,11 @@ namespace StationScripts.ServeScripts
         public void PlaceCompliment(DragItem item)
         {
             Attach(item, _component.Container.ComplimentOffset, ComplimentOrder);
+        }
+
+        public void PlaceAdditive(DragItem item)
+        {
+            Attach(item, _component.Container.AdditiveOffset, AdditiveOrder);
         }
 
         public void ShowHint(string text) => _component.Container.Hint.text = text;

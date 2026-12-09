@@ -152,6 +152,7 @@ MonoBehaviour:
     Satisfied: 4
     Disappointed: -6
     GuestLeft: -8
+    Refused: -8
     CrashTo: 60
   Queue:
     MaxLength: 6
@@ -163,6 +164,7 @@ MonoBehaviour:
     Weight: 1.2
     Patience: 18
     ExpectationBonus: -2
+    AdditiveChance: 0.25
     Sprites:
     - Customer01_Grandma
     - Customer02_Grandpa
@@ -186,6 +188,7 @@ MonoBehaviour:
     Weight: 1
     Patience: 16
     ExpectationBonus: 0
+    AdditiveChance: 0.25
     Sprites:
     - Customer03_ChatterboxWoman
     - Customer04_ChatterboxMan
@@ -209,6 +212,7 @@ MonoBehaviour:
     Weight: 1.3
     Patience: 9
     ExpectationBonus: 0
+    AdditiveChance: 0.15
     Sprites:
     - Customer05_OfficeWoman
     - Customer06_OfficeMan
@@ -232,6 +236,7 @@ MonoBehaviour:
     Weight: 1.3
     Patience: 12
     ExpectationBonus: -3
+    AdditiveChance: 0.4
     Sprites:
     - Customer07_StudentBoy
     - Customer08_StudentGirl
@@ -255,6 +260,7 @@ MonoBehaviour:
     Weight: 0.7
     Patience: 14
     ExpectationBonus: 5
+    AdditiveChance: 0.1
     Sprites:
     - Customer09_GourmetMan
     - Customer10_GourmetWoman
@@ -278,6 +284,7 @@ MonoBehaviour:
     Weight: 1
     Patience: 13
     ExpectationBonus: 1
+    AdditiveChance: 0.35
     Sprites:
     - Customer11_GossipWoman
     - Customer12_GossipMan
@@ -301,6 +308,7 @@ MonoBehaviour:
     Weight: 0.6
     Patience: 10
     ExpectationBonus: 4
+    AdditiveChance: 0.4
     Sprites:
     - Customer13_BloggerWoman
     - Customer14_BloggerMan
@@ -324,6 +332,7 @@ MonoBehaviour:
     Weight: 0.5
     Patience: 20
     ExpectationBonus: -1
+    AdditiveChance: 0.25
     Sprites:
     - Customer15_FriendMan
     - Customer16_FriendWoman
@@ -573,6 +582,38 @@ MonoBehaviour:
       PriceStep: 60
       Weight: 0.8
       Sprite: {fileID: 21300000, guid: 2914b70d54d85cc41a7dd2d01a06e6a4, type: 3}
+    - Name: "\u041A\u0430\u0440\u0430\u043C\u0435\u043B\u044C\u043D\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
+      Kind: 6
+      Index: 0
+      Portions: 6
+      Price: 30
+      PriceStep: 0
+      Weight: 0.5
+      Sprite: {fileID: 21300000, guid: c509a4ff3e0e6ff4ba18e65439bc740c, type: 3}
+    - Name: "\u0412\u0430\u043D\u0438\u043B\u044C\u043D\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
+      Kind: 6
+      Index: 1
+      Portions: 6
+      Price: 30
+      PriceStep: 0
+      Weight: 0.5
+      Sprite: {fileID: 21300000, guid: 8100a5c4c2dc7dd4a8f2270ba049a963, type: 3}
+    - Name: "\u0421\u0430\u0445\u0430\u0440"
+      Kind: 6
+      Index: 2
+      Portions: 10
+      Price: 15
+      PriceStep: 0
+      Weight: 0.5
+      Sprite: {fileID: 21300000, guid: 716d6b281534ca6448a70769012a0919, type: 3}
+    - Name: "\u041A\u043E\u0440\u0438\u0446\u0430"
+      Kind: 6
+      Index: 3
+      Portions: 8
+      Price: 20
+      PriceStep: 0
+      Weight: 0.5
+      Sprite: {fileID: 21300000, guid: 9d4aa2b41d4b69f45b8631e8dba0c286, type: 3}
     LotsPerEvening: 6
   Regulars:
     VisitChance: 0.8
@@ -618,3 +659,26 @@ MonoBehaviour:
       Name: "\u0421\u0430\u043D\u044F"
     - Sprite: Customer16_FriendWoman
       Name: "\u041B\u0435\u043D\u0430"
+  Additives:
+    Items:
+    - Name: "\u043A\u0430\u0440\u0430\u043C\u0435\u043B\u044C\u043D\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
+      Plus: 4
+      StartPortions: 5
+      Sprite: {fileID: 21300000, guid: c509a4ff3e0e6ff4ba18e65439bc740c, type: 3}
+    - Name: "\u0432\u0430\u043D\u0438\u043B\u044C\u043D\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
+      Plus: 4
+      StartPortions: 5
+      Sprite: {fileID: 21300000, guid: 8100a5c4c2dc7dd4a8f2270ba049a963, type: 3}
+    - Name: "\u0441\u0430\u0445\u0430\u0440"
+      Plus: 2
+      StartPortions: 6
+      Sprite: {fileID: 21300000, guid: 716d6b281534ca6448a70769012a0919, type: 3}
+    - Name: "\u043A\u043E\u0440\u0438\u0446\u0430"
+      Plus: 3
+      StartPortions: 5
+      Sprite: {fileID: 21300000, guid: 9d4aa2b41d4b69f45b8631e8dba0c286, type: 3}
+    MissingPenalty: 5
+    WrongPenalty: 3
+    Ticks: 1
+  TrashTicks: 1
+  RefuseTicks: 1

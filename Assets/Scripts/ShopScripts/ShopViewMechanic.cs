@@ -31,7 +31,8 @@ namespace ShopScripts
             var c = _component.Container;
             c.Root.SetActive(true);
             c.Report.text = $"День {place.Day} закончен, выручка {report.Income}\n" +
-                            $"Обслужено {report.Served}, довольны {report.Satisfied}, вода {report.Water}, ушли {report.Left}";
+                            $"Обслужено {report.Served}, довольны {report.Satisfied}, вода {report.Water}, ушли {report.Left}" +
+                            (report.Refused > 0 ? $", отказано {report.Refused}" : "");
             Show(offer, run, place);
         }
 

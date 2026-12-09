@@ -5,6 +5,7 @@ using QueueScripts;
 using RegularsScripts;
 using RunScripts;
 using StationScripts;
+using StationScripts.AdditiveScripts;
 using UnityEngine;
 
 namespace CounterScripts
@@ -89,8 +90,9 @@ namespace CounterScripts
         public void ShowDrink(DrinkInProgress drink, Guest guest)
         {
             View.Receipt.text = string.Empty;
-            var ticket = new StringBuilder(drink.Recipe.Name);
-            if (!drink.IsAsOrdered) ticket.Append($" вместо «{drink.Order.Name}»");
+            var ticket = new StringBuilder(drink.IsAsOrdered
+                ? AdditiveMechanic.OrderName(_run.Additives, drink.Recipe, drink.OrderedAdditive)
+                : $"{drink.Recipe.Name} вместо «{AdditiveMechanic.OrderName(_run.Additives, drink.Order, drink.OrderedAdditive)}»");
             foreach (var step in drink.Recipe.Steps)
             {
                 ticket.Append('\n').Append(drink.Done.Contains(step) ? "✓ " : "• ").Append(StationTitles.Title(step));
@@ -104,9 +106,21 @@ namespace CounterScripts
                 var id = station.Station;
                 if (id == StationId.LatteArt && drink.Recipe.Steps.Contains(StationId.PourMilk)) id = StationId.PourMilk; // the latte art spot is the pour spot
                 if (drink.Done.Contains(id)) station.Body.color = new Color(0.55f, 0.55f, 0.55f, 1f);
-                else if (drink.Recipe.Steps.Contains(id) || id == StationId.Water) station.Body.color = Color.white; // water is always at hand
+                else if (drink.Recipe.Steps.Contains(id) || AlwaysAtHand(id)) station.Body.color = Color.white;
                 else station.Body.color = new Color(1f, 1f, 1f, 0.35f);
             }
+        }
+
+        /// <summary>Water, the bin and the refusal are usable during any drink.</summary>
+        private static bool AlwaysAtHand(StationId id) => id is StationId.Water or StationId.Trash or StationId.Refuse;
+
+        /// <summary>The refused guest leaves: what they wanted, no money.</summary>
+        public void ShowRefused(DrinkInProgress drink)
+        {
+            View.Ticket.text = string.Empty;
+            View.Receipt.text = $"Отказ\n«{AdditiveMechanic.OrderName(_run.Additives, drink.Order, drink.OrderedAdditive)}»\n" +
+                                "Гость ушёл без напитка\nХайп падает";
+            View.Customer.enabled = false;
         }
 
         public void ShowReceipt(Receipt receipt, bool satisfied)
@@ -116,7 +130,7 @@ namespace CounterScripts
             foreach (var line in receipt.Lines)
             {
                 text.Append('\n');
-                if (line.Plus != 0f) text.Append($"{line.Label} +{line.Plus:0}");
+                if (line.Plus != 0f) text.Append($"{line.Label} {line.Plus:+0;-0}");
                 else if (line.Multiplier != 1f) text.Append($"{line.Label} ×{line.Multiplier:0.##}");
                 else text.Append(line.Label);
             }

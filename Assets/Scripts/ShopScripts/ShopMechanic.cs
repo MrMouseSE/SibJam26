@@ -25,6 +25,7 @@ namespace ShopScripts
         public const int BotMilkBelow = 8;
         public const int BotCookiesBelow = 4;
         public const int BotChocolatesBelow = 2;
+        public const int BotAdditiveBelow = 3;
 
         /// <summary>
         /// The shop opens in the evening only when the cafe was not bought out and the week goes on: money spent on the
@@ -92,6 +93,7 @@ namespace ShopScripts
                 case ShopLotKind.MilkCarton: stock.Milks[lot.Index] += lot.Portions; break;
                 case ShopLotKind.Cookie: stock.Cookies += lot.Portions; break;
                 case ShopLotKind.Chocolate: stock.Chocolates += lot.Portions; break;
+                case ShopLotKind.Additive: stock.Additives[lot.Index] += lot.Portions; break;
                 case ShopLotKind.GuestCard:
                     run.BlankCards++;
                     run.CardsBought++;
@@ -126,7 +128,7 @@ namespace ShopScripts
             for (var i = 0; i < offer.Lots.Count; i++)
             {
                 var lot = offer.Lots[i];
-                if (!CanBuy(d, run, place, offer, i) || !BotNeeds(run, place.Stock, lot.Kind)) continue;
+                if (!CanBuy(d, run, place, offer, i) || !BotNeeds(run, place.Stock, lot)) continue;
                 var ingredient = lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot);
                 if (!ingredient && !BotOnPace(d, place, Price(lot, run))) continue;
                 if (best == Close || ingredient && !bestIngredient ||
@@ -148,15 +150,16 @@ namespace ShopScripts
         public static bool BotOnPace(RunDescription d, PlaceState place, int price) =>
             place.Wallet - price >= (float)place.BuyoutPrice * place.Day / d.DaysPerWeek;
 
-        private static bool BotNeeds(RunState run, PantryStock stock, ShopLotKind kind) => kind switch
+        private static bool BotNeeds(RunState run, PantryStock stock, ShopLot lot) => lot.Kind switch
         {
             ShopLotKind.CoffeeJar => stock.Jars.Sum() < BotCoffeeBelow,
             ShopLotKind.MilkCarton => stock.Milks.Sum() < BotMilkBelow,
             ShopLotKind.Cookie => stock.Cookies < BotCookiesBelow,
             ShopLotKind.Chocolate => stock.Chocolates < BotChocolatesBelow,
+            ShopLotKind.Additive => stock.Additives[lot.Index] < BotAdditiveBelow,
             ShopLotKind.GuestCard => run.BlankCards == 0,
             ShopLotKind.CardFileSlot => !RegularsMechanic.HasRoom(run) && run.BlankCards == 0,
-            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+            _ => throw new ArgumentOutOfRangeException(nameof(lot.Kind), lot.Kind, null)
         };
     }
 }

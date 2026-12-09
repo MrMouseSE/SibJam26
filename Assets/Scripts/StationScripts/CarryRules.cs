@@ -16,6 +16,7 @@ namespace StationScripts
             if (item == DragItemKind.Portafilter && target == StationId.Extract) return StationId.Extract;
             if (item == DragItemKind.Cup && target == StationId.LatteArt) return StationId.LatteArt;
             if (item == DragItemKind.Cup && target == StationId.Serve) return StationId.Serve;
+            if (target == StationId.Trash) return TrashScripts.TrashMechanic.StepFor(item);
             return null;
         }
 
@@ -30,7 +31,8 @@ namespace StationScripts
         /// <summary>Steps that start only when their item is dropped on the station; a click does nothing (serving a water drink still starts by a click).</summary>
         public static bool StartsByDrop(StationId id, DrinkInProgress drink)
         {
-            if (id is StationId.Grind or StationId.Tamp or StationId.Extract or StationId.LatteArt or StationId.Steam) return true;
+            if (id is StationId.Grind or StationId.Tamp or StationId.Extract or StationId.LatteArt or StationId.Steam
+                or StationId.Trash) return true;
             return id == StationId.Serve && !drink.Recipe.Steps.Contains(StationId.Water);
         }
     }

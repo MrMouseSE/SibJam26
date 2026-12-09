@@ -1,5 +1,6 @@
 using RunScripts;
 using StationScripts;
+using StationScripts.AdditiveScripts;
 
 namespace QueueScripts
 {
@@ -14,6 +15,9 @@ namespace QueueScripts
 
         /// <summary>The card of a regular; null for a stranger.</summary>
         public readonly GuestCardState Card;
+
+        /// <summary>The additive asked for with the drink (index in AdditiveSettings.Items), AdditiveMechanic.None for none.</summary>
+        public int Additive = AdditiveMechanic.None;
 
         public Guest(GuestTypeInfo type, DrinkRecipe order, string sprite, int patience, float expectation,
             GuestCardState card = null)

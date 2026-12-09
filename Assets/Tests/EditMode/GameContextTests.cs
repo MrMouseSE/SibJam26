@@ -53,8 +53,10 @@ namespace Tests.EditMode
             Assert.IsInstanceOf<ClickCounterInput>(context.Counter);
             Assert.IsInstanceOf<ClickShopInput>(context.ShopInput);
             Assert.IsInstanceOf<ClickCardInput>(context.CardInput);
-            Assert.AreEqual(10, context.Stations.Count); // 9 recipe steps + water
+            Assert.AreEqual(14, context.Stations.Count); // 9 recipe steps + water + 3 ways to the bin + refusal
             Assert.IsInstanceOf<WaterStation>(context.Stations[StationId.Water]);
+            Assert.IsInstanceOf<StationScripts.TrashScripts.TrashStation>(context.Stations[StationId.TrashCup]);
+            Assert.IsInstanceOf<StationScripts.RefuseScripts.RefuseStation>(context.Stations[StationId.Refuse]);
 
             Assert.IsInstanceOf<GrindStation>(context.Stations[StationId.Grind]);
             Assert.IsInstanceOf<ExtractStation>(context.Stations[StationId.Extract]);

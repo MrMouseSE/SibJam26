@@ -51,5 +51,11 @@ namespace QueueScripts
             if (satisfied && perk != null && perk.Hype != 0f) _hype.Add(place, perk.Hype);
             return satisfied;
         }
+
+        /// <summary>The guest was refused at the counter: no money, the hype drops (HypeSettings.Refused).</summary>
+        public void Refuse(PlaceState place)
+        {
+            _hype.OnRefused(place);
+        }
     }
 }

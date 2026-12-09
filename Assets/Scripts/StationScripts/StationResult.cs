@@ -12,5 +12,8 @@ namespace StationScripts
 
         /// <summary>Another drink is made instead of the order: the cup is poured out, finished steps are lost.</summary>
         public DrinkRecipe SwitchTo;
+
+        /// <summary>Steps thrown away (the trash bin): they are undone with their receipt lines, tags and values.</summary>
+        public readonly List<StationId> Discard = new();
     }
 }

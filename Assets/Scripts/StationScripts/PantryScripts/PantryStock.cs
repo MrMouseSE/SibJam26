@@ -16,5 +16,8 @@ namespace StationScripts.PantryScripts
 
         public int Cookies;
         public int Chocolates;
+
+        /// <summary>Portions per additive, parallel to AdditiveSettings.Items.</summary>
+        public readonly List<int> Additives = new();
     }
 }

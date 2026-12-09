@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using HypeScripts;
 using RegularsScripts;
 using RunScripts;
+using StationScripts.AdditiveScripts;
 
 namespace QueueScripts
 {
@@ -86,7 +87,10 @@ namespace QueueScripts
             var perk = RegularsMechanic.Perk(_run, card);
             var order = RegularsMechanic.NextOrder(_run, card, place.Random);
             var expectation = _hype.Band(place.Hype).StartExpectation + type.ExpectationBonus + perk.Expectation;
-            var guest = new Guest(type, order, card.Sprite, type.Patience + perk.Patience, expectation, card);
+            var guest = new Guest(type, order, card.Sprite, type.Patience + perk.Patience, expectation, card)
+            {
+                Additive = AdditiveMechanic.Order(_run.Additives, type.AdditiveChance, place.Random)
+            };
             day.Queue.Add(guest);
             return guest;
         }
@@ -118,7 +122,10 @@ namespace QueueScripts
             var order = _run.Menu[place.Random.Range(0, _run.Menu.Count)];
             var sprite = free[index][place.Random.Range(0, free[index].Count)];
             var expectation = _hype.Band(place.Hype).StartExpectation + type.ExpectationBonus;
-            var guest = new Guest(type, order, sprite, type.Patience, expectation);
+            var guest = new Guest(type, order, sprite, type.Patience, expectation)
+            {
+                Additive = AdditiveMechanic.Order(_run.Additives, type.AdditiveChance, place.Random)
+            };
             day.Queue.Add(guest);
             return guest;
         }

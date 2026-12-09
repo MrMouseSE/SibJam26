@@ -17,6 +17,8 @@ namespace DataValidator
             if (run.DaysPerWeek <= 0) errors.Add("DaysPerWeek must be > 0");
             if (run.TicksPerShift <= 0) errors.Add("TicksPerShift must be > 0");
             if (run.StubStationQuality < 0) errors.Add("StubStationQuality must be >= 0");
+            if (run.TrashTicks < 0) errors.Add("TrashTicks must be >= 0");
+            if (run.RefuseTicks < 0) errors.Add("RefuseTicks must be >= 0");
 
             if (run.Places.Count == 0) errors.Add("Places is empty");
             for (var i = 0; i < run.Places.Count; i++)
@@ -45,6 +47,7 @@ namespace DataValidator
                 if (string.IsNullOrEmpty(g.Name)) errors.Add($"Guests[{i}]: Name is empty");
                 if (g.Weight <= 0) errors.Add($"{where}: Weight must be > 0");
                 if (g.Patience <= 0) errors.Add($"{where}: Patience must be > 0");
+                if (g.AdditiveChance < 0f || g.AdditiveChance > 1f) errors.Add($"{where}: AdditiveChance must be in [0, 1]");
                 if (g.Sprites.Count == 0) errors.Add($"{where}: Sprites is empty");
                 foreach (var s in g.Sprites)
                     if (!SpriteExists("Customers", s, "png")) errors.Add($"{where}: sprite '{s}' not found in Customers");
@@ -61,6 +64,7 @@ namespace DataValidator
             ValidateWater(run, errors);
             ValidateShop(run, errors);
             ValidateRegulars(run, errors);
+            ValidateAdditives(run, errors);
 
             return errors;
         }
@@ -131,6 +135,7 @@ namespace DataValidator
                 {
                     ShopLotKind.CoffeeJar => run.Pantry.Jars.Count,
                     ShopLotKind.MilkCarton => run.Pantry.Milks.Count,
+                    ShopLotKind.Additive => run.Additives.Items.Count,
                     _ => 1
                 };
                 if (lot.Index < 0 || lot.Index >= count) errors.Add($"{where}: Index {lot.Index} is out of range for {lot.Kind}");
@@ -389,6 +394,32 @@ namespace DataValidator
 
             if (h.CrashTo < 0 || h.CrashTo > 100) errors.Add("Hype.CrashTo must be in [0, 100]");
             if (h.FreeQueue < 0) errors.Add("Hype.FreeQueue must be >= 0");
+            if (h.Refused > 0) errors.Add("Hype.Refused must be <= 0 (a refusal never raises the hype)");
+        }
+
+        /// <summary>
+        /// Additives: a guest type that asks for them needs a non-empty list (AdditiveMechanic.Order picks from it); every
+        /// additive is named, drawn, tastes of something and can be restocked in the shop; the penalties are not rewards.
+        /// </summary>
+        private static void ValidateAdditives(RunDescription run, List<string> errors)
+        {
+            var a = run.Additives;
+            if (a.Items.Count == 0 && run.Guests.Any(g => g.AdditiveChance > 0f))
+                errors.Add("Additives.Items is empty, but some guest types ask for additives (AdditiveChance > 0)");
+            if (a.MissingPenalty < 0f) errors.Add("Additives.MissingPenalty must be >= 0");
+            if (a.WrongPenalty < 0f) errors.Add("Additives.WrongPenalty must be >= 0");
+            if (a.Ticks < 0) errors.Add("Additives.Ticks must be >= 0");
+            for (var i = 0; i < a.Items.Count; i++)
+            {
+                var item = a.Items[i];
+                var where = $"Additives.Items[{i}] «{item.Name}»";
+                if (string.IsNullOrEmpty(item.Name)) errors.Add($"Additives.Items[{i}]: Name is empty");
+                if (item.Plus <= 0f) errors.Add($"{where}: Plus must be > 0");
+                if (item.StartPortions < 0) errors.Add($"{where}: StartPortions must be >= 0");
+                if (item.Sprite == null) errors.Add($"{where}: Sprite is not set");
+                if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.Additive && l.Index == i))
+                    errors.Add($"Shop: no lot restocks Additives.Items[{i}] «{item.Name}»");
+            }
         }
 
         private static bool SpriteExists(string folder, string name, string extension) =>

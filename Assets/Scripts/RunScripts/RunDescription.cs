@@ -5,6 +5,7 @@ using QueueScripts;
 using RegularsScripts;
 using ShopScripts;
 using StationScripts;
+using StationScripts.AdditiveScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
@@ -41,6 +42,13 @@ namespace RunScripts
         public ServeSettings Serve = new();
         public ShopSettings Shop = new();
         public RegularsSettings Regulars = new();
+        public AdditiveSettings Additives = new();
+
+        /// <summary>Throwing the portafilter, the cup or the pitcher into the bin.</summary>
+        public int TrashTicks = 1;
+
+        /// <summary>Apologizing to a refused guest.</summary>
+        public int RefuseTicks = 1;
     }
 
     [Serializable]

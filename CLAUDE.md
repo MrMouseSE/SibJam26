@@ -30,6 +30,7 @@
 | `Docs/Items.md` | спрайты предметов к генерации: листы, имена, приоритет |
 | `Docs/Levels.md`, `Docs/Customers.md` | лор, 20 помещений, спрайты посетителей и правила их постановки |
 | `Docs/AuditChecklist.md` | чек-лист аудита по найденным классам багов |
+| `Docs/Architecture.md` | **генерируется**: как найти что угодно, граф логики (mermaid), таблица всех членов `GameContext` — кто от кого зависит, где работает, какая сцена подключает |
 
 **Все решения, принятые до нового геймдизайна, устарели:** если код, данные или правило противоречат
 `Docs/GameDesign.md`, переделываем (план — `Docs/DevelopmentPlan.md`).
@@ -93,9 +94,13 @@ LoadGameComponent (раннер, composition root):
 Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `DataValidator` (меню `SibJam26/Validate Data`,
 блокирует Play Mode при ошибках данных), `BalanceSimulator` (боты Fifo/Fast/Greedy без сцены, отчёт
 `Docs/Balance/BalanceReport.md`, меню `SibJam26/Balance Simulator/Run Report`), `StateDebugger` (окно
-`SibJam26/State Debugger`: стадия, хайп, очередь, ходы, кошелёк, сид). Тесты тула — в
+`SibJam26/State Debugger`: стадия, хайп, очередь, ходы, кошелёк, сид), `DependencyGraph` (окно
+`SibJam26/Dependency Graph/Open`: члены `GameContext`, станции и статические механики — зависимости конструктора,
+вызовы чистой логики, методы потока и раннера, подключение в сцене, «ни с чем не связаны»; меню
+`.../Write Architecture.md` пишет `Docs/Architecture.md`, тест `ArchitectureDoc_IsCurrent` падает, если файл устарел:
+**после правки `GameContext`, потока или контейнеров сцены — перегенерировать**). Тесты тула — в
 `Assets/Tools/<Tool>/Tests` со своей сборкой; прогон — по сборкам: `SibJam26.Tests.EditMode`,
-`SibJam26.DataValidator.Tests`, `SibJam26.BalanceSimulator.Tests`. Смена симулятора `BalanceSim.Shift`
+`SibJam26.DataValidator.Tests`, `SibJam26.BalanceSimulator.Tests`, `SibJam26.DependencyGraph.Tests`. Смена симулятора `BalanceSim.Shift`
 повторяет `CoffeeGameFlow.Shift`/`ServeGuest`, `BalanceSim.Evening` — `CoffeeGameFlow.Evening`: правишь одно — правь другое.
 
 Анимации: своя библиотека `TweenScripts/*`, `UniTaskAnimationLazyObject.PlayAsync()` (`Play()` — обёртка

@@ -18,6 +18,8 @@
   <Project Path="Assets/Tools/BalanceSimulator/Tests/SibJam26.BalanceSimulator.Tests.gen.csproj" />
   <Project Path="Assets/Tools/DataValidator/Editor/SibJam26.DataValidator.gen.csproj" />
   <Project Path="Assets/Tools/DataValidator/Tests/SibJam26.DataValidator.Tests.gen.csproj" />
+  <Project Path="Assets/Tools/DependencyGraph/Editor/SibJam26.DependencyGraph.gen.csproj" />
+  <Project Path="Assets/Tools/DependencyGraph/Tests/SibJam26.DependencyGraph.Tests.gen.csproj" />
   <Project Path="Assets/Tools/SceneBuilder/Editor/SibJam26.SceneBuilder.gen.csproj" />
   <Project Path="Assets/Tools/StateDebugger/Editor/SibJam26.StateDebugger.gen.csproj" />
   <Project Path="Main.EntryPoint.csproj" />

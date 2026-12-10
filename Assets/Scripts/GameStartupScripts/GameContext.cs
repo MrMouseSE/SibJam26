@@ -27,6 +27,7 @@ using StationScripts.TampScripts;
 using StationScripts.WaterScripts;
 using StationScripts.TrashScripts;
 using StationScripts.RefuseScripts;
+using RunScreenScripts;
 
 namespace GameStartupScripts
 {
@@ -63,6 +64,7 @@ namespace GameStartupScripts
         public readonly EspressoToolsComponent EspressoTools = new();
         public readonly ShopViewComponent ShopView = new();
         public readonly CardViewComponent CardView = new();
+        public readonly RunScreenViewComponent RunScreenView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -82,6 +84,7 @@ namespace GameStartupScripts
         public readonly EspressoToolsMechanic EspressoToolsMechanic;
         public readonly ShopViewMechanic ShopViewMechanic;
         public readonly CardViewMechanic CardViewMechanic;
+        public readonly RunScreenViewMechanic RunScreenViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -90,6 +93,7 @@ namespace GameStartupScripts
         public ICounterInput Counter { get; private set; }
         public IShopInput ShopInput { get; private set; }
         public ICardInput CardInput { get; private set; }
+        public IRunScreenInput RunScreenInput { get; private set; }
         public readonly HypeMechanic Hype;
         public readonly QueueMechanic Queue;
         public readonly ServeMechanic Serving;
@@ -122,6 +126,7 @@ namespace GameStartupScripts
             EspressoToolsMechanic = new EspressoToolsMechanic(EspressoTools, DragMechanic);
             ShopViewMechanic = new ShopViewMechanic(ShopView, run, PointerMechanic);
             CardViewMechanic = new CardViewMechanic(CardView, run);
+            RunScreenViewMechanic = new RunScreenViewMechanic(RunScreenView);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -160,6 +165,7 @@ namespace GameStartupScripts
             Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic);
             ShopInput = new ClickShopInput(Pointer, Clock, run);
             CardInput = new ClickCardInput(Pointer, Clock);
+            RunScreenInput = new ClickRunScreenInput(Pointer, Clock);
         }
 
         /// <summary>
@@ -184,6 +190,7 @@ namespace GameStartupScripts
             OrderStation = new StubOrderStation(Clock);
             ShopInput = new AutoShopInput(Run);
             CardInput = new AutoCardInput();
+            RunScreenInput = new AutoRunScreenInput();
             IdleTickSeconds = 0f;
         }
     }

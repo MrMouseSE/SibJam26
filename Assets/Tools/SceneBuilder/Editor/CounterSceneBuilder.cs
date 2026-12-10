@@ -8,6 +8,7 @@ using FocusScripts;
 using PointerScripts;
 using RegularsScripts;
 using RunScripts;
+using RunScreenScripts;
 using ScenesOperatingScripts;
 using ShopScripts;
 using StationScripts;
@@ -325,6 +326,8 @@ namespace SceneBuilder
 
             var cardView = BuildCardView(ct);
 
+            var runScreenView = BuildRunScreenView(ct);
+
             var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, steamGeo,
                 latteArtView, latteGeo, serveView, customerGo.transform);
 
@@ -342,6 +345,7 @@ namespace SceneBuilder
             so.FindProperty("EspressoTools").objectReferenceValue = tools;
             so.FindProperty("ShopView").objectReferenceValue = shopView;
             so.FindProperty("CardView").objectReferenceValue = cardView;
+            so.FindProperty("RunScreenView").objectReferenceValue = runScreenView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -1277,6 +1281,41 @@ namespace SceneBuilder
             view.CardArt = art;
             view.LevelCards = cards;
             view.InviteArt = LoadSprite("Assets/Content/Textures/Sprites/Items/Paper/InviteCoupon.png");
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
+        }
+
+        /// <summary>
+        /// The screen between the weeks over everything (RunScreenMechanic): the buyout and the move, the failed week,
+        /// the won run. A placeholder paper on a dark backdrop (Docs/MissingAssets.md), one button ControlId.RunScreenOk.
+        /// </summary>
+        private static RunScreenViewContainer BuildRunScreenView(Transform ct)
+        {
+            const int order = 80;
+            var go = new GameObject("RunScreenView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<RunScreenViewContainer>();
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.localPosition = new Vector3(0f, 0.6f, -1.4f); // in front of the shop and the card panel
+            var rt = root.transform;
+
+            Rect("Dim", rt, Vector3.zero, new Vector2(80f, 50f), new Color(0.05f, 0.03f, 0.02f, 0.93f), order);
+            Rect("Edge", rt, new Vector3(0f, 0f, -0.01f), new Vector2(15.4f, 8.4f), new Color(0.42f, 0.27f, 0.16f), order + 1);
+            Rect("Paper", rt, new Vector3(0f, 0f, -0.02f), new Vector2(15f, 8f), new Color(0.98f, 0.94f, 0.84f), order + 2);
+            var ink = new Color(0.15f, 0.1f, 0.05f);
+            var title = Text("Title", rt, new Vector3(0f, 3.05f, -0.03f), new Vector2(14f, 1.1f), "", 5.2f,
+                TextAlignmentOptions.Center, ink, order + 3);
+            var body = Text("Body", rt, new Vector3(0f, 0.25f, -0.03f), new Vector2(13.6f, 4.3f), "", 3.3f,
+                TextAlignmentOptions.TopLeft, ink, order + 3);
+            var button = PanelButton("Ok", rt, new Vector3(0f, -3.1f, -0.03f), ControlId.RunScreenOk,
+                new Color(0.55f, 0.8f, 0.45f), order + 3);
+
+            view.Root = root;
+            view.Title = title;
+            view.Body = body;
+            view.ButtonLabel = button;
             root.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;

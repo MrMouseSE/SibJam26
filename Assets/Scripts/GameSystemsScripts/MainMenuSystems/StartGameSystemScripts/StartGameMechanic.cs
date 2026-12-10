@@ -46,6 +46,14 @@ namespace GameSystemsScripts.MainMenuSystems.StartGameSystemScripts
             _camera.IsCameraUpdating = true;
         }
 
+        /// <summary>After a won run: the main menu again, waiting for "New Game".</summary>
+        public void ReturnToMenu()
+        {
+            Component.IsStartGameButtonPushed = false;
+            var root = SceneLoadingHandler.SetSceneActive(SceneNamesConst.MainMenuScene);
+            _camera.CurrentCameraHolder = root.GetCameraHolder();
+        }
+
         public void Dispose()
         {
             Component.ButtonContainer.OnButtonPushed -= StartGameButtonPushed;

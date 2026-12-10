@@ -44,6 +44,9 @@ namespace PointerScripts
 
         // the two buttons of the regular's card panel (appended: scene ints depend on the order)
         CardYes,
-        CardNo
+        CardNo,
+
+        // the button of the run screen: move, retry, to the menu (appended: scene ints depend on the order)
+        RunScreenOk
     }
 }

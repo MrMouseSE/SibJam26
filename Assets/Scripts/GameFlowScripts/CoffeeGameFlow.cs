@@ -6,6 +6,7 @@ using RunScripts;
 using GameStartupScripts;
 using QueueScripts;
 using RegularsScripts;
+using RunScreenScripts;
 using ShopScripts;
 using StationScripts;
 
@@ -29,9 +30,20 @@ namespace GameFlowScripts
 
         public async UniTask Run(CancellationToken ct)
         {
-            Stages.Stage(GameStates.StartGame);
-            await _game.StartGameMechanic.WaitStartPressed(ct);   // main menu, "New Game"
-            _game.StartGameMechanic.EnterGame();
+            while (true)                                           // a won run returns to the menu
+            {
+                Stages.Stage(GameStates.StartGame);
+                await _game.StartGameMechanic.WaitStartPressed(ct);   // main menu, "New Game"
+                _game.StartGameMechanic.EnterGame();
+                await PlayRun(ct);
+                _game.StartGameMechanic.ReturnToMenu();
+                _game.RunMechanic.LoadOrNew();                     // the save is removed: a new run
+            }
+        }
+
+        /// <summary>20 cafes, a week each: buyout → the next cafe, a failed week → replayed.</summary>
+        private async UniTask PlayRun(CancellationToken ct)
+        {
             var run = _game.RunMechanic;
             while (!run.IsRunComplete)
             {
@@ -40,13 +52,14 @@ namespace GameFlowScripts
                 _game.CounterViewMechanic.ShowPlace(run.Run.PlaceIndex);
                 _game.PantryViewMechanic.ShowStock(run.Place.Stock);   // the start stock of the week
                 bool boughtOut = false;
+                DayReport report = default;                        // the week has at least one day
                 while (!boughtOut && !run.IsWeekOver)
                 {
                     Stages.Stage(GameStates.Shift);
                     var walletBefore = run.Place.Wallet;
                     await Shift(ct);
                     var day = _game.ActionClock.Day;
-                    var report = new DayReport(day.CustomersServed, day.Satisfied, day.WaterServed, day.GuestsLeft,
+                    report = new DayReport(day.CustomersServed, day.Satisfied, day.WaterServed, day.GuestsLeft,
                         run.Place.Wallet - walletBefore, day.Refused);
                     Stages.Stage(GameStates.EndOfDay);
                     boughtOut = run.EndDay();                      // buyout is checked at the end of the day
@@ -59,16 +72,27 @@ namespace GameFlowScripts
                 if (boughtOut)
                 {
                     Stages.Stage(GameStates.NextPlace);
+                    if (!run.IsRunComplete)                        // the last buyout is the victory screen
+                        await ShowRunScreen(RunScreenMechanic.BoughtOut(_game.Run, run.Run, run.Place, report), ct);
                 }
                 else
                 {
                     Stages.Stage(GameStates.RetryWeek);
+                    await ShowRunScreen(RunScreenMechanic.Retry(_game.Run, run.Place, report), ct);
                     run.RollbackWeek();                            // the failed week is undone and replayed with a new seed
                 }
             }
             Stages.Stage(GameStates.Victory);
             run.CompleteRun();                                     // the run is over, its save is removed
-            // TODO: victory screen
+            await ShowRunScreen(RunScreenMechanic.Victory(_game.Run, run.Run), ct);
+        }
+
+        /// <summary>A screen between the weeks: shown until its button is pressed.</summary>
+        private async UniTask ShowRunScreen(RunScreen screen, CancellationToken ct)
+        {
+            _game.RunScreenViewMechanic.Show(screen);
+            await _game.RunScreenInput.Confirm(screen, ct);
+            _game.RunScreenViewMechanic.Hide();
         }
 
         /// <summary>The evening shop: tonight's lots from the week random; the player buys until "open the next shift".</summary>

@@ -2,6 +2,7 @@ using CounterScripts;
 using FocusScripts;
 using GameStartupScripts;
 using RegularsScripts;
+using RunScreenScripts;
 using ShopScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
@@ -28,6 +29,7 @@ namespace ScenesOperatingScripts
         public EspressoToolsContainer EspressoTools;
         public ShopViewContainer ShopView;
         public CardViewContainer CardView;
+        public RunScreenViewContainer RunScreenView;
 
         public override void InitializeSceneSystems(GameContext context)
         {
@@ -44,6 +46,7 @@ namespace ScenesOperatingScripts
             context.EspressoToolsMechanic.SetContainer(EspressoTools);
             context.ShopViewMechanic.SetContainer(ShopView);
             context.CardViewMechanic.SetContainer(CardView);
+            context.RunScreenViewMechanic.SetContainer(RunScreenView);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
             context.DragMechanic.Register(new[] { EspressoTools.Portafilter, EspressoTools.Tamper, EspressoTools.Pitcher });
         }

@@ -246,12 +246,15 @@ namespace BalanceSimulator
                 {
                     if (drink.Done.Contains(step)) continue;
                     StationResult stepResult;
+                    // the cafe's equipment widens the zones of the mini-game like in the game (the bots' hands do not get
+                    // faster, so its slower speeds do not count here)
+                    var ease = EquipmentMechanic.Ease(run.Equipment, place, step);
                     if (step == StationId.Grind)
                     {
                         // the bot sets the dial once, on the target; the dose is off by up to DoseSpread grams
                         var dose = run.Grind.TargetDose + (botRandom.Value() * 2f - 1f) * DoseSpread;
                         var target = drink.Values[DrinkValues.GrindTarget];
-                        stepResult = GrindMechanic.Evaluate(run.Grind, target, target, dose);
+                        stepResult = GrindMechanic.Evaluate(GrindMechanic.Eased(run.Grind, ease), target, target, dose);
                     }
                     else if (step == StationId.TakeCoffee)
                     {
@@ -273,7 +276,7 @@ namespace BalanceSimulator
                         // the game's TampStation draws the swing phase and the pressure rate from the week random: keep it aligned
                         place.Random.Value();
                         place.Random.Value();
-                        var t = run.Tamp;
+                        var t = TampMechanic.Eased(run.Tamp, ease);
                         var pressure = (t.GreenStart + t.GreenEnd) / 2f + (botRandom.Value() * 2f - 1f) * BotSpread;
                         var tilt = (botRandom.Value() * 2f - 1f) * TiltSpread;
                         stepResult = TampMechanic.Evaluate(t, pressure, tilt);
@@ -282,7 +285,7 @@ namespace BalanceSimulator
                     {
                         // the game's SteamStation draws the heat rate from the week random: keep it aligned
                         place.Random.Value();
-                        var sm = run.Steam;
+                        var sm = SteamMechanic.Eased(run.Steam, ease);
                         var temp = (sm.PerfectMin + sm.PerfectMax) / 2f + (botRandom.Value() * 2f - 1f) * TempSpread;
                         var foam = sm.FoamTarget + (botRandom.Value() * 2f - 1f) * FoamSpread;
                         stepResult = SteamMechanic.Evaluate(sm, temp, foam);
@@ -316,7 +319,7 @@ namespace BalanceSimulator
                     {
                         // the game's ExtractStation picks the fill speed from the week random: keep the sequence aligned
                         place.Random.Value();
-                        var e = run.Extract;
+                        var e = ExtractMechanic.Eased(run.Extract, ease);
                         var peakCenter = (e.PeakStart + e.PeakEnd) / 2f;
                         var v = peakCenter + (botRandom.Value() * 2f - 1f) * BotSpread;
                         var windowShare = Mathf.Lerp(e.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);

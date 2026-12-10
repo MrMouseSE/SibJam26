@@ -201,6 +201,14 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void EquipmentEaseTooBig_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Equipment.Items.Add(new EquipmentScripts.EquipmentDescription { Name = "Питчер проф.", Tier = 3, Plus = 6f, Ease = 1f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Ease must be in [0, 0.9]")));
+        }
+
+        [Test]
         public void MoreLotsThanShopSlots_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

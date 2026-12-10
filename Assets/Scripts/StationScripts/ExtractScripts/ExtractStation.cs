@@ -17,7 +17,9 @@ namespace StationScripts.ExtractScripts
         private readonly PointerComponent _pointer;
         private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
-        private readonly ExtractSettings _settings;
+        private readonly ExtractSettings _baseSettings;
+        private readonly Func<float> _ease;
+        private ExtractSettings _settings; // eased by the cafe's equipment for the current use
         private readonly Func<IRandom> _random;
         private readonly IExtractView _view;
         private readonly IFocus _focus;
@@ -25,12 +27,13 @@ namespace StationScripts.ExtractScripts
         public StationId Id => StationId.Extract;
 
         public ExtractStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, ExtractSettings settings,
-            Func<IRandom> random, IExtractView view, IFocus focus)
+            Func<IRandom> random, IExtractView view, IFocus focus, Func<float> ease)
         {
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
-            _settings = settings;
+            _baseSettings = settings;
+            _ease = ease;
             _random = random;
             _view = view;
             _focus = focus;
@@ -40,6 +43,7 @@ namespace StationScripts.ExtractScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
+            _settings = ExtractMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
             var windowShare = Mathf.Lerp(_settings.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
             _view.Open(_settings, windowShare);

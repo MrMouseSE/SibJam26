@@ -1,7 +1,7 @@
 // unity command script eval --file Tools/Data/equipment.cs --result-only
 // Equipment in the evening shop (Docs/GameDesign.md, «Оборудование»): grinder, machine, tamper and pitcher in three
 // tiers (used / new / pro). A bought piece serves its step for the rest of the week in this cafe: a plus to the step's
-// receipt line, the pro tier a multiplier too. Draft numbers, tuned by the Balance Simulator report (lines
+// receipt line, the pro tier a multiplier too, and an easier mini-game (Ease: zones wider by it, speeds lower by half). Draft numbers, tuned by the Balance Simulator report (lines
 // «Equipment: …» and «Equipment pays back: …»). Idempotent: run again after tuning; Tools/Data/shop.cs keeps these lots.
 using System.Linq;
 using UnityEditor;
@@ -18,6 +18,7 @@ Sprite S(string name) => AssetDatabase.LoadAssetAtPath<Sprite>(Shop + name + ".p
 // plus and multiplier by tier: used, new, pro
 float[] plus = { 3f, 5f, 6f };
 float[] multiplier = { 1f, 1f, 1.1f };
+float[] ease = { 0.2f, 0.35f, 0.5f };
 string[] tierSprite = { "Used", "New", "Pro" };
 // piece, sprite name, names by tier, prices by tier
 var pieces = new (EquipmentPiece piece, string sprite, string[] names, int[] prices)[]
@@ -39,11 +40,11 @@ foreach (var p in pieces)
         run.Shop.Catalog.Add(new ShopLot { Name = $"{p.names[t]} +{plus[t]:0}", Kind = ShopLotKind.Equipment,
             Index = run.Equipment.Items.Count, Price = p.prices[t], Weight = LotWeight, Sprite = sprite });
         run.Equipment.Items.Add(new EquipmentDescription { Name = p.names[t], Piece = p.piece, Tier = t + 1, Plus = plus[t],
-            Multiplier = multiplier[t], Sprite = sprite });
+            Multiplier = multiplier[t], Ease = ease[t], Sprite = sprite });
     }
 
 EditorUtility.SetDirty(run);
 AssetDatabase.SaveAssets();
 return string.Join(", ", run.Equipment.Items.Select((e, i) =>
-    $"{e.Name} +{e.Plus}{(e.Multiplier != 1f ? $" ×{e.Multiplier}" : "")} = {run.Shop.Catalog.First(l => l.Kind == ShopLotKind.Equipment && l.Index == i).Price}" +
+    $"{e.Name} +{e.Plus}{(e.Multiplier != 1f ? $" ×{e.Multiplier}" : "")} ease {e.Ease} = {run.Shop.Catalog.First(l => l.Kind == ShopLotKind.Equipment && l.Index == i).Price}" +
     (e.Sprite == null ? " NO SPRITE" : "")));

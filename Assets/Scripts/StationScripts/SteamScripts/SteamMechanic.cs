@@ -6,6 +6,23 @@ namespace StationScripts.SteamScripts
     /// <summary>Pure evaluation of the steamed milk: temperature and foam.</summary>
     public static class SteamMechanic
     {
+        /// <summary>
+        /// The pitcher of the cafe makes the milk easier: it heats slower by half of ease, the perfect temperature band and
+        /// the good foam are wider by ease.
+        /// </summary>
+        public static SteamSettings Eased(SteamSettings s, float ease)
+        {
+            var e = s.Clone();
+            e.HeatRateMin *= 1f - ease / 2f;
+            e.HeatRateMax *= 1f - ease / 2f;
+            var half = (s.PerfectMax - s.PerfectMin) * ease / 2f;
+            e.PerfectMin -= half;
+            e.PerfectMax += half;
+            e.FoamPerfect *= 1f + ease;
+            e.FoamWorst *= 1f + ease;
+            return e;
+        }
+
         /// <summary>Wand depth 0..1 from the pointer viewport y.</summary>
         public static float Depth(SteamSettings s, float viewportY) =>
             Mathf.InverseLerp(s.DepthLowY, s.DepthHighY, viewportY);

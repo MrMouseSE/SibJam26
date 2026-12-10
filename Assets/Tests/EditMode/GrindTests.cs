@@ -134,7 +134,7 @@ namespace Tests.EditMode
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
             var drag = PortafilterTests.NewDrag();
-            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus());
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus(), () => 0f);
             var drink = NewDrink();
 
             var pf = NewPortafilter(drag);
@@ -171,7 +171,7 @@ namespace Tests.EditMode
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
             var drag = PortafilterTests.NewDrag();
-            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus());
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus(), () => 0f);
 
             var pf = NewPortafilter(drag);
             var task = station.Use(NewDrink(), CancellationToken.None);

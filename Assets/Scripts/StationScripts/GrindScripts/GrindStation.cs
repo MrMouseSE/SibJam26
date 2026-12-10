@@ -16,7 +16,9 @@ namespace StationScripts.GrindScripts
         private readonly PointerComponent _pointer;
         private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
-        private readonly GrindSettings _settings;
+        private readonly GrindSettings _baseSettings;
+        private readonly Func<float> _ease;
+        private GrindSettings _settings; // eased by the cafe's equipment for the current use
         private readonly Func<PlaceState> _place;
         private readonly IGrindView _view;
         private readonly IFocus _focus;
@@ -24,12 +26,13 @@ namespace StationScripts.GrindScripts
         public StationId Id => StationId.Grind;
 
         public GrindStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, GrindSettings settings,
-            Func<PlaceState> place, IGrindView view, IFocus focus)
+            Func<PlaceState> place, IGrindView view, IFocus focus, Func<float> ease)
         {
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
-            _settings = settings;
+            _baseSettings = settings;
+            _ease = ease;
             _place = place;
             _view = view;
             _focus = focus;
@@ -39,6 +42,7 @@ namespace StationScripts.GrindScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
+            _settings = GrindMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
             var setting = _place().GrinderSetting;
             var target = drink.Values[DrinkValues.GrindTarget];
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago

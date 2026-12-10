@@ -6,6 +6,21 @@ namespace StationScripts.GrindScripts
     /// <summary>Pure evaluation of the grind: setting and dose.</summary>
     public static class GrindMechanic
     {
+        /// <summary>
+        /// The grinder of the cafe makes the grind easier: the perfect grind and the good dose are wider by ease, the dose
+        /// pours slower by half of it (EquipmentMechanic.Ease).
+        /// </summary>
+        public static GrindSettings Eased(GrindSettings s, float ease)
+        {
+            var e = s.Clone();
+            e.PerfectTolerance *= 1f + ease;
+            e.Tolerance *= 1f + ease;
+            e.DosePerfect *= 1f + ease;
+            e.DoseWorst *= 1f + ease;
+            e.DoseRate *= 1f - ease / 2f;
+            return e;
+        }
+
         public static StationResult Evaluate(GrindSettings s, float target, float setting, float dose)
         {
             var result = new StationResult();

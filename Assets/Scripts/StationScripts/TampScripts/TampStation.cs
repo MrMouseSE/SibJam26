@@ -16,7 +16,9 @@ namespace StationScripts.TampScripts
         private readonly PointerComponent _pointer;
         private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
-        private readonly TampSettings _settings;
+        private readonly TampSettings _baseSettings;
+        private readonly Func<float> _ease;
+        private TampSettings _settings; // eased by the cafe's equipment for the current use
         private readonly Func<IRandom> _random;
         private readonly ITampView _view;
         private readonly IFocus _focus;
@@ -24,12 +26,13 @@ namespace StationScripts.TampScripts
         public StationId Id => StationId.Tamp;
 
         public TampStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, TampSettings settings,
-            Func<IRandom> random, ITampView view, IFocus focus)
+            Func<IRandom> random, ITampView view, IFocus focus, Func<float> ease)
         {
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
-            _settings = settings;
+            _baseSettings = settings;
+            _ease = ease;
             _random = random;
             _view = view;
             _focus = focus;
@@ -39,6 +42,7 @@ namespace StationScripts.TampScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
+            _settings = TampMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
             // the order of the random draws is mirrored by the balance simulator
             var phase = _random().Value();
             var rate = Mathf.Lerp(_settings.PressureRateMin, _settings.PressureRateMax, _random().Value());

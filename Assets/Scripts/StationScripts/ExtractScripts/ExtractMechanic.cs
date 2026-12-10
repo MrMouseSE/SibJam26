@@ -5,6 +5,22 @@ namespace StationScripts.ExtractScripts
     /// <summary>Pure evaluation of the gauge value at the moment of release.</summary>
     public static class ExtractMechanic
     {
+        /// <summary>
+        /// The machine of the cafe makes the shot easier: the needle fills slower by half of ease, the green zone is wider
+        /// by ease, and a bad grind or tamp narrows it less.
+        /// </summary>
+        public static ExtractSettings Eased(ExtractSettings s, float ease)
+        {
+            var e = s.Clone();
+            e.FillSpeedMin *= 1f - ease / 2f;
+            e.FillSpeedMax *= 1f - ease / 2f;
+            var half = (s.PeakEnd - s.PeakStart) * ease / 2f;
+            e.PeakStart -= half;
+            e.PeakEnd += half;
+            e.MinWindowShare += (1f - s.MinWindowShare) * ease;
+            return e;
+        }
+
         public static StationResult Evaluate(ExtractSettings s, float v, float windowShare)
         {
             var result = new StationResult();

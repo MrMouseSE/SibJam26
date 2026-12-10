@@ -47,5 +47,8 @@ namespace StationScripts.SteamScripts
         public float MaxPlus = 5f;
         public float PerfectMultiplier = 1.1f;
         public float ResultSeconds = 0.8f;
+
+        /// <summary>A copy to change for one use (the equipment eases the mini-game, the data stays as it is).</summary>
+        public SteamSettings Clone() => (SteamSettings)MemberwiseClone();
     }
 }

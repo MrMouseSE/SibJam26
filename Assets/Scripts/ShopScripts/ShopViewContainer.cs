@@ -21,5 +21,22 @@ namespace ShopScripts
 
         /// <summary>World size of the square every lot icon is fitted into.</summary>
         public float IconSize;
+
+        /// <summary>
+        /// The tooltip over the hovered lot: its pivot is the bottom edge, the slot's top; ShopViewMechanic unfolds it
+        /// upwards by scaling y from 0 to 1.
+        /// </summary>
+        public Transform Tooltip;
+
+        public TMP_Text TooltipText;
+
+        /// <summary>Local y of the tooltip pivot (the top edge of a slot).</summary>
+        public float TooltipY;
+
+        /// <summary>The tooltip center stays within ±this, so over an edge lot it does not leave the screen.</summary>
+        public float TooltipMaxX;
+
+        /// <summary>Seconds to unfold the tooltip fully (folding is twice as fast).</summary>
+        public float TooltipUnfoldSeconds = 0.18f;
     }
 }

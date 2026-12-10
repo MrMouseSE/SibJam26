@@ -426,8 +426,9 @@ namespace DataValidator
         }
 
         /// <summary>
-        /// Equipment: every item is named, drawn, of a tier 1–3, one item per piece and tier, adds something (a plus or a
-        /// multiplier above 1, never a penalty), a higher tier is not worse than a lower one, and the shop sells it.
+        /// Equipment: every item is named, drawn, of a tier 1–3, one item per piece and tier, adds something (a plus, a
+        /// multiplier above 1 or an easier mini-game, never a penalty), a higher tier is not worse than a lower one, and the
+        /// shop sells it.
         /// </summary>
         private static void ValidateEquipment(RunDescription run, List<string> errors)
         {
@@ -441,11 +442,12 @@ namespace DataValidator
                 if (item.Tier < 1 || item.Tier > 3) errors.Add($"{where}: Tier must be 1–3");
                 if (item.Plus < 0f) errors.Add($"{where}: Plus must be >= 0");
                 if (item.Multiplier < 1f) errors.Add($"{where}: Multiplier must be >= 1");
-                if (item.Plus == 0f && item.Multiplier == 1f) errors.Add($"{where}: gives nothing (Plus 0, Multiplier 1)");
+                if (item.Ease < 0f || item.Ease > 0.9f) errors.Add($"{where}: Ease must be in [0, 0.9] (speeds drop by half of it)");
+                if (item.Plus == 0f && item.Multiplier == 1f && item.Ease == 0f) errors.Add($"{where}: gives nothing (Plus 0, Multiplier 1, Ease 0)");
                 if (items.Take(i).Any(o => o.Piece == item.Piece && o.Tier == item.Tier))
                     errors.Add($"{where}: another item is already {item.Piece} of tier {item.Tier}");
                 foreach (var lower in items.Where(o => o.Piece == item.Piece && o.Tier < item.Tier))
-                    if (item.Plus < lower.Plus || item.Multiplier < lower.Multiplier)
+                    if (item.Plus < lower.Plus || item.Multiplier < lower.Multiplier || item.Ease < lower.Ease)
                         errors.Add($"{where}: worse than the lower tier «{lower.Name}»");
                 if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.Equipment && l.Index == i))
                     errors.Add($"Shop: no lot sells Equipment.Items[{i}] «{item.Name}»");

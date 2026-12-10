@@ -19,5 +19,8 @@ namespace StationScripts.GrindScripts
         public float MaxPlus = 5f;
         public float MinDoseShare = 0.2f;      // plus share at DoseWorst and beyond
         public float ResultSeconds = 0.8f;
+
+        /// <summary>A copy to change for one use (the equipment eases the mini-game, the data stays as it is).</summary>
+        public GrindSettings Clone() => (GrindSettings)MemberwiseClone();
     }
 }

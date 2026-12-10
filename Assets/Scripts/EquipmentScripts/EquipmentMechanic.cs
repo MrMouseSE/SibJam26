@@ -69,6 +69,24 @@ namespace EquipmentScripts
             }
         }
 
+        /// <summary>Ease of the mini-game of this step from the installed piece; 0 with the cafe's own equipment.</summary>
+        public static float Ease(EquipmentSettings s, PlaceState place, StationId step)
+        {
+            foreach (var (piece, index) in place.Equipment)
+                if (StepOf(piece) == step) return s.Items[index].Ease;
+            return 0f;
+        }
+
+        /// <summary>What gets easier in the mini-game of the piece (the shop tooltip).</summary>
+        public static string EaseText(EquipmentPiece piece) => piece switch
+        {
+            EquipmentPiece.Grinder => "доза сыплется медленнее, шире зона дозы и помола",
+            EquipmentPiece.Machine => "стрелка идёт медленнее, зелёная зона шире",
+            EquipmentPiece.Tamper => "пузырёк качается и давление растёт медленнее, перекос прощается",
+            EquipmentPiece.Pitcher => "молоко греется медленнее, шире зона температуры и пены",
+            _ => throw new ArgumentOutOfRangeException(nameof(piece), piece, null)
+        };
+
         /// <summary>HUD line: every piece bought, with stars by tier; empty when nothing is bought.</summary>
         public static string Describe(EquipmentSettings s, PlaceState place) =>
             string.Join(" · ", place.Equipment.OrderBy(kv => kv.Key)

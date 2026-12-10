@@ -15,7 +15,13 @@ namespace Tests.EditMode
         private class FakeExtractView : IExtractView
         {
             public readonly List<string> Calls = new();
-            public void Open(ExtractSettings settings, float windowShare) => Calls.Add("Open");
+            public ExtractSettings OpenedWith;
+
+            public void Open(ExtractSettings settings, float windowShare)
+            {
+                OpenedWith = settings;
+                Calls.Add("Open");
+            }
             public void ShowFill(float v) => Calls.Add("ShowFill");
             public void ShowResult(string text) => Calls.Add("ShowResult:" + text);
             public void PlacePortafilter(DragItem item) => Calls.Add("Place");
@@ -44,7 +50,7 @@ namespace Tests.EditMode
         }
 
         private (ExtractStation station, PointerComponent pointer, FrameClock clock, FakeExtractView view,
-            ExtractSettings settings) Build()
+            ExtractSettings settings) Build(float ease = 0f)
         {
             var settings = new ExtractSettings { FillSpeedMin = 1f, FillSpeedMax = 1f, ResultSeconds = 0.1f };
             var pointer = new PointerComponent { Held = true }; // the opening click
@@ -57,7 +63,7 @@ namespace Tests.EditMode
             pf.Kind = DragItemKind.Portafilter;
             pf.Renderer = pfGo.AddComponent<UnityEngine.SpriteRenderer>();
             _placeDrag.Component.Claimed = pf; // claimed by ClickCounterInput before the station starts
-            var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
+            var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus(), () => ease);
             return (station, pointer, clock, view, settings);
         }
 
@@ -164,6 +170,20 @@ namespace Tests.EditMode
             CollectionAssert.Contains(view.Calls, "FillCup");
             CollectionAssert.Contains(view.Calls, "ReleaseCup");
             Assert.AreEqual("Close", view.Calls[view.Calls.Count - 1]);
+        }
+
+        [Test]
+        public void Station_Equipment_OpensTheViewWithTheEasedGauge_DataUnchanged()
+        {
+            var (station, _, _, view, settings) = Build(ease: 0.5f);
+
+            station.Use(NewDrink(), CancellationToken.None);
+
+            Assert.AreEqual((settings.PeakEnd - settings.PeakStart) * 1.5f, view.OpenedWith.PeakEnd - view.OpenedWith.PeakStart, 1e-5f,
+                "the player sees the wider green zone");
+            Assert.AreEqual(0.75f, view.OpenedWith.FillSpeedMax, 1e-5f, "the needle is slower");
+            Assert.AreEqual(1f, settings.FillSpeedMax, "the run data stays as it is");
+            Assert.AreEqual(new ExtractSettings().PeakStart, settings.PeakStart);
         }
 
         [Test]

@@ -25,6 +25,16 @@ namespace PointerScripts
         /// <summary>CLI scripts and tests place the pointer without a mouse; null returns the real mouse.</summary>
         public void InjectViewport(Vector2? viewport) => Component.ViewportOverride = viewport;
 
+        /// <summary>
+        /// The target under the pointer now (the real mouse or InjectViewport), or null. Asked on demand by a view that shows
+        /// hover (the shop tooltip), so nothing raycasts every frame and the answer is never a frame old.
+        /// </summary>
+        public ClickTarget HoveredTarget()
+        {
+            var ray = _camera.CurrentCamera.CameraObject.ViewportPointToRay(Component.Viewport);
+            return Physics.Raycast(ray, out var hit, 100f) ? hit.collider.GetComponent<ClickTarget>() : null;
+        }
+
         public void Tick()
         {
             Component.Held = Component.HeldOverride ?? Mouse.current.leftButton.isPressed;

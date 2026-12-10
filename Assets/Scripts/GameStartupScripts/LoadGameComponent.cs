@@ -57,6 +57,7 @@ namespace GameStartupScripts
                 if (_context.Camera.IsCameraUpdating) _context.CameraMechanic.Tick(deltaTime);
                 _context.PointerMechanic.Tick();
                 _context.DragMechanic.Tick();
+                _context.ShopViewMechanic.Tick(deltaTime); // interface: the tooltip of the hovered shop lot
                 _context.Clock.Tick(deltaTime);
             }
             catch (Exception exception)

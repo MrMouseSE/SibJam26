@@ -6,6 +6,21 @@ namespace StationScripts.TampScripts
     /// <summary>Pure evaluation of the tamp: bubble tilt and pressure.</summary>
     public static class TampMechanic
     {
+        /// <summary>
+        /// The tamper of the cafe makes the tamp easier: the bubble swings and the pressure grows slower, a perfect puck and
+        /// no channel forgive a bigger tilt. The green zone stays: it is drawn on the gauge art.
+        /// </summary>
+        public static TampSettings Eased(TampSettings s, float ease)
+        {
+            var e = s.Clone();
+            e.SwingPeriod *= 1f + ease;
+            e.PressureRateMin *= 1f - ease / 2f;
+            e.PressureRateMax *= 1f - ease / 2f;
+            e.PerfectEvenness = 1f - (1f - s.PerfectEvenness) * (1f + ease);
+            e.ChannelEvenness *= 1f - ease;
+            return e;
+        }
+
         /// <summary>Bubble position -1..1 as a triangle wave of time.</summary>
         public static float Tilt(TampSettings s, float phase, float time)
         {

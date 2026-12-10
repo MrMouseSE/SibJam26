@@ -1371,6 +1371,25 @@ namespace SceneBuilder
             view.Slots = slots;
             view.SlotStep = step;
             view.IconSize = iconSize;
+
+            // the tooltip over the hovered lot: the pivot sits on the slot's top edge, the paper grows upwards from it
+            // (ShopViewMechanic.Tick scales y); no collider, so the slot under it stays hovered
+            const float tipW = 6.6f, tipH = 3.1f;
+            var tip = new GameObject("Tooltip");
+            tip.transform.SetParent(rt, false);
+            tip.transform.localPosition = new Vector3(0f, -0.45f + slotH / 2f + 0.05f, -0.05f);
+            Rect("Edge", tip.transform, new Vector3(0f, tipH / 2f, 0f), new Vector2(tipW + 0.12f, tipH + 0.12f),
+                new Color(0.35f, 0.22f, 0.12f), order + 5);
+            Rect("Paper", tip.transform, new Vector3(0f, tipH / 2f, -0.01f), new Vector2(tipW, tipH),
+                new Color(1f, 0.97f, 0.88f), order + 6);
+            var tipText = Text("Text", tip.transform, new Vector3(0f, tipH / 2f, -0.02f), new Vector2(tipW - 0.4f, tipH - 0.3f), "",
+                3.6f, TextAlignmentOptions.MidlineLeft, new Color(0.2f, 0.12f, 0.06f), order + 7);
+            tip.SetActive(false);
+            view.Tooltip = tip.transform;
+            view.TooltipText = tipText;
+            view.TooltipY = tip.transform.localPosition.y;
+            view.TooltipMaxX = 11.4f - tipW / 2f - 0.2f; // the screen is ±11.4 wide at 16:9
+            view.TooltipUnfoldSeconds = 0.18f;
             root.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;

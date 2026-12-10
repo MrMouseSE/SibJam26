@@ -265,7 +265,7 @@ namespace Tests.EditMode
             var clock = new FrameClock();
             var drag = PortafilterTests.NewDrag();
             var view = new FakeTampView();
-            var station = new TampStation(pointer, drag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus());
+            var station = new TampStation(pointer, drag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus(), () => 0f);
             var portafilter = NewItem(DragItemKind.Portafilter);
             drag.Component.Claimed = portafilter;
 

@@ -1,3 +1,4 @@
+using EquipmentScripts;
 using System.Collections.Generic;
 using AnimationDescriptionsScripts;
 using CameraScripts;
@@ -119,7 +120,7 @@ namespace GameStartupScripts
             ServeViewMechanic = new ServeViewMechanic(ServeView, Clock);
             FocusMechanic = new FocusMechanic(Focus, Camera, Clock);
             EspressoToolsMechanic = new EspressoToolsMechanic(EspressoTools, DragMechanic);
-            ShopViewMechanic = new ShopViewMechanic(ShopView, run);
+            ShopViewMechanic = new ShopViewMechanic(ShopView, run, PointerMechanic);
             CardViewMechanic = new CardViewMechanic(CardView, run);
 
             // Run and stations
@@ -140,15 +141,15 @@ namespace GameStartupScripts
             Stations[StationId.TakeMilk] = new TakeMilkStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic,
                 () => RunMechanic.Place);
             Stations[StationId.Grind] = new GrindStation(Pointer, DragMechanic, Clock, run.Grind,
-                () => RunMechanic.Place, GrindViewMechanic, FocusMechanic);
+                () => RunMechanic.Place, GrindViewMechanic, FocusMechanic, () => Ease(StationId.Grind));
             Stations[StationId.Tamp] = new TampStation(Pointer, DragMechanic, Clock, run.Tamp,
-                () => RunMechanic.Place.Random, TampViewMechanic, FocusMechanic);
+                () => RunMechanic.Place.Random, TampViewMechanic, FocusMechanic, () => Ease(StationId.Tamp));
             Stations[StationId.Steam] = new SteamStation(Pointer, Clock, run.Steam,
-                () => RunMechanic.Place.Random, SteamViewMechanic, DragMechanic, FocusMechanic);
+                () => RunMechanic.Place.Random, SteamViewMechanic, DragMechanic, FocusMechanic, () => Ease(StationId.Steam));
             Stations[StationId.LatteArt] = new LatteArtStation(Pointer, DragMechanic, Clock, run.LatteArt, run.PourMilk, LatteArtViewMechanic, FocusMechanic);
             Stations[StationId.PourMilk] = new PourMilkStation(Pointer, DragMechanic, Clock, run.PourMilk, LatteArtViewMechanic, FocusMechanic);
             Stations[StationId.Extract] = new ExtractStation(Pointer, DragMechanic, Clock, run.Extract,
-                () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic);
+                () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic, () => Ease(StationId.Extract));
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,
                 run.Additives, ServeViewMechanic, FocusMechanic);
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);
@@ -165,6 +166,9 @@ namespace GameStartupScripts
         /// Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click);
         /// coffee and milk are spent from the stock, water when they run out.
         /// </summary>
+        /// <summary>How much the cafe's equipment eases the mini-game of a step (EquipmentMechanic.Ease).</summary>
+        private float Ease(StationId step) => EquipmentMechanic.Ease(Run.Equipment, RunMechanic.Place, step);
+
         public void EnableAutoPlay()
         {
             Stations[StationId.TakeCoffee] = new AutoPantryStation(StationId.TakeCoffee, Clock, Run.Pantry, () => RunMechanic.Place, 1);

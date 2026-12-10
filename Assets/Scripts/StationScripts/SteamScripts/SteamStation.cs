@@ -14,7 +14,9 @@ namespace StationScripts.SteamScripts
     {
         private readonly PointerComponent _pointer;
         private readonly FrameClock _clock;
-        private readonly SteamSettings _settings;
+        private readonly SteamSettings _baseSettings;
+        private readonly Func<float> _ease;
+        private SteamSettings _settings; // eased by the cafe's equipment for the current use
         private readonly Func<IRandom> _random;
         private readonly ISteamView _view;
         private readonly DragMechanic _drag;
@@ -23,11 +25,12 @@ namespace StationScripts.SteamScripts
         public StationId Id => StationId.Steam;
 
         public SteamStation(PointerComponent pointer, FrameClock clock, SteamSettings settings,
-            Func<IRandom> random, ISteamView view, DragMechanic drag, IFocus focus)
+            Func<IRandom> random, ISteamView view, DragMechanic drag, IFocus focus, Func<float> ease)
         {
             _pointer = pointer;
             _clock = clock;
-            _settings = settings;
+            _baseSettings = settings;
+            _ease = ease;
             _random = random;
             _view = view;
             _drag = drag;
@@ -38,6 +41,7 @@ namespace StationScripts.SteamScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
+            _settings = SteamMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
             // one random draw, mirrored by the balance simulator
             var rate = Mathf.Lerp(_settings.HeatRateMin, _settings.HeatRateMax, _random().Value());
             var pitcher = _drag.Component.Claimed; // the pitcher dropped on the station, claimed by ClickCounterInput a moment ago

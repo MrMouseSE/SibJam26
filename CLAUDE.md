@@ -97,7 +97,7 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 `Docs/Balance/BalanceReport.md`, меню `SibJam26/Balance Simulator/Run Report`), `StateDebugger` (окно
 `SibJam26/State Debugger`: стадия, хайп, очередь, ходы, кошелёк, сид, сложность кофейни), `DifficultyCurve` (окно
 `SibJam26/Difficulty Curve`: общая кривая и рычаги с своими кривыми, график уровней, таблица по кофейням, быстрый
-прогон бота Fifo — «дней до выкупа» поверх кривой), `DependencyGraph` (окно
+прогон бота Fifo — «дней до выкупа» поверх кривой, подгонка выкупа «впритык» под бота), `DependencyGraph` (окно
 `SibJam26/Dependency Graph/Open`: члены `GameContext`, станции и статические механики — зависимости конструктора,
 вызовы чистой логики, методы потока и раннера, подключение в сцене, «ни с чем не связаны»; меню
 `.../Write Architecture.md` пишет `Docs/Architecture.md`, тест `ArchitectureDoc_IsCurrent` падает, если файл устарел:

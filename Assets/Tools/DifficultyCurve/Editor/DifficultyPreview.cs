@@ -53,7 +53,17 @@ namespace DifficultyCurve
         /// Average days to buy out each cafe over runs of the Fifo bot (BalanceSim.RunOne); NaN where no run got there.
         /// progress gets 0…1 after every run.
         /// </summary>
-        public static float[] SimulatedDays(RunDescription run, int runs, int startSeed, Action<float> progress)
+        public static float[] SimulatedDays(RunDescription run, int runs, int startSeed, Action<float> progress) =>
+            Measure(run, runs, startSeed, progress).Days;
+
+        public class Measurement
+        {
+            public float[] Days;      // average day of the buyout, NaN where no run got there
+            public float[] FailShare; // failed weeks among the weeks played
+        }
+
+        /// <summary>The Fifo bot over runs: per cafe, the average day of the buyout and the share of failed weeks.</summary>
+        public static Measurement Measure(RunDescription run, int runs, int startSeed, Action<float> progress)
         {
             var results = new List<SimRunResult>();
             for (var r = 0; r < runs; r++)
@@ -61,14 +71,90 @@ namespace DifficultyCurve
                 results.Add(BalanceSim.RunOne(run, BotStrategy.Fifo, startSeed + r));
                 progress((r + 1f) / runs);
             }
-            var days = new float[run.Places.Count];
-            for (var p = 0; p < days.Length; p++)
+            var m = new Measurement { Days = new float[run.Places.Count], FailShare = new float[run.Places.Count] };
+            for (var p = 0; p < m.Days.Length; p++)
             {
-                var ok = results.SelectMany(x => x.Places)
-                    .Where(s => s.PlaceIndex == p && !s.Stuck && s.DaysInSuccessfulWeek > 0).ToList();
-                days[p] = ok.Count == 0 ? float.NaN : (float)ok.Average(s => s.DaysInSuccessfulWeek);
+                var all = results.SelectMany(x => x.Places).Where(s => s.PlaceIndex == p).ToList();
+                var ok = all.Where(s => !s.Stuck && s.DaysInSuccessfulWeek > 0).ToList();
+                var weeks = all.Sum(s => s.WeeksPlayed);
+                m.Days[p] = ok.Count == 0 ? float.NaN : (float)ok.Average(s => s.DaysInSuccessfulWeek);
+                m.FailShare[p] = weeks == 0 ? 0f : (weeks - ok.Count) / (float)weeks;
             }
-            return days;
+            return m;
+        }
+
+        /// <summary>
+        /// Fit the buyout lever so the Fifo bot buys out every cafe just in time: on day targetDays on average, with at most
+        /// maxFail of the weeks failed. Each pass measures the bot and moves each price toward the target (a damped step,
+        /// down when too many weeks fail), smooths it and keeps it from falling along the run; the prices go into the
+        /// lever as Easy = the lowest, Hard = the highest, its own curve = what is left over the overall curve.
+        /// The bot's income per day barely depends on the cafe, so "just in time" makes the prices nearly flat:
+        /// the run then gets harder through the other levers. Returns the last measurement (before the last step).
+        /// </summary>
+        public static Measurement FitBuyout(RunDescription run, float targetDays, float maxFail, int runs, int passes,
+            Action<float> progress)
+        {
+            var n = run.Places.Count;
+            Measurement m = null;
+            for (var pass = 0; pass < passes; pass++)
+            {
+                var prices = Enumerable.Range(0, n).Select(i => (float)DifficultyMechanic.For(run, i).BuyoutPrice).ToArray();
+                m = Measure(run, runs, 1, p => progress((pass + p) / passes));
+                var next = new float[n];
+                for (var i = 0; i < n; i++)
+                {
+                    var days = float.IsNaN(m.Days[i]) ? run.DaysPerWeek : m.Days[i];
+                    next[i] = prices[i] * Mathf.Clamp(Mathf.Pow(targetDays / days, 0.75f), 0.85f, 1.3f);
+                    if (m.FailShare[i] > 2f * maxFail) next[i] = prices[i] * 0.93f;
+                    else if (m.FailShare[i] > maxFail) next[i] = Mathf.Min(next[i], prices[i] * 0.97f);
+                }
+                SetBuyout(run, NeverFalling(Smooth(next)));
+            }
+            return m;
+        }
+
+        /// <summary>The buyout lever through the given prices per cafe (see FitBuyout).</summary>
+        public static void SetBuyout(RunDescription run, float[] prices)
+        {
+            var s = run.Difficulty;
+            var lever = s.Levers.FirstOrDefault(l => l.Lever == DifficultyLever.BuyoutPrice);
+            if (lever == null) s.Levers.Insert(0, lever = new DifficultyLeverSettings { Lever = DifficultyLever.BuyoutPrice });
+            lever.Enabled = true;
+            lever.Easy = Mathf.Round(prices.Min());
+            lever.Hard = Mathf.Max(lever.Easy + 1f, Mathf.Round(prices.Max()));
+            var offset = new AnimationCurve();
+            for (var i = 0; i < prices.Length; i++)
+            {
+                var level = (prices[i] - lever.Easy) / (lever.Hard - lever.Easy);
+                offset.AddKey(new Keyframe(DifficultyMechanic.X(i), level - DifficultyMechanic.Overall(s, i)));
+            }
+            for (var k = 0; k < offset.length; k++)
+            {
+                UnityEditor.AnimationUtility.SetKeyLeftTangentMode(offset, k, UnityEditor.AnimationUtility.TangentMode.Linear);
+                UnityEditor.AnimationUtility.SetKeyRightTangentMode(offset, k, UnityEditor.AnimationUtility.TangentMode.Linear);
+            }
+            lever.Offset = offset;
+        }
+
+        /// <summary>1-2-1 smoothing of the inner points: the simulator is noisy.</summary>
+        public static float[] Smooth(float[] v) =>
+            v.Select((x, i) => i == 0 || i == v.Length - 1 ? x : 0.25f * v[i - 1] + 0.5f * x + 0.25f * v[i + 1]).ToArray();
+
+        /// <summary>The closest never-falling sequence (pool adjacent violators): a dip is averaged with its neighbors.</summary>
+        public static float[] NeverFalling(float[] v)
+        {
+            var blocks = new List<(float sum, int count)>();
+            foreach (var x in v)
+            {
+                blocks.Add((x, 1));
+                while (blocks.Count > 1 && blocks[^2].sum / blocks[^2].count > blocks[^1].sum / blocks[^1].count)
+                {
+                    var b = blocks[^1];
+                    blocks.RemoveAt(blocks.Count - 1);
+                    blocks[^1] = (blocks[^1].sum + b.sum, blocks[^1].count + b.count);
+                }
+            }
+            return blocks.SelectMany(b => Enumerable.Repeat(b.sum / b.count, b.count)).ToArray();
         }
 
         public static Color ColorOf(DifficultyLever lever) => lever switch

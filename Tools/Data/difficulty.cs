@@ -1,9 +1,10 @@
 // unity command script eval --file Tools/Data/difficulty.cs --result-only
 // The difficulty curve by cafe (Docs/Difficulty.md): the overall curve (x — cafe 1…20, y — difficulty 0…1) and the
 // levers it drives, each from Easy (level 0) to Hard (level 1), plus its own offset curve on top of the overall one.
-// The buyout lever on a straight curve repeats the old prices 545 + 62·i. Draft numbers, checked by the Balance
-// Simulator report (columns D and buyout). The owner bends the curves in the window SibJam26/Difficulty Curve;
-// running this script again resets them to this draft.
+// The buyout prices are fitted so the Fifo bot buys out just in time (window SibJam26/Difficulty Curve, «Подогнать
+// выкуп», day 4.6, ≤ 10% failed weeks, 2026-12-11): the lever goes through them with its own curve. Draft numbers,
+// checked by the Balance Simulator report (columns D and buyout). The owner bends the curves in the window; running
+// this script again resets them to this draft. After a change of the other levers, fit the buyout again there.
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -19,12 +20,16 @@ run.Difficulty.Levers.Clear();
 void Lever(DifficultyLever lever, float easy, float hard) =>
     run.Difficulty.Levers.Add(new DifficultyLeverSettings { Lever = lever, Easy = easy, Hard = hard, Offset = new AnimationCurve() });
 
-Lever(DifficultyLever.BuyoutPrice, 545f, 1723f);           // the old line 545 + 62·i
+Lever(DifficultyLever.BuyoutPrice, 545f, 1723f);           // replaced by the fitted prices below
 Lever(DifficultyLever.GuestFlow, 0.95f, 1.1f);             // more guests later: more money and more pressure
 Lever(DifficultyLever.Patience, 1.15f, 0.9f);              // guests wait less in the late cafes
 Lever(DifficultyLever.Expectation, 0.9f, 1.15f);           // and expect more
 Lever(DifficultyLever.MiniGameWindows, 0.1f, -0.1f);       // zones wider at first, narrower at the end
 Lever(DifficultyLever.TopTierEquipmentWeight, 0.15f, 0.05f); // pro equipment rarer in the shop later
+
+// the bot's income per day barely depends on the cafe (~520–580), so "just in time" is nearly flat after cafe 3
+float[] fitted = { 1622, 1720, 1775, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783 };
+DifficultyCurve.DifficultyPreview.SetBuyout(run, fitted.Take(last).ToArray());
 
 EditorUtility.SetDirty(run);
 AssetDatabase.SaveAssets();

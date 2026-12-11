@@ -21,6 +21,9 @@ namespace DifficultyCurve
         private RunDescription _run;
         private Vector2 _scroll;
         private int _simRuns = 20;
+        private float _fitDays = 4.6f;
+        private float _fitFail = 0.1f;
+        private int _fitPasses = 6;
         private float[] _days;
         private List<string> _errors = new();
         private readonly HashSet<DifficultyLever> _open = new();
@@ -81,7 +84,16 @@ namespace DifficultyCurve
                 if (GUILayout.Button("Прогнать симулятор", GUILayout.Width(150))) Simulate();
                 if (_days != null && GUILayout.Button("Убрать", GUILayout.Width(60))) _days = null;
             }
-            EditorGUILayout.HelpBox("Полный отчёт с колонками D и buyout — SibJam26/Balance Simulator/Run Report.", MessageType.None);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                _fitDays = EditorGUILayout.Slider("Выкуп на день", _fitDays, 1f, _run.DaysPerWeek);
+                _fitFail = EditorGUILayout.Slider("Провалов недель ≤", _fitFail, 0f, 0.5f);
+                _fitPasses = EditorGUILayout.IntSlider("Проходов", _fitPasses, 1, 12);
+            }
+            if (GUILayout.Button("Подогнать выкуп под бота (впритык): цены → рычаг «Цена выкупа» и его кривая")) FitBuyout();
+            EditorGUILayout.HelpBox("Подгонка: забеги бота Fifo × проходы, на каждом цена каждой кофейни сдвигается к цели, " +
+                                    "сглаживается и не падает по забегу. Полный отчёт с колонками D и buyout — " +
+                                    "SibJam26/Balance Simulator/Run Report.", MessageType.None);
 
             DrawTable();
             EditorGUILayout.EndScrollView();
@@ -215,6 +227,25 @@ namespace DifficultyCurve
                     if (_days != null)
                         GUILayout.Label(float.IsNaN(_days[row.Index]) ? "—" : _days[row.Index].ToString("0.00"), EditorStyles.miniLabel, GUILayout.Width(70));
                 }
+        }
+
+        private void FitBuyout()
+        {
+            Undo.RecordObject(_run, "Fit buyout");
+            try
+            {
+                DifficultyPreview.FitBuyout(_run, _fitDays, _fitFail, _simRuns, _fitPasses,
+                    p => EditorUtility.DisplayProgressBar("Difficulty Curve", $"Подгонка выкупа: {p:P0}", p));
+                _days = DifficultyPreview.SimulatedDays(_run, _simRuns, 1,
+                    p => EditorUtility.DisplayProgressBar("Difficulty Curve", "Проверка", p));
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+            EditorUtility.SetDirty(_run);
+            AssetDatabase.SaveAssetIfDirty(_run);
+            Validate();
         }
 
         private void Simulate()

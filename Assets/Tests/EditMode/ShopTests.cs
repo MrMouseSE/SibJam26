@@ -1,5 +1,7 @@
 using System;
 using System.Linq;
+using DifficultyScripts;
+using EquipmentScripts;
 using NUnit.Framework;
 using PointerScripts;
 using RunScripts;
@@ -36,8 +38,8 @@ namespace Tests.EditMode
         {
             var settings = new ShopSettings();
 
-            var a = ShopMechanic.Offer(settings, new SeededRandom(7));
-            var b = ShopMechanic.Offer(settings, new SeededRandom(7));
+            var a = ShopMechanic.Offer(settings, new EquipmentSettings(), new PlaceDifficulty(), new SeededRandom(7));
+            var b = ShopMechanic.Offer(settings, new EquipmentSettings(), new PlaceDifficulty(), new SeededRandom(7));
 
             Assert.AreEqual(settings.LotsPerEvening, a.Lots.Count);
             CollectionAssert.AreEqual(a.Lots, b.Lots);
@@ -51,7 +53,7 @@ namespace Tests.EditMode
             var settings = new ShopSettings();
             settings.LotsPerEvening = settings.Catalog.Count;
 
-            var offer = ShopMechanic.Offer(settings, new SeededRandom(3));
+            var offer = ShopMechanic.Offer(settings, new EquipmentSettings(), new PlaceDifficulty(), new SeededRandom(3));
 
             CollectionAssert.AreEquivalent(settings.Catalog, offer.Lots);
         }

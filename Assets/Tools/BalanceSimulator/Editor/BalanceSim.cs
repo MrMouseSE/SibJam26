@@ -132,7 +132,7 @@ namespace BalanceSimulator
         /// <summary>Mirrors CoffeeGameFlow.Evening with the shop bot (ShopMechanic.BotChoice); counts the money spent.</summary>
         private static void Evening(RunDescription run, RunState state, PlaceState place, PlaceStats stats)
         {
-            var offer = ShopMechanic.Offer(run.Shop, place.Random);
+            var offer = ShopMechanic.Offer(run.Shop, run.Equipment, place.Difficulty, place.Random);
             for (var choice = ShopMechanic.BotChoice(run, state, place, offer, BotBuysEquipment); choice != ShopMechanic.Close;
                  choice = ShopMechanic.BotChoice(run, state, place, offer, BotBuysEquipment))
             {
@@ -246,9 +246,9 @@ namespace BalanceSimulator
                 {
                     if (drink.Done.Contains(step)) continue;
                     StationResult stepResult;
-                    // the cafe's equipment widens the zones of the mini-game like in the game (the bots' hands do not get
-                    // faster, so its slower speeds do not count here)
-                    var ease = EquipmentMechanic.Ease(run.Equipment, place, step);
+                    // the cafe's equipment and its difficulty widen or narrow the zones of the mini-game like in the game
+                    // (the bots' hands do not get faster, so the speeds do not count here)
+                    var ease = EquipmentMechanic.Ease(run.Equipment, place, step) + place.Difficulty.WindowEase;
                     if (step == StationId.Grind)
                     {
                         // the bot sets the dial once, on the target; the dose is off by up to DoseSpread grams
@@ -476,8 +476,8 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"## Bot: {bot}");
                 sb.AppendLine();
-                sb.AppendLine("| # | Place | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
-                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| # | Place | D | buyout | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
                 for (var p = 0; p < run.Places.Count; p++)
                 {
                     var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
@@ -505,7 +505,8 @@ namespace BalanceSimulator
                     var l1Weeks = stats.Sum(s => s.L1Weeks);
                     var levelUpPct = l1Weeks == 0 ? 0f : 100f * stats.Sum(s => s.L1Ups) / l1Weeks;
                     var name = run.Places[p].Name;
-                    sb.AppendLine($"| {p} | {name} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
+                    var difficulty = DifficultyScripts.DifficultyMechanic.For(run, p);
+                    sb.AppendLine($"| {p} | {name} | {difficulty.Overall:F2} | {difficulty.BuyoutPrice} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
 
                     if (waterPct > MaxWaterPercent) violations.Add($"{bot}: «{name}» runs out of ingredients ({waterPct:F1}% served water)");
 

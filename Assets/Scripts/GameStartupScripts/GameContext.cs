@@ -172,8 +172,9 @@ namespace GameStartupScripts
         /// Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click);
         /// coffee and milk are spent from the stock, water when they run out.
         /// </summary>
-        /// <summary>How much the cafe's equipment eases the mini-game of a step (EquipmentMechanic.Ease).</summary>
-        private float Ease(StationId step) => EquipmentMechanic.Ease(Run.Equipment, RunMechanic.Place, step);
+        /// <summary>How much the mini-game of a step is eased: the cafe's equipment (EquipmentMechanic.Ease) and its difficulty.</summary>
+        private float Ease(StationId step) =>
+            EquipmentMechanic.Ease(Run.Equipment, RunMechanic.Place, step) + RunMechanic.Place.Difficulty.WindowEase;
 
         public void EnableAutoPlay()
         {

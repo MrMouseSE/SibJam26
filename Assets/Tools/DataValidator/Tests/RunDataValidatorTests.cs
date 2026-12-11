@@ -201,6 +201,43 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void DifficultyOverallOutOfRange_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
+            _run.Difficulty.Overall = AnimationCurve.Constant(1f, 20f, 1.5f);
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.StartsWith("Difficulty.Overall:") && e.Contains("at cafe 1, must be in [0, 1]")));
+        }
+
+        [Test]
+        public void DifficultyLeverTwice_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Difficulty.Levers.Add(new DifficultyScripts.DifficultyLeverSettings { Lever = DifficultyScripts.DifficultyLever.Patience, Easy = 1.1f, Hard = 0.9f });
+            _run.Difficulty.Levers.Add(new DifficultyScripts.DifficultyLeverSettings { Lever = DifficultyScripts.DifficultyLever.Patience, Easy = 1.2f, Hard = 0.8f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Patience: the lever is already on the curve")));
+        }
+
+        [Test]
+        public void DifficultyWindowsPlusBestEquipmentTooEasy_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Equipment.Items.Add(new EquipmentScripts.EquipmentDescription { Name = "Питчер проф.", Tier = 3, Plus = 6f, Ease = 0.5f });
+            _run.Difficulty.Levers.Add(new DifficultyScripts.DifficultyLeverSettings { Lever = DifficultyScripts.DifficultyLever.MiniGameWindows, Easy = 0.5f, Hard = -0.1f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("the ease goes above 0.9")));
+        }
+
+        [Test]
+        public void DifficultyPatienceRoundsToZero_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
+            _run.Guests.Add(new QueueScripts.GuestTypeInfo { Name = "Спешащий", Patience = 1 });
+            _run.Difficulty.Levers.Add(new DifficultyScripts.DifficultyLeverSettings { Lever = DifficultyScripts.DifficultyLever.Patience, Easy = 0.4f, Hard = 0.3f });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("at cafe 1 a guest has patience 0")));
+        }
+
+        [Test]
         public void EquipmentEaseTooBig_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using DifficultyScripts;
 using EquipmentScripts;
 using PointerScripts;
 using RegularsScripts;
@@ -34,24 +35,33 @@ namespace ShopScripts
         /// </summary>
         public static bool IsOpenTonight(bool boughtOut, bool weekOver) => !boughtOut && !weekOver;
 
-        /// <summary>LotsPerEvening different lots drawn from the catalog by weight.</summary>
-        public static ShopOffer Offer(ShopSettings settings, IRandom random)
+        /// <summary>A lot's chance in the evening offer: the catalog weight; top-tier equipment — the difficulty lever's, if on.</summary>
+        public static float Weight(ShopLot lot, EquipmentSettings equipment, PlaceDifficulty difficulty)
+        {
+            if (lot.Kind != ShopLotKind.Equipment || difficulty.TopTierEquipmentWeight == null) return lot.Weight;
+            var top = equipment.Items.Max(i => i.Tier);
+            return equipment.Items[lot.Index].Tier == top ? difficulty.TopTierEquipmentWeight.Value : lot.Weight;
+        }
+
+        /// <summary>LotsPerEvening different lots drawn from the catalog by weight (Weight: the cafe's difficulty may change it).</summary>
+        public static ShopOffer Offer(ShopSettings settings, EquipmentSettings equipment, PlaceDifficulty difficulty, IRandom random)
         {
             var pool = new List<ShopLot>(settings.Catalog);
             var lots = new List<ShopLot>();
             for (var n = 0; n < settings.LotsPerEvening; n++)
             {
-                var r = random.Value() * pool.Sum(l => l.Weight);
+                var r = random.Value() * pool.Sum(l => Weight(l, equipment, difficulty));
                 var pick = pool[pool.Count - 1];
                 foreach (var lot in pool)
                 {
-                    if (r < lot.Weight)
+                    var weight = Weight(lot, equipment, difficulty);
+                    if (r < weight)
                     {
                         pick = lot;
                         break;
                     }
 
-                    r -= lot.Weight;
+                    r -= weight;
                 }
 
                 pool.Remove(pick);

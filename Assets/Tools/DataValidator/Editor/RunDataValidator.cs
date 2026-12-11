@@ -67,6 +67,7 @@ namespace DataValidator
             ValidateRegulars(run, errors);
             ValidateAdditives(run, errors);
             ValidateEquipment(run, errors);
+            ValidateDifficulty(run, errors);
 
             return errors;
         }
@@ -451,6 +452,59 @@ namespace DataValidator
                         errors.Add($"{where}: worse than the lower tier «{lower.Name}»");
                 if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.Equipment && l.Index == i))
                     errors.Add($"Shop: no lot sells Equipment.Items[{i}] «{item.Name}»");
+            }
+        }
+
+        /// <summary>The difficulty curve (Docs/Difficulty.md): the overall curve in [0, 1], each lever once and in a sane range.</summary>
+        private static void ValidateDifficulty(RunDescription run, List<string> errors)
+        {
+            var s = run.Difficulty;
+            if (s.Overall == null || s.Overall.length == 0) errors.Add("Difficulty.Overall: the curve has no keys");
+            else
+                for (var i = 0; i < run.Places.Count; i++)
+                {
+                    var v = s.Overall.Evaluate(DifficultyScripts.DifficultyMechanic.X(i));
+                    if (v < -0.001f || v > 1.001f) errors.Add($"Difficulty.Overall: {v:0.00} at cafe {i + 1}, must be in [0, 1]");
+                }
+
+            for (var n = 0; n < s.Levers.Count; n++)
+            {
+                var l = s.Levers[n];
+                var where = $"Difficulty.Levers[{n}] {l.Lever}";
+                if (s.Levers.Take(n).Any(o => o.Lever == l.Lever)) errors.Add($"{where}: the lever is already on the curve");
+                if (l.Offset == null) errors.Add($"{where}: Offset is not set");
+                if (!l.Enabled) continue;
+                if (Mathf.Approximately(l.Easy, l.Hard)) errors.Add($"{where}: Easy equals Hard, the curve changes nothing");
+                switch (l.Lever)
+                {
+                    case DifficultyScripts.DifficultyLever.BuyoutPrice:
+                        if (l.Easy <= 0f || l.Hard <= 0f) errors.Add($"{where}: prices must be > 0");
+                        break;
+                    case DifficultyScripts.DifficultyLever.GuestFlow:
+                    case DifficultyScripts.DifficultyLever.Patience:
+                    case DifficultyScripts.DifficultyLever.Expectation:
+                        if (l.Easy < 0.3f || l.Easy > 3f || l.Hard < 0.3f || l.Hard > 3f) errors.Add($"{where}: multipliers must be in [0.3, 3]");
+                        break;
+                    case DifficultyScripts.DifficultyLever.MiniGameWindows:
+                        if (l.Easy < -0.5f || l.Easy > 0.9f || l.Hard < -0.5f || l.Hard > 0.9f)
+                            errors.Add($"{where}: ease must be in [-0.5, 0.9]");
+                        var equipment = run.Equipment.Items.Count == 0 ? 0f : run.Equipment.Items.Max(e => e.Ease);
+                        if (equipment + Mathf.Max(l.Easy, l.Hard) > 0.9f)
+                            errors.Add($"{where}: with the best equipment ({equipment:0.00}) the ease goes above 0.9");
+                        break;
+                    case DifficultyScripts.DifficultyLever.TopTierEquipmentWeight:
+                        if (l.Easy < 0f || l.Hard < 0f) errors.Add($"{where}: weights must be >= 0");
+                        break;
+                }
+            }
+
+            // what the curve makes of the data in every cafe
+            for (var i = 0; i < run.Places.Count && run.Guests.Count > 0; i++)
+            {
+                var d = DifficultyScripts.DifficultyMechanic.For(run, i);
+                var shortest = run.Guests.Min(g => DifficultyScripts.DifficultyMechanic.Patience(g.Patience, d));
+                if (shortest < 1) errors.Add($"Difficulty: at cafe {i + 1} a guest has patience {shortest}, must be >= 1");
+                if (d.BuyoutPrice <= 0) errors.Add($"Difficulty: at cafe {i + 1} the buyout price is {d.BuyoutPrice}, must be > 0");
             }
         }
 

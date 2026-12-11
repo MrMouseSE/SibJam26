@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DifficultyScripts;
 using EquipmentScripts;
 using StationScripts.PantryScripts;
 
@@ -23,6 +24,9 @@ namespace RunScripts
 
         /// <summary>Coffee, milk and compliments left this week (RunMechanic.StartWeek fills the start stock).</summary>
         public readonly PantryStock Stock = new();
+
+        /// <summary>The difficulty levers of this cafe (DifficultyMechanic.For at the week start); the default changes nothing.</summary>
+        public PlaceDifficulty Difficulty = new();
 
         public PlaceState(int placeIndex, int weekSeed, int buyoutPrice)
         {

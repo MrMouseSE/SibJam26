@@ -1,3 +1,4 @@
+using DifficultyScripts;
 using RegularsScripts;
 using StationScripts.PantryScripts;
 using UnityEngine;
@@ -36,7 +37,8 @@ namespace RunScripts
         {
             _store.Save(Run);
             _weekStart = Run.Clone();
-            Place = new PlaceState(Run.PlaceIndex, _seeds.NextSeed(), CurrentPlace.BuyoutPrice);
+            var difficulty = DifficultyMechanic.For(_description, Run.PlaceIndex);   // the curve at this cafe
+            Place = new PlaceState(Run.PlaceIndex, _seeds.NextSeed(), difficulty.BuyoutPrice) { Difficulty = difficulty };
             PantryMechanic.FillStart(Place.Stock, _description.Pantry, _description.Serve, _description.Additives);
         }
 

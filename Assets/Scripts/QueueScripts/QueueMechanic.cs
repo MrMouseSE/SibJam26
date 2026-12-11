@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DifficultyScripts;
 using HypeScripts;
 using RegularsScripts;
 using RunScripts;
@@ -50,7 +51,7 @@ namespace QueueScripts
                 _hype.OnGuestLeft(place);
             }
 
-            var rate = _hype.Band(place.Hype).ArrivalsPerTick;
+            var rate = _hype.Band(place.Hype).ArrivalsPerTick * place.Difficulty.GuestFlow;
             var whole = (int)rate;
             var n = whole + (place.Random.Value() < rate - whole ? 1 : 0);
             JoinRegulars(day, place);
@@ -86,8 +87,9 @@ namespace QueueScripts
             var type = _run.Guests[card.Type];
             var perk = RegularsMechanic.Perk(_run, card);
             var order = RegularsMechanic.NextOrder(_run, card, place.Random);
-            var expectation = _hype.Band(place.Hype).StartExpectation + type.ExpectationBonus + perk.Expectation;
-            var guest = new Guest(type, order, card.Sprite, type.Patience + perk.Patience, expectation, card)
+            var expectation = _hype.Band(place.Hype).StartExpectation * place.Difficulty.Expectation + type.ExpectationBonus + perk.Expectation;
+            var patience = DifficultyMechanic.Patience(type.Patience, place.Difficulty) + perk.Patience;
+            var guest = new Guest(type, order, card.Sprite, patience, expectation, card)
             {
                 Additive = AdditiveMechanic.Order(_run.Additives, type.AdditiveChance, place.Random)
             };
@@ -121,8 +123,8 @@ namespace QueueScripts
             var type = _run.Guests[index];
             var order = _run.Menu[place.Random.Range(0, _run.Menu.Count)];
             var sprite = free[index][place.Random.Range(0, free[index].Count)];
-            var expectation = _hype.Band(place.Hype).StartExpectation + type.ExpectationBonus;
-            var guest = new Guest(type, order, sprite, type.Patience, expectation)
+            var expectation = _hype.Band(place.Hype).StartExpectation * place.Difficulty.Expectation + type.ExpectationBonus;
+            var guest = new Guest(type, order, sprite, DifficultyMechanic.Patience(type.Patience, place.Difficulty), expectation)
             {
                 Additive = AdditiveMechanic.Order(_run.Additives, type.AdditiveChance, place.Random)
             };

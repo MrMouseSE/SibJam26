@@ -58,6 +58,10 @@ namespace StateDebugger
                 EditorGUILayout.LabelField("Place", $"{place.PlaceIndex}: {info.Name}");
                 EditorGUILayout.LabelField("Day", $"{place.Day + 1} / {context.Run.DaysPerWeek}");
                 EditorGUILayout.LabelField("Wallet / buyout", $"{place.Wallet} / {place.BuyoutPrice}");
+                var diff = place.Difficulty;
+                EditorGUILayout.LabelField("Difficulty", $"D {diff.Overall:0.00}: flow ×{diff.GuestFlow:0.00}, patience ×{diff.Patience:0.00}, " +
+                    $"expectation ×{diff.Expectation:0.00}, windows {diff.WindowEase:+0.00;-0.00;0}" +
+                    (diff.TopTierEquipmentWeight == null ? "" : $", top tier weight {diff.TopTierEquipmentWeight:0.###}"));
                 EditorGUILayout.LabelField("Hype", $"{place.Hype:F1} ({context.Hype.Band(place.Hype).Name})");
                 EditorGUILayout.LabelField("Week seed", place.WeekSeed.ToString());
                 var stock = place.Stock;

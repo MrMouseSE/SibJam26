@@ -1,4 +1,5 @@
 using System.Linq;
+using DifficultyScripts;
 using RunScripts;
 using ShopScripts;
 
@@ -24,7 +25,7 @@ namespace RunScreenScripts
                 $"Кофейня {place.PlaceIndex + 1} из {d.Places.Count} выкуплена {when}: касса {place.Wallet} при выкупе {place.BuyoutPrice}.\n" +
                 LastDay(lastDay) +
                 "Она продолжает работать без вас, оборудование остаётся в ней.\n" +
-                $"Дальше — кофейня {run.PlaceIndex + 1} из {d.Places.Count}, «{next.Name}»: выкуп {next.BuyoutPrice}, " +
+                $"Дальше — кофейня {run.PlaceIndex + 1} из {d.Places.Count}, «{next.Name}»: выкуп {DifficultyMechanic.For(d, run.PlaceIndex).BuyoutPrice}, " +
                 "своё оборудование и запасы заново.\n" +
                 $"Дней в забеге: {run.TotalDays}." + Regulars(run),
                 "Переехать");

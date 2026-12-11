@@ -44,6 +44,8 @@ namespace RunScripts
         public RegularsSettings Regulars = new();
         public AdditiveSettings Additives = new();
         public EquipmentScripts.EquipmentSettings Equipment = new();
+        /// <summary>The difficulty curve by cafe and the levers it drives (Docs/Difficulty.md).</summary>
+        public DifficultyScripts.DifficultySettings Difficulty = new();
 
         /// <summary>Throwing the portafilter, the cup or the pitcher into the bin.</summary>
         public int TrashTicks = 1;

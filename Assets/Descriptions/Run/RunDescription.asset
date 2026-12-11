@@ -862,5 +862,91 @@ MonoBehaviour:
       Multiplier: 1.1
       Ease: 0.5
       Sprite: {fileID: 21300000, guid: 415e162d151ab114bb1d5005d8fc411d, type: 3}
+  Difficulty:
+    Overall:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 1
+        value: 0
+        inSlope: 0
+        outSlope: 0.05263158
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      - serializedVersion: 3
+        time: 20
+        value: 1
+        inSlope: 0.05263158
+        outSlope: 0
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0
+        outWeight: 0
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    Levers:
+    - Lever: 0
+      Enabled: 1
+      Easy: 545
+      Hard: 1723
+      Offset:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+    - Lever: 1
+      Enabled: 1
+      Easy: 0.95
+      Hard: 1.1
+      Offset:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+    - Lever: 2
+      Enabled: 1
+      Easy: 1.15
+      Hard: 0.9
+      Offset:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+    - Lever: 3
+      Enabled: 1
+      Easy: 0.9
+      Hard: 1.15
+      Offset:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+    - Lever: 4
+      Enabled: 1
+      Easy: 0.1
+      Hard: -0.1
+      Offset:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
+    - Lever: 5
+      Enabled: 1
+      Easy: 0.15
+      Hard: 0.05
+      Offset:
+        serializedVersion: 2
+        m_Curve: []
+        m_PreInfinity: 2
+        m_PostInfinity: 2
+        m_RotationOrder: 4
   TrashTicks: 1
   RefuseTicks: 1

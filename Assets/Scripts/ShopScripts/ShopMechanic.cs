@@ -83,9 +83,8 @@ namespace ShopScripts
         public static Func<ShopLot, bool> OnSale(RunDescription d, RunState run) => lot =>
             lot.Kind != ShopLotKind.CupIngredient || UsesIngredient(d, run, lot.Index);
 
-        /// <summary>An open recipe of the run puts this ingredient into the cup.</summary>
-        public static bool UsesIngredient(RunDescription d, RunState run, int ingredient) =>
-            run.Recipes.Any(r => d.Menu[r].Steps.Contains(StationScripts.StationId.AddToCup) && d.Menu[r].Ingredient == ingredient);
+        private static bool UsesIngredient(RunDescription d, RunState run, int ingredient) =>
+            StationScripts.AddToCupScripts.AddToCupMechanic.UsesIngredient(d, run, ingredient);
 
         /// <summary>Tonight's price: cards and card file slots get dearer with every one bought over the run.</summary>
         public static int Price(ShopLot lot, RunState run) => lot.Kind switch

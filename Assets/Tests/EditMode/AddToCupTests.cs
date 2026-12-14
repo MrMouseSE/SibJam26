@@ -104,6 +104,40 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void CloseUp_ShowsOnlyIngredientsOfOpenRecipes()
+        {
+            var d = ScriptableObject.CreateInstance<RunDescription>();
+            d.Menu.Clear();
+            d.Menu.Add(Glace());
+            var mocha = Glace();
+            mocha.Name = "Мокко";
+            mocha.Ingredient = 1;
+            d.Menu.Add(mocha);
+            var run = new RunState { Recipes = { 1 } };
+
+            CollectionAssert.AreEqual(new[] { 0, 5 }, AddToCupMechanic.Shown(d, run, new[] { 3, 5 }));
+            run.Recipes.Add(0);
+            CollectionAssert.AreEqual(new[] { 3, 5 }, AddToCupMechanic.Shown(d, run, new[] { 3, 5 }));
+            Object.DestroyImmediate(d);
+        }
+
+        [Test]
+        public void IngredientThenMilk_OnTheSameSpot_AutoPlayOrderIsValid()
+        {
+            var mocha = Glace();
+            mocha.Steps.Insert(mocha.Steps.IndexOf(StationId.Serve), StationId.TakeMilk);
+            mocha.Steps.Insert(mocha.Steps.IndexOf(StationId.Serve), StationId.Steam);
+            mocha.Steps.Insert(mocha.Steps.IndexOf(StationId.Serve), StationId.PourMilk);
+            var drink = Shot(mocha);
+            drink.Apply(StationId.TakeMilk, new StationResult());
+            drink.Apply(StationId.Steam, new StationResult());
+            Assert.IsFalse(StationRules.CanDo(drink, StationId.Serve));
+            Assert.AreEqual(StationId.AddToCup, CarryRules.LatteSpotStep(drink), "milk ready, still the ingredient first");
+            drink.Apply(StationId.AddToCup, new StationResult());
+            Assert.AreEqual(StationId.PourMilk, CarryRules.LatteSpotStep(drink));
+        }
+
+        [Test]
         public void IceCreamIsSold_OnlyWhileTheGlaceIsOpen()
         {
             var d = ScriptableObject.CreateInstance<RunDescription>();

@@ -11,6 +11,21 @@ namespace StationScripts.AddToCupScripts
     {
         public static CupIngredientDescription Ingredient(AddToCupSettings s, DrinkRecipe recipe) => s.Items[recipe.Ingredient];
 
+        /// <summary>An open recipe of the run puts this ingredient into the cup.</summary>
+        public static bool UsesIngredient(RunScripts.RunDescription d, RunScripts.RunState run, int ingredient) =>
+            System.Linq.Enumerable.Any(run.Recipes, r => d.Menu[r].Steps.Contains(StationId.AddToCup) && d.Menu[r].Ingredient == ingredient);
+
+        /// <summary>
+        /// Portions of the ingredients shown in the close-up: those of the open recipes; 0 hides the rest (an ingredient of
+        /// a recipe not open yet only clutters the row).
+        /// </summary>
+        public static int[] Shown(RunScripts.RunDescription d, RunScripts.RunState run, System.Collections.Generic.IReadOnlyList<int> portions)
+        {
+            var shown = new int[portions.Count];
+            for (var i = 0; i < shown.Length; i++) shown[i] = UsesIngredient(d, run, i) ? portions[i] : 0;
+            return shown;
+        }
+
         /// <summary>How far the portion is from the green band, in gauge shares (0 inside).</summary>
         public static float Miss(Vector2 band, float fill) => fill < band.x ? band.x - fill : fill > band.y ? fill - band.y : 0f;
 

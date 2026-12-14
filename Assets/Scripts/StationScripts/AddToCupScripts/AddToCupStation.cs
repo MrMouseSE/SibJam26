@@ -21,20 +21,24 @@ namespace StationScripts.AddToCupScripts
         private readonly PointerComponent _pointer;
         private readonly DragMechanic _drag;
         private readonly FrameClock _clock;
+        private readonly RunDescription _description;
         private readonly AddToCupSettings _settings;
+        private readonly Func<RunState> _run;
         private readonly ILatteArtView _view;
         private readonly IFocus _focus;
         private readonly Func<PlaceState> _place;
 
         public StationId Id => StationId.AddToCup;
 
-        public AddToCupStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, AddToCupSettings settings,
-            ILatteArtView view, IFocus focus, Func<PlaceState> place)
+        public AddToCupStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, RunDescription description,
+            ILatteArtView view, IFocus focus, Func<RunState> run, Func<PlaceState> place)
         {
+            _description = description;
+            _settings = description.AddToCup;
+            _run = run;
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
-            _settings = settings;
             _view = view;
             _focus = focus;
             _place = place;
@@ -48,7 +52,7 @@ namespace StationScripts.AddToCupScripts
             var index = drink.Recipe.Ingredient;
             var ingredient = _settings.Items[index];
             var stock = _place().Stock;
-            _view.OpenAdd(ingredient.Name, ingredient.Target, stock.CupIngredients);
+            _view.OpenAdd(ingredient.Name, ingredient.Target, AddToCupMechanic.Shown(_description, _run(), stock.CupIngredients));
             _view.PlaceCup(cup);
             await _focus.Enter(Id, ct);
 

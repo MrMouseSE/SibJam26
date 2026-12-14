@@ -1708,24 +1708,27 @@ namespace SceneBuilder
             var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
-            // «Добавить в чашку»: the ingredients in the row of the pattern buttons (hidden then), each fitted into a
-            // 0.6 x 0.6 box, "×N" under it; placeholder art until the tubs are drawn (Docs/MissingAssets.md)
+            // «Добавить в чашку»: up to AddToCupSettings.MaxItems ingredients in one row over the cup and the gauge (the
+            // pattern buttons are hidden then), each fitted into a 0.5 x 0.5 box, "×N" under it; placeholder art for
+            // the ones not drawn yet (Docs/MissingAssets.md)
             var ingredients = new List<DragItem>();
             var ingredientCounts = new List<TMP_Text>();
             for (var i = 0; i < run.AddToCup.Items.Count; i++)
             {
                 var sprite = run.AddToCup.Items[i].Sprite != null ? run.AddToCup.Items[i].Sprite : _placeholder;
                 var size = sprite.bounds.size;
-                var width = size.x * Mathf.Min(0.6f / size.x, 0.6f / size.y);
-                var x = -1.7f + i * 0.85f;
-                var item = DragSprite($"Ingredient_{i}", rt, new Vector3(x, 2.15f, -0.02f), sprite, width, 48 + i,
+                var width = size.x * Mathf.Min(0.5f / size.x, 0.5f / size.y);
+                var x = -2.1f + i * 0.6f;
+                var item = DragSprite($"Ingredient_{i}", rt, new Vector3(x, 2.3f, -0.02f), sprite, width, 48 + i,
                     DragItemKind.CupIngredient);
                 item.Index = i;
                 if (sprite == _placeholder) item.Renderer.color = new Color(0.98f, 0.92f, 0.8f);
-                Text($"Name_{i}", item.transform, new Vector3(0f, 0f, -0.01f) / item.transform.localScale.x, new Vector2(1f, 0.4f) / item.transform.localScale.x,
-                    run.AddToCup.Items[i].Name, 1.6f / item.transform.localScale.x, TextAlignmentOptions.Center, Color.black, 49 + i);
+                if (sprite == _placeholder)
+                    Text($"Name_{i}", item.transform, new Vector3(0f, 0f, -0.01f) / item.transform.localScale.x,
+                        new Vector2(0.55f, 0.45f) / item.transform.localScale.x, run.AddToCup.Items[i].Name,
+                        1.2f / item.transform.localScale.x, TextAlignmentOptions.Center, Color.black, 56 + i);
                 ingredients.Add(item);
-                ingredientCounts.Add(Text($"IngredientCount_{i}", rt, new Vector3(x, 1.65f, -0.03f), new Vector2(0.7f, 0.35f), "×0", 2.0f,
+                ingredientCounts.Add(Text($"IngredientCount_{i}", rt, new Vector3(x, 1.95f, -0.03f), new Vector2(0.6f, 0.3f), "×0", 1.6f,
                     TextAlignmentOptions.Center, Color.white, 47));
             }
 

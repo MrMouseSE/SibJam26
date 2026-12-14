@@ -7,6 +7,9 @@ namespace StationScripts.AddToCupScripts
     [Serializable]
     public class AddToCupSettings
     {
+        /// <summary>Ingredient slots in the close-up (one row over the cup, CounterSceneBuilder).</summary>
+        public const int MaxItems = 8;
+
         /// <summary>The ingredients; a recipe names one by its index (DrinkRecipe.Ingredient).</summary>
         public List<CupIngredientDescription> Items = new();
 

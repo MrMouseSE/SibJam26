@@ -465,6 +465,8 @@ namespace DataValidator
             if (s.Falloff <= 0) errors.Add("AddToCup.Falloff must be > 0");
             if (s.MaxPenalty < 0) errors.Add("AddToCup.MaxPenalty must be >= 0");
             if (s.ResultSeconds < 0) errors.Add("AddToCup.ResultSeconds must be >= 0");
+            if (s.Items.Count > StationScripts.AddToCupScripts.AddToCupSettings.MaxItems)
+                errors.Add($"AddToCup.Items: at most {StationScripts.AddToCupScripts.AddToCupSettings.MaxItems} (slots in the latte art close-up)");
             for (var i = 0; i < s.Items.Count; i++)
             {
                 var item = s.Items[i];

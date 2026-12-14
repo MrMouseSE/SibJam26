@@ -2,7 +2,7 @@
 // The difficulty curve by cafe (Docs/Difficulty.md): the overall curve (x — cafe 1…20, y — difficulty 0…1) and the
 // levers it drives, each from Easy (level 0) to Hard (level 1), plus its own offset curve on top of the overall one.
 // The buyout prices are fitted so the Fifo bot buys out just in time (window SibJam26/Difficulty Curve, «Подогнать
-// выкуп», day 4.6, ≤ 10% failed weeks, 2026-12-11): the lever goes through them with its own curve. Draft numbers,
+// выкуп», day 4.6, ≤ 10% failed weeks, 2026-12-11, refitted 2026-12-14): the lever goes through them with its own curve. Draft numbers,
 // checked by the Balance Simulator report (columns D and buyout). The owner bends the curves in the window; running
 // this script again resets them to this draft. After a change of the other levers, fit the buyout again there.
 using System.Linq;
@@ -27,8 +27,8 @@ Lever(DifficultyLever.Expectation, 0.9f, 1.15f);           // and expect more
 Lever(DifficultyLever.MiniGameWindows, 0.1f, -0.1f);       // zones wider at first, narrower at the end
 Lever(DifficultyLever.TopTierEquipmentWeight, 0.15f, 0.05f); // pro equipment rarer in the shop later
 
-// the bot's income per day barely depends on the cafe (~520–580), so "just in time" is nearly flat after cafe 3
-float[] fitted = { 1622, 1720, 1775, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783, 1783 };
+// refitted 2026-12-14 with the recipe progression (menu 3 → 11): the bot earns ~500 → ~640 a day, the price grows with it
+float[] fitted = { 1568, 1826, 1940, 1960, 1967, 1976, 1989, 1999, 2020, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028 };
 DifficultyCurve.DifficultyPreview.SetBuyout(run, fitted.Take(last).ToArray());
 
 EditorUtility.SetDirty(run);

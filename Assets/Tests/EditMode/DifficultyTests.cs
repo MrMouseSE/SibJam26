@@ -107,7 +107,7 @@ namespace Tests.EditMode
         public void Queue_GuestsOfAHardCafe_AreLessPatientAndExpectMore()
         {
             var hype = new HypeMechanic(_run.Hype);
-            var queue = new QueueMechanic(_run, hype, () => new RunState());
+            var queue = new QueueMechanic(_run, hype, () => new RunState { Recipes = { 0 } });
             var place = new PlaceState(0, 1, 100)
             {
                 Difficulty = new PlaceDifficulty { Patience = 0.75f, Expectation = 1.5f }
@@ -122,7 +122,7 @@ namespace Tests.EditMode
         public void Queue_GuestFlow_MultipliesArrivals()
         {
             _run.Hype.Bands[0].ArrivalsPerTick = 1f;
-            var queue = new QueueMechanic(_run, new HypeMechanic(_run.Hype), () => new RunState());
+            var queue = new QueueMechanic(_run, new HypeMechanic(_run.Hype), () => new RunState { Recipes = { 0 } });
             var place = new PlaceState(0, 1, 100) { Difficulty = new PlaceDifficulty { GuestFlow = 2f } };
             var day = new DayState(40);
             queue.Tick(day, place);

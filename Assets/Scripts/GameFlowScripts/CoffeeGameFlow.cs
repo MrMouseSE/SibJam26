@@ -258,7 +258,7 @@ namespace GameFlowScripts
             _game.CardViewMechanic.AskFull(card);
             var raise = await _game.CardInput.Answer(CardQuestion.Full, ct);
             _game.CardViewMechanic.Close();
-            if (raise) RegularsMechanic.Raise(_game.Run, card, run.Place.Random);
+            if (raise) RegularsMechanic.Raise(_game.Run, run.Run, card, run.Place.Random);
             else RegularsMechanic.Take(run.Run, card);
             ShowHud();
         }

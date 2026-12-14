@@ -243,11 +243,12 @@ namespace Tests.EditMode
         public void Queue_AGuestOfATypeThatAlwaysAsks_ComesWithAnAdditive()
         {
             var d = UnityEngine.ScriptableObject.CreateInstance<RunDescription>();
+            d.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
             d.Menu.Add(Latte);
             d.Guests.Add(new GuestTypeInfo { Name = "Студент", Sprites = { "A" }, AdditiveChance = 1f });
             d.Additives = Additives();
             d.Hype.Bands.Add(new HypeBand { Name = "Норма", MinHype = 0f, PayMultiplier = 1f });
-            var queue = new QueueMechanic(d, new HypeMechanic(d.Hype), () => new RunState());
+            var queue = new QueueMechanic(d, new HypeMechanic(d.Hype), () => new RunState { Recipes = { 0 } });
             var day = new DayState(40);
 
             var guest = queue.Arrive(day, new PlaceState(0, 3, 100));

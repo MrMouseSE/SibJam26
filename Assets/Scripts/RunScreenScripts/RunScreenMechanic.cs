@@ -27,6 +27,7 @@ namespace RunScreenScripts
                 "Она продолжает работать без вас, оборудование остаётся в ней.\n" +
                 $"Дальше — кофейня {run.PlaceIndex + 1} из {d.Places.Count}, «{next.Name}»: выкуп {DifficultyMechanic.For(d, run.PlaceIndex).BuyoutPrice}, " +
                 "своё оборудование и запасы заново.\n" +
+                NewRecipe(d, run) +
                 $"Дней в забеге: {run.TotalDays}." + Regulars(run),
                 "Переехать");
         }
@@ -52,6 +53,13 @@ namespace RunScreenScripts
                 $"Забег за {Days(run.TotalDays)} (повторы недель не в счёт)." + Regulars(run) + "\n" +
                 "Начать новый забег можно из меню.",
                 "В меню");
+
+        /// <summary>The next cafe's signature recipe, opened when the week there starts (RecipeMechanic.Open).</summary>
+        private static string NewRecipe(RunDescription d, RunState run)
+        {
+            var recipe = RecipeScripts.RecipeMechanic.New(d, run, run.PlaceIndex);
+            return recipe < 0 ? "" : $"Там вас ждёт новый рецепт — «{d.Menu[recipe].Name}»: его закажут уже в эту неделю.\n";
+        }
 
         private static string LastDay(DayReport r) =>
             $"Последний день: выручка {r.Income}, обслужено {r.Served}, довольны {r.Satisfied}.\n";

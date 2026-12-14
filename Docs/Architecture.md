@@ -77,6 +77,7 @@ flowchart LR
     PortafilterMechanic["PortafilterMechanic"]
     PourMilkMechanic["PourMilkMechanic"]
     PresentationMechanic["PresentationMechanic"]
+    RecipeMechanic["RecipeMechanic"]
     RegularsMechanic["RegularsMechanic"]
     RunScreenMechanic["RunScreenMechanic"]
     ShopMechanic["ShopMechanic"]
@@ -161,10 +162,12 @@ flowchart LR
   Queue -.-> RegularsMechanic
   Queue -.-> DifficultyMechanic
   Queue -.-> AdditiveMechanic
+  RunMechanic -.-> RecipeMechanic
   RunMechanic -.-> DifficultyMechanic
   RunMechanic -.-> PantryMechanic
   Serving --> Hype
   Serving -.-> RegularsMechanic
+  RegularsMechanic -.-> RecipeMechanic
   ShopMechanic -.-> RegularsMechanic
   ShopMechanic -.-> EquipmentMechanic
 ```
@@ -232,7 +235,7 @@ flowchart LR
 | `Hype: HypeMechanic` | Механики |  | `Queue`, `Serving` |  | `HypeSettings` |  | `CoffeeGameFlow.ShowHud` |  |
 | `PointerMechanic` | Механики | `Pointer`, `Camera` | `ShopViewMechanic` |  |  |  | `LoadGameComponent.Update` |  |
 | `Queue: QueueMechanic` | Механики | `Run`, `Hype` |  | `RegularsMechanic`, `DifficultyMechanic`, `AdditiveMechanic` | `RunState` |  | `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ServeGuest` |  |
-| `RunMechanic` | Механики | `Run` |  | `DifficultyMechanic`, `PantryMechanic` | `RunSaveStore`, `ISeedSource` |  | `CoffeeGameFlow.Run`, `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Evening`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull`, `LoadGameComponent.Bootstrap` |  |
+| `RunMechanic` | Механики | `Run` |  | `RecipeMechanic`, `DifficultyMechanic`, `PantryMechanic` | `RunSaveStore`, `ISeedSource` |  | `CoffeeGameFlow.Run`, `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Evening`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull`, `LoadGameComponent.Bootstrap` |  |
 | `Serving: ServeMechanic` | Механики | `Run`, `Hype` |  | `RegularsMechanic` |  |  | `CoffeeGameFlow.ServeGuest` |  |
 | `StartGameMechanic` | Механики | `StartGame`, `Camera`, `Clock` |  |  |  |  | `CoffeeGameFlow.Run` | `MainMenuScene: SetButtonContainer(StartButtonContainer)` |
 | `AdditiveMechanic` | Чистая логика |  | `ServeStation`, `CounterViewMechanic`, `Queue` |  |  |  |  |  |
@@ -245,7 +248,8 @@ flowchart LR
 | `PortafilterMechanic` | Чистая логика |  | `ExtractStation`, `LatteArtStation`, `PourMilkStation`, `TampStation` |  |  |  |  |  |
 | `PourMilkMechanic` | Чистая логика |  | `LatteArtStation`, `PourMilkStation` |  |  |  |  |  |
 | `PresentationMechanic` | Чистая логика |  | `ServeStation` |  |  |  |  |  |
-| `RegularsMechanic` | Чистая логика |  | `CardViewMechanic`, `CounterViewMechanic`, `Queue`, `Serving`, `ShopMechanic` |  |  |  | `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull` |  |
+| `RecipeMechanic` | Чистая логика |  | `RunMechanic`, `RegularsMechanic` |  |  |  |  |  |
+| `RegularsMechanic` | Чистая логика |  | `CardViewMechanic`, `CounterViewMechanic`, `Queue`, `Serving`, `ShopMechanic` | `RecipeMechanic` |  |  | `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull` |  |
 | `RunScreenMechanic` | Чистая логика |  |  |  |  |  | `CoffeeGameFlow.PlayRun` |  |
 | `ShopMechanic` | Чистая логика |  | `ShopInput`, `ShopViewMechanic` | `RegularsMechanic`, `EquipmentMechanic` |  |  | `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Evening` |  |
 | `SteamMechanic` | Чистая логика |  | `SteamStation` |  |  |  |  |  |

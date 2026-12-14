@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using QueueScripts;
+using RecipeScripts;
 using RunScripts;
 using StationScripts;
 
@@ -41,23 +42,23 @@ namespace RegularsScripts
                 Name = d.Regulars.Names.First(n => n.Sprite == guest.Sprite).Name,
                 Level = 1,
             };
-            DealOrders(d, card, random);
+            DealOrders(d, run, card, random);
             run.Cards.Add(card);
             return card;
         }
 
-        /// <summary>The orders of the card's level, drawn from the menu; none at the last level.</summary>
-        private static void DealOrders(RunDescription d, GuestCardState card, IRandom random)
+        /// <summary>The orders of the card's level, drawn from the open recipes; none at the last level.</summary>
+        private static void DealOrders(RunDescription d, RunState run, GuestCardState card, IRandom random)
         {
             card.Orders.Clear();
             card.Stamps = 0;
             if (card.Level >= d.Regulars.MaxLevel) return;
-            for (var i = 0; i < d.Regulars.OrdersPerLevel[card.Level - 1]; i++) card.Orders.Add(random.Range(0, d.Menu.Count));
+            for (var i = 0; i < d.Regulars.OrdersPerLevel[card.Level - 1]; i++) card.Orders.Add(RecipeMechanic.CardOrder(run, random));
         }
 
-        /// <summary>What the regular orders: the next order on the card (known in advance), a random one at the last level.</summary>
-        public static DrinkRecipe NextOrder(RunDescription d, GuestCardState card, IRandom random) =>
-            card.Stamps < card.Orders.Count ? d.Menu[card.Orders[card.Stamps]] : d.Menu[random.Range(0, d.Menu.Count)];
+        /// <summary>What the regular orders: the next order on the card (known in advance), a random open one at the last level.</summary>
+        public static DrinkRecipe NextOrder(RunDescription d, RunState run, GuestCardState card, IRandom random) =>
+            card.Stamps < card.Orders.Count ? d.Menu[card.Orders[card.Stamps]] : d.Menu[RecipeMechanic.CardOrder(run, random)];
 
         /// <summary>Perks of the card's level: nothing at level 1, Level2 at 2, Level2 + Level3 at 3.</summary>
         public static RegularPerk Perk(RunDescription d, GuestCardState card)
@@ -129,11 +130,11 @@ namespace RegularsScripts
         }
 
         /// <summary>The full card goes up a level: the slot stays taken, new orders.</summary>
-        public static void Raise(RunDescription d, GuestCardState card, IRandom random)
+        public static void Raise(RunDescription d, RunState run, GuestCardState card, IRandom random)
         {
             if (!card.IsFull) throw new InvalidOperationException("The card is not full");
             card.Level++;
-            DealOrders(d, card, random);
+            DealOrders(d, run, card, random);
         }
 
         /// <summary>The full card is taken back: the slot is free, the guest is a stranger again.</summary>

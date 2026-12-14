@@ -1,4 +1,5 @@
 using DifficultyScripts;
+using RecipeScripts;
 using RegularsScripts;
 using StationScripts.PantryScripts;
 using UnityEngine;
@@ -25,7 +26,14 @@ namespace RunScripts
 
         public void LoadOrNew()
         {
-            Run = _store.TryLoad(out var saved) ? saved : new RunState();
+            Run = _store.TryLoad(out var saved) && saved.Format == RunState.CurrentFormat ? saved : NewRun(_description);
+        }
+
+        public static RunState NewRun(RunDescription d)
+        {
+            var run = new RunState { Format = RunState.CurrentFormat };
+            RecipeMechanic.NewRun(d, run);
+            return run;
         }
 
         public bool IsRunComplete => Run.PlaceIndex >= _description.Places.Count;
@@ -35,6 +43,7 @@ namespace RunScripts
         /// <summary>A new seed every week start, retry or new cafe.</summary>
         public void StartWeek()
         {
+            RecipeMechanic.Open(_description, Run, Run.PlaceIndex);   // the chosen cafe brings its recipe for this week
             _store.Save(Run);
             _weekStart = Run.Clone();
             var difficulty = DifficultyMechanic.For(_description, Run.PlaceIndex);   // the curve at this cafe

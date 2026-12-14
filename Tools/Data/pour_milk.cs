@@ -16,6 +16,10 @@ var bands = new Dictionary<string, Vector2>
     { "Макиато", new Vector2(0.15f, 0.35f) },
     { "Капучино", new Vector2(0.75f, 0.92f) },
     { "Латте", new Vector2(0.8f, 0.95f) },
+    // recipes of the cafes (Tools/Data/recipes.cs)
+    { "Кортадо", new Vector2(0.4f, 0.6f) },
+    { "Флэт уайт", new Vector2(0.62f, 0.82f) },
+    { "Большой латте", new Vector2(0.85f, 0.97f) },
 };
 
 var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);
@@ -26,7 +30,7 @@ foreach (var recipe in run.Menu)
     if (bands.TryGetValue(recipe.Name, out var band))
     {
         // the latte pours inside its LatteArt step (pattern or plain), no PourMilk step
-        if (recipe.Name != "Латте" && !recipe.Steps.Contains(StationId.PourMilk))
+        if (!recipe.Steps.Contains(StationId.LatteArt) && !recipe.Steps.Contains(StationId.PourMilk))
         {
             var serve = recipe.Steps.IndexOf(StationId.Serve);
             if (serve < 0) throw new System.Exception($"pour_milk.cs: «{recipe.Name}» has no Serve step");

@@ -389,7 +389,7 @@ namespace BalanceSimulator
                 // like CoffeeGameFlow.CardFull / OfferCard with AutoCardInput: always raise, hand out every card
                 if (card == CardEvent.Full)
                 {
-                    RegularsMechanic.Raise(run, guest.Card, place.Random);
+                    RegularsMechanic.Raise(run, runMech.Run, guest.Card, place.Random);
                     stats.LevelUps++;
                 }
                 else if (satisfied && RegularsMechanic.CanGiveCard(runMech.Run, guest))
@@ -482,8 +482,8 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"## Bot: {bot}");
                 sb.AppendLine();
-                sb.AppendLine("| # | Place | D | buyout | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
-                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| # | Place | D | buyout | menu | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
                 for (var p = 0; p < run.Places.Count; p++)
                 {
                     var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
@@ -512,7 +512,7 @@ namespace BalanceSimulator
                     var levelUpPct = l1Weeks == 0 ? 0f : 100f * stats.Sum(s => s.L1Ups) / l1Weeks;
                     var name = run.Places[p].Name;
                     var difficulty = DifficultyScripts.DifficultyMechanic.For(run, p);
-                    sb.AppendLine($"| {p} | {name} | {difficulty.Overall:F2} | {difficulty.BuyoutPrice} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
+                    sb.AppendLine($"| {p} | {name} | {difficulty.Overall:F2} | {difficulty.BuyoutPrice} | {RecipeScripts.RecipeMechanic.OpenInOrder(run, p)} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
 
                     if (waterPct > MaxWaterPercent) violations.Add($"{bot}: «{name}» runs out of ingredients ({waterPct:F1}% served water)");
 
@@ -526,7 +526,8 @@ namespace BalanceSimulator
                 var stuckRuns = 100f * results.Count(r => r.Stuck) / results.Count;
                 sb.AppendLine();
                 sb.AppendLine($"Totals: avg days for the run (bought-out weeks) {results.Average(r => r.TotalDays):F1}, " +
-                              $"avg income/day {incomePerDayByBot[bot]:F1}, runs stuck {stuckRuns:F0}%.");
+                              $"avg income/day {incomePerDayByBot[bot]:F1}, runs stuck {stuckRuns:F0}%, " +
+                              $"progression: income/day in the last cafe {Progression(results, run.Places.Count):F2}× the first.");
                 sb.AppendLine();
                 var levels = results.SelectMany(r => r.FinalLevels).ToList();
                 var all = results.SelectMany(r => r.Places).ToList();
@@ -603,6 +604,15 @@ namespace BalanceSimulator
             if (violations.Count == 0) sb.AppendLine("No violations.");
             foreach (var v in violations.Distinct()) sb.AppendLine("- " + v);
             return sb.ToString();
+        }
+
+        /// <summary>Income per day in the last cafe over the first (Docs/Progression.md): the run should get richer.</summary>
+        public static float Progression(List<SimRunResult> results, int places)
+        {
+            float Income(int p) => (float)results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p)
+                .SelectMany(s => s.IncomePerDay).DefaultIfEmpty(0).Average();
+            var first = Income(0);
+            return first <= 0f ? 0f : Income(places - 1) / first;
         }
 
         public static string WriteReport(RunDescription run, int runsPerBot = 100, int startSeed = 1)

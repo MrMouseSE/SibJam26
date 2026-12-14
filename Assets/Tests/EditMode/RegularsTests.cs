@@ -31,12 +31,13 @@ namespace Tests.EditMode
                 Level2 = new RegularPerk { Text = "платит ×1.5", PayMultiplier = 1.5f, Plus = 2f, Hype = 3f },
                 Level3 = new RegularPerk { Text = "терпелив", Patience = 5, PayMultiplier = 2f },
             });
+            _d.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
             _d.Menu.Add(new DrinkRecipe { Name = "Эспрессо", BasePrice = 10, Steps = { StationId.Serve } });
             _d.Menu.Add(new DrinkRecipe { Name = "Латте", BasePrice = 12, Steps = { StationId.Serve } });
             _d.Regulars.Names.Add(new RegularName { Sprite = "A", Name = "Ольга" });
             _d.Regulars.Names.Add(new RegularName { Sprite = "B", Name = "Игорь" });
             _d.Regulars.ArriveWithin = 0.01f; // a regular who comes is there at the opening
-            _state = new RunState();
+            _state = new RunState { Recipes = { 0, 1 } };
             _hype = new HypeMechanic(_d.Hype);
             _queue = new QueueMechanic(_d, _hype, () => _state);
         }
@@ -133,13 +134,13 @@ namespace Tests.EditMode
         {
             var card = FullCard();
 
-            RegularsMechanic.Raise(_d, card, new SeededRandom(2));
+            RegularsMechanic.Raise(_d, _state, card, new SeededRandom(2));
             Assert.AreEqual(2, card.Level);
             Assert.AreEqual(_d.Regulars.OrdersPerLevel[1], card.Orders.Count);
             Assert.AreEqual(0, card.Stamps);
 
             while (!card.IsFull) ServeCardOrder(card);
-            RegularsMechanic.Raise(_d, card, new SeededRandom(2));
+            RegularsMechanic.Raise(_d, _state, card, new SeededRandom(2));
             Assert.AreEqual(3, card.Level);
             Assert.AreEqual(0, card.Orders.Count);
             Assert.IsFalse(card.IsFull);
@@ -151,7 +152,7 @@ namespace Tests.EditMode
         public void Raise_OrTake_NotFull_Throws()
         {
             var card = GiveCard();
-            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.Raise(_d, card, new SeededRandom(1)));
+            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.Raise(_d, _state, card, new SeededRandom(1)));
             Assert.Throws<InvalidOperationException>(() => RegularsMechanic.Take(_state, card));
         }
 
@@ -217,10 +218,10 @@ namespace Tests.EditMode
             var card = FullCard();
             Assert.AreEqual(1f, RegularsMechanic.Perk(_d, card).PayMultiplier);
 
-            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+            RegularsMechanic.Raise(_d, _state, card, new SeededRandom(1));
             Assert.AreEqual(1.5f, RegularsMechanic.Perk(_d, card).PayMultiplier, 1e-4f);
             while (!card.IsFull) ServeCardOrder(card);
-            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+            RegularsMechanic.Raise(_d, _state, card, new SeededRandom(1));
 
             var perk = RegularsMechanic.Perk(_d, card);
             Assert.AreEqual(3f, perk.PayMultiplier, 1e-4f);
@@ -372,7 +373,7 @@ namespace Tests.EditMode
         public void Settle_RegularPerk_PlusMultiplierAndHype()
         {
             var card = FullCard();
-            RegularsMechanic.Raise(_d, card, new SeededRandom(1));
+            RegularsMechanic.Raise(_d, _state, card, new SeededRandom(1));
             var serving = new ServeMechanic(_d, _hype);
             var guest = new Guest(_d.Guests[0], _d.Menu[0], "A", 10, 1f, card);
             var drink = new DrinkInProgress(_d.Menu[0]);

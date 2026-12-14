@@ -19,66 +19,88 @@ MonoBehaviour:
   - Name: "\u041F\u0435\u0440\u0432\u0430\u044F \u0447\u0430\u0448\u043A\u0430"
     Sprite: Level01_FirstCup
     BuyoutPrice: 545
+    Recipe: 
   - Name: "\u0411\u0438\u0440\u044E\u0437\u043E\u0432\u0430\u044F \u0430\u043F\u0442\u0435\u043A\u0430"
     Sprite: Level02_TurquoisePharmacy
     BuyoutPrice: 607
+    Recipe: "\u0420\u0438\u0441\u0442\u0440\u0435\u0442\u0442\u043E"
   - Name: "\u0421\u0438\u043D\u044F\u044F \u043F\u043B\u0430\u0441\u0442\u0438\u043D\u043A\u0430"
     Sprite: Level03_BlueRecord
     BuyoutPrice: 669
+    Recipe: "\u041B\u0430\u0442\u0442\u0435"
   - Name: "\u041E\u0440\u0430\u043D\u0436\u0435\u0440\u0435\u044F"
     Sprite: Level04_Orangery
     BuyoutPrice: 731
+    Recipe: 
   - Name: "\u041F\u0435\u0440\u0440\u043E\u043D"
     Sprite: Level05_Platform
     BuyoutPrice: 793
+    Recipe: "\u041A\u043E\u0440\u0442\u0430\u0434\u043E"
   - Name: "\u0421\u0434\u043E\u0431\u0430"
     Sprite: Level06_SweetBun
     BuyoutPrice: 855
+    Recipe: 
   - Name: "\u0427\u0438\u0442\u0430\u043B\u044C\u043D\u044F"
     Sprite: Level07_ReadingRoom
     BuyoutPrice: 917
+    Recipe: "\u041B\u0443\u043D\u0433\u043E"
   - Name: "\u0421\u0442\u0430\u0440\u0430\u044F \u043C\u0435\u043B\u044C\u043D\u0438\u0446\u0430"
     Sprite: Level08_OldMill
     BuyoutPrice: 979
+    Recipe: 
   - Name: "\u0423\u0440\u043E\u0436\u0430\u0439\u043D\u044B\u0439 \u0430\u043C\u0431\u0430\u0440"
     Sprite: Level09_HarvestBarn
     BuyoutPrice: 1041
+    Recipe: 
   - Name: "\u041F\u0440\u0438\u0447\u0430\u043B"
     Sprite: Level10_Pier
     BuyoutPrice: 1103
+    Recipe: "\u0414\u043E\u043F\u043F\u0438\u043E"
   - Name: "\u0428\u0435\u0441\u0442\u0435\u0440\u0451\u043D\u043A\u0430"
     Sprite: Level11_Gear
     BuyoutPrice: 1165
+    Recipe: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u043B\u0430\u0442\u0442\u0435"
   - Name: "\u0420\u0430\u0442\u0443\u0448\u0430"
     Sprite: Level12_TownHall
     BuyoutPrice: 1227
+    Recipe: "\u0424\u043B\u044D\u0442 \u0443\u0430\u0439\u0442"
   - Name: "\u041A\u0430\u043C\u043F\u0443\u0441"
     Sprite: Level13_Campus
     BuyoutPrice: 1289
+    Recipe: 
   - Name: "\u041F\u043B\u044F\u0436"
     Sprite: Level14_RiverBeach
     BuyoutPrice: 1351
+    Recipe: 
   - Name: "\u041A\u0430\u0442\u043E\u043A"
     Sprite: Level15_IceRink
     BuyoutPrice: 1413
+    Recipe: 
   - Name: "\u0421\u0442\u0430\u0434\u0438\u043E\u043D"
     Sprite: Level16_Stadium
     BuyoutPrice: 1475
+    Recipe: "\u041C\u0430\u043A\u0438\u0430\u0442\u043E"
   - Name: "\u0417\u0430 \u043A\u0443\u043B\u0438\u0441\u0430\u043C\u0438"
     Sprite: Level17_Backstage
     BuyoutPrice: 1537
+    Recipe: 
   - Name: "\u0410\u044D\u0440\u043E\u043A\u043B\u0443\u0431"
     Sprite: Level18_AeroClub
     BuyoutPrice: 1599
+    Recipe: 
   - Name: "\u041E\u0431\u043B\u0430\u043A\u043E"
     Sprite: Level19_Cloud
     BuyoutPrice: 1661
+    Recipe: 
   - Name: "\u0417\u0432\u0435\u0437\u0434\u043E\u0447\u0451\u0442"
     Sprite: Level20_Stargazer
     BuyoutPrice: 1723
+    Recipe: 
   Menu:
   - Name: "\u042D\u0441\u043F\u0440\u0435\u0441\u0441\u043E"
     BasePrice: 40
+    Starter: 1
+    Weight: 1
     Steps: 0100000002000000030000000400000008000000i
     CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
     CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
@@ -86,6 +108,8 @@ MonoBehaviour:
     PourTarget: {x: 0, y: 0}
   - Name: "\u0410\u043C\u0435\u0440\u0438\u043A\u0430\u043D\u043E"
     BasePrice: 15
+    Starter: 1
+    Weight: 1
     Steps: 0100000002000000030000000400000008000000i
     CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
     CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
@@ -93,6 +117,8 @@ MonoBehaviour:
     PourTarget: {x: 0, y: 0}
   - Name: "\u041C\u0430\u043A\u0438\u0430\u0442\u043E"
     BasePrice: 35
+    Starter: 0
+    Weight: 1
     Steps: 0100000002000000030000000400000005000000060000000a00000008000000i
     CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
     CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
@@ -100,6 +126,8 @@ MonoBehaviour:
     PourTarget: {x: 0.15, y: 0.35}
   - Name: "\u041A\u0430\u043F\u0443\u0447\u0438\u043D\u043E"
     BasePrice: 30
+    Starter: 1
+    Weight: 1
     Steps: 0100000002000000030000000400000005000000060000000a00000008000000i
     CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
     CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
@@ -107,14 +135,73 @@ MonoBehaviour:
     PourTarget: {x: 0.75, y: 0.92}
   - Name: "\u041B\u0430\u0442\u0442\u0435"
     BasePrice: 50
+    Starter: 0
+    Weight: 1
     Steps: 0100000002000000030000000400000005000000060000000700000008000000i
     CupEmpty: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     CupEspresso: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     Cup: {fileID: 21300000, guid: ed3f280938b95d84a8dafe49c54feb6c, type: 3}
     PourTarget: {x: 0.8, y: 0.95}
+  - Name: "\u0420\u0438\u0441\u0442\u0440\u0435\u0442\u0442\u043E"
+    BasePrice: 45
+    Starter: 0
+    Weight: 1
+    Steps: 0100000002000000030000000400000008000000i
+    CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
+    CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    Cup: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    PourTarget: {x: 0, y: 0}
+  - Name: "\u041A\u043E\u0440\u0442\u0430\u0434\u043E"
+    BasePrice: 40
+    Starter: 0
+    Weight: 1
+    Steps: 0100000002000000030000000400000005000000060000000a00000008000000i
+    CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
+    CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    Cup: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    PourTarget: {x: 0.4, y: 0.6}
+  - Name: "\u041B\u0443\u043D\u0433\u043E"
+    BasePrice: 30
+    Starter: 0
+    Weight: 1
+    Steps: 0100000002000000030000000400000008000000i
+    CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
+    CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    Cup: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    PourTarget: {x: 0, y: 0}
+  - Name: "\u0414\u043E\u043F\u043F\u0438\u043E"
+    BasePrice: 55
+    Starter: 0
+    Weight: 1
+    Steps: 0100000002000000030000000400000008000000i
+    CupEmpty: {fileID: 21300000, guid: 52ffaafd546835f428fee6381e53e2d5, type: 3}
+    CupEspresso: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    Cup: {fileID: 21300000, guid: f5d0e432406d20245b8ba480c2ee1a3b, type: 3}
+    PourTarget: {x: 0, y: 0}
+  - Name: "\u0411\u043E\u043B\u044C\u0448\u043E\u0439 \u043B\u0430\u0442\u0442\u0435"
+    BasePrice: 65
+    Starter: 0
+    Weight: 1
+    Steps: 0100000002000000030000000400000005000000060000000700000008000000i
+    CupEmpty: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
+    CupEspresso: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
+    Cup: {fileID: 21300000, guid: ed3f280938b95d84a8dafe49c54feb6c, type: 3}
+    PourTarget: {x: 0.85, y: 0.97}
+  - Name: "\u0424\u043B\u044D\u0442 \u0443\u0430\u0439\u0442"
+    BasePrice: 55
+    Starter: 0
+    Weight: 1
+    Steps: 0100000002000000030000000400000005000000060000000a00000008000000i
+    CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
+    CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    Cup: {fileID: 21300000, guid: 977e4b8fa56c016489b59a4245bed904, type: 3}
+    PourTarget: {x: 0.62, y: 0.82}
+  SignatureRecipeWeight: 3
   Water:
     Name: "\u0412\u043E\u0434\u0430"
     BasePrice: 5
+    Starter: 0
+    Weight: 1
     Steps: 0900000008000000i
     CupEmpty: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
     CupEspresso: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
@@ -890,8 +977,8 @@ MonoBehaviour:
     Levers:
     - Lever: 0
       Enabled: 1
-      Easy: 1622
-      Hard: 1783
+      Easy: 1568
+      Hard: 2028
       Offset:
         serializedVersion: 2
         m_Curve:
@@ -899,79 +986,79 @@ MonoBehaviour:
           time: 1
           value: 0
           inSlope: 0
-          outSlope: 0.55606407
+          outSlope: 0.508238
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 2
-          value: 0.55606407
-          inSlope: 0.55606407
-          outSlope: 0.28898335
+          value: 0.508238
+          inSlope: 0.508238
+          outSlope: 0.19519448
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 3
-          value: 0.8450474
-          inSlope: 0.28898335
-          outSlope: -0.0029421449
+          value: 0.7034325
+          inSlope: 0.19519448
+          outSlope: -0.0091533065
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 4
-          value: 0.84210527
-          inSlope: -0.0029421449
-          outSlope: -0.052631617
+          value: 0.6942792
+          inSlope: -0.0091533065
+          outSlope: -0.037414193
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 5
-          value: 0.78947365
-          inSlope: -0.052631617
-          outSlope: -0.052631557
+          value: 0.656865
+          inSlope: -0.037414193
+          outSlope: -0.033066392
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 6
-          value: 0.7368421
-          inSlope: -0.052631557
-          outSlope: -0.052631557
+          value: 0.6237986
+          inSlope: -0.033066392
+          outSlope: -0.02437067
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 7
-          value: 0.68421054
-          inSlope: -0.052631557
-          outSlope: -0.052631617
+          value: 0.59942794
+          inSlope: -0.02437067
+          outSlope: -0.030892491
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 8
-          value: 0.6315789
-          inSlope: -0.052631617
-          outSlope: -0.052631557
+          value: 0.56853545
+          inSlope: -0.030892491
+          outSlope: -0.006979406
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 9
-          value: 0.57894737
-          inSlope: -0.052631557
-          outSlope: -0.052631557
+          value: 0.56155604
+          inSlope: -0.006979406
+          outSlope: -0.035240233
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
@@ -979,7 +1066,7 @@ MonoBehaviour:
         - serializedVersion: 3
           time: 10
           value: 0.5263158
-          inSlope: -0.052631557
+          inSlope: -0.035240233
           outSlope: -0.052631617
           tangentMode: 69
           weightedMode: 0

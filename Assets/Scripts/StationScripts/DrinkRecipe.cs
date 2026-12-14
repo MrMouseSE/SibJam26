@@ -10,6 +10,12 @@ namespace StationScripts
     {
         public string Name;
         public int BasePrice;
+
+        /// <summary>On the menu from the start of a run; the others are signature recipes of cafes (RecipeMechanic).</summary>
+        public bool Starter;
+
+        /// <summary>How often guests order it, among the open recipes.</summary>
+        public float Weight = 1f;
         public List<StationId> Steps = new();
 
         /// <summary>The empty cup of the drink: waits on the cup warmer.</summary>

@@ -62,6 +62,9 @@ namespace StateDebugger
                 EditorGUILayout.LabelField("Difficulty", $"D {diff.Overall:0.00}: flow ×{diff.GuestFlow:0.00}, patience ×{diff.Patience:0.00}, " +
                     $"expectation ×{diff.Expectation:0.00}, windows {diff.WindowEase:+0.00;-0.00;0}" +
                     (diff.TopTierEquipmentWeight == null ? "" : $", top tier weight {diff.TopTierEquipmentWeight:0.###}"));
+                var signature = RecipeScripts.RecipeMechanic.Signature(context.Run, place.PlaceIndex);
+                EditorGUILayout.LabelField("Menu", string.Join(", ", RecipeScripts.RecipeMechanic.Open(context.Run, context.RunMechanic.Run).Select(m => m.Name)) +
+                    (signature < 0 ? "" : $" (signature: {context.Run.Menu[signature].Name})"));
                 EditorGUILayout.LabelField("Hype", $"{place.Hype:F1} ({context.Hype.Band(place.Hype).Name})");
                 EditorGUILayout.LabelField("Week seed", place.WeekSeed.ToString());
                 var stock = place.Stock;

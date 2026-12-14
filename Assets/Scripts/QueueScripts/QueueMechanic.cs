@@ -86,7 +86,7 @@ namespace QueueScripts
         {
             var type = _run.Guests[card.Type];
             var perk = RegularsMechanic.Perk(_run, card);
-            var order = RegularsMechanic.NextOrder(_run, card, place.Random);
+            var order = RegularsMechanic.NextOrder(_run, _state(), card, place.Random);
             var expectation = _hype.Band(place.Hype).StartExpectation * place.Difficulty.Expectation + type.ExpectationBonus + perk.Expectation;
             var patience = DifficultyMechanic.Patience(type.Patience, place.Difficulty) + perk.Patience;
             var guest = new Guest(type, order, card.Sprite, patience, expectation, card)
@@ -97,7 +97,7 @@ namespace QueueScripts
             return guest;
         }
 
-        /// <summary>A stranger: a type by weight among people who are not regulars, a random order.</summary>
+        /// <summary>A stranger: a type by weight among people who are not regulars, an open recipe by weight.</summary>
         public Guest Arrive(DayState day, PlaceState place)
         {
             var state = _state();
@@ -121,7 +121,7 @@ namespace QueueScripts
             }
 
             var type = _run.Guests[index];
-            var order = _run.Menu[place.Random.Range(0, _run.Menu.Count)];
+            var order = RecipeScripts.RecipeMechanic.Order(_run, state, place.PlaceIndex, place.Random);
             var sprite = free[index][place.Random.Range(0, free[index].Count)];
             var expectation = _hype.Band(place.Hype).StartExpectation * place.Difficulty.Expectation + type.ExpectationBonus;
             var guest = new Guest(type, order, sprite, DifficultyMechanic.Patience(type.Patience, place.Difficulty), expectation)

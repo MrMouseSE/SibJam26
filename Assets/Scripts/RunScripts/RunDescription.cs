@@ -25,7 +25,10 @@ namespace RunScripts
         public int TicksPerShift = 40;
         public float StubStationQuality = 3f;
         public List<PlaceInfo> Places = new();
+        /// <summary>The recipe catalog: the starters are open from the start, the others come with cafes (RecipeScripts).</summary>
         public List<DrinkRecipe> Menu = new();
+        /// <summary>The signature recipe of a cafe is ordered this many times more often there.</summary>
+        public float SignatureRecipeWeight = 3f;
 
         /// <summary>The emergency drink, not on the menu: served instead of an order that cannot be made.</summary>
         public DrinkRecipe Water = new() { Name = "Вода", BasePrice = 5, Steps = { StationId.Water, StationId.Serve } };
@@ -60,5 +63,7 @@ namespace RunScripts
         public string Name;
         public string Sprite;
         public int BuyoutPrice;
+        /// <summary>The signature recipe (a Menu name), opened when the cafe is chosen; empty — none.</summary>
+        public string Recipe;
     }
 }

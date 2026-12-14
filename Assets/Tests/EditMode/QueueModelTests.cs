@@ -20,6 +20,7 @@ namespace Tests.EditMode
         public void SetUp()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
             _run.Hype.Bands.Add(new HypeBand { Name = "Норма", MinHype = 0f, PayMultiplier = 1f, ArrivalsPerTick = 0f, StartExpectation = 10f });
             _run.Hype.Bands.Add(new HypeBand { Name = "Ажиотаж", MinHype = 90f, PayMultiplier = 2f, ArrivalsPerTick = 0f, StartExpectation = 20f, LeaveCrashes = true });
             _run.Guests.Add(new GuestTypeInfo { Name = "Тест", Patience = 3, Sprites = { "A" } });
@@ -40,7 +41,7 @@ namespace Tests.EditMode
             _serving = new ServeMechanic(_run, _hype);
         }
 
-        private RunState _state = new();
+        private RunState _state = new() { Recipes = { 0 } };
 
         private static PlaceState NewPlace(int seed = 1) => new PlaceState(0, seed, 100);
 

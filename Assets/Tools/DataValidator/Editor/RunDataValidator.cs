@@ -32,6 +32,7 @@ namespace DataValidator
             }
 
             ValidateMenu(run, errors);
+            ValidateRecipes(run, errors);
             ValidateHype(run, errors);
 
             var q = run.Queue;
@@ -327,6 +328,23 @@ namespace DataValidator
             if (g.MaxPlus <= 0) errors.Add("Grind.MaxPlus must be > 0");
             if (g.MinDoseShare < 0 || g.MinDoseShare > 1) errors.Add("Grind.MinDoseShare must be in [0, 1]");
             if (g.ResultSeconds < 0) errors.Add("Grind.ResultSeconds must be >= 0");
+        }
+
+        /// <summary>The recipe progression (Docs/Progression.md): starters, weights, signature recipes of cafes.</summary>
+        private static void ValidateRecipes(RunDescription run, List<string> errors)
+        {
+            if (run.Menu.Count > 0 && !run.Menu.Any(m => m.Starter)) errors.Add("Menu: no Starter recipe, a run would open with an empty menu");
+            foreach (var group in run.Menu.GroupBy(m => m.Name).Where(g => g.Count() > 1))
+                errors.Add($"Menu: «{group.Key}» is there {group.Count()} times (cafes name their recipes)");
+            for (var i = 0; i < run.Menu.Count; i++)
+                if (run.Menu[i].Weight <= 0f) errors.Add($"Menu[{i}] «{run.Menu[i].Name}»: Weight must be > 0");
+            if (run.SignatureRecipeWeight < 1f) errors.Add("SignatureRecipeWeight must be >= 1");
+            for (var p = 0; p < run.Places.Count; p++)
+            {
+                var name = run.Places[p].Recipe;
+                if (string.IsNullOrEmpty(name)) continue;
+                if (run.Menu.All(m => m.Name != name)) errors.Add($"Places[{p}] «{run.Places[p].Name}»: Recipe «{name}» is not on the Menu");
+            }
         }
 
         private static void ValidateMenu(RunDescription run, List<string> errors)

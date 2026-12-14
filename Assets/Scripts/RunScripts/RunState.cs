@@ -23,6 +23,10 @@ namespace RunScripts
     [Serializable]
     public class RunState
     {
+        /// <summary>The save format: a save of another format starts a new run.</summary>
+        public const int CurrentFormat = 2;
+        public int Format;              // 0 in saves before the format was written
+
         public int PlaceIndex;          // current cafe, index into RunDescription.Places
         public int TotalDays;           // days played in bought-out weeks (achievements)
         public int CardsBought;         // guest cards bought over the run (card price grows with it)
@@ -30,6 +34,7 @@ namespace RunScripts
         public int RegularsCap = 3;     // cards at most in hand of guests, blank cards included
         public int BlankCards;          // bought, not given yet
         public List<GuestCardState> Cards = new();
+        public List<int> Recipes = new();   // open recipes, indices into RunDescription.Menu (RecipeScripts)
         public List<string> Achievements = new();
 
         public RunState Clone() => JsonUtility.FromJson<RunState>(JsonUtility.ToJson(this));

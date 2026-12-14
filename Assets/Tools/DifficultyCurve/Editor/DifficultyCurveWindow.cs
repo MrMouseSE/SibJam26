@@ -24,7 +24,9 @@ namespace DifficultyCurve
         private float _fitDays = 4.6f;
         private float _fitFail = 0.1f;
         private int _fitPasses = 6;
-        private float[] _days;
+        // the bot's days per cafe; null — not simulated yet. NonSerialized: Unity keeps private fields of an EditorWindow
+        // over a domain reload and would bring back an empty array instead of null (the chart then indexed past its end)
+        [System.NonSerialized] private float[] _days;
         private List<string> _errors = new();
         private readonly HashSet<DifficultyLever> _open = new();
 

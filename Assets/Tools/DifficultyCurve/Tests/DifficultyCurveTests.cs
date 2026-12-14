@@ -87,5 +87,15 @@ namespace DifficultyCurveTests
             Assert.AreEqual(run.Places.Count, days.Length);
             Assert.IsTrue(days.All(d => d >= 1f && d <= run.DaysPerWeek), string.Join(", ", days));
         }
+
+        [Test]
+        public void Window_SimulatedDays_SurviveNoDomainReload()
+        {
+            // a recompile with the window open turned the null "not simulated" into an empty array: the chart threw
+            var field = typeof(DifficultyCurveWindow).GetField("_days",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(field);
+            Assert.IsTrue(field.IsNotSerialized, "_days must be [NonSerialized]: null means not simulated");
+        }
     }
 }

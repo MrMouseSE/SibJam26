@@ -211,7 +211,10 @@ namespace BalanceSimulator
             return result;
         }
 
-        /// <summary>Synchronous copy of CoffeeGameFlow.Shift/ServeGuest (stub stations, 1 tick each). Keep in step.</summary>
+        /// <summary>
+        /// Synchronous copy of CoffeeGameFlow.Shift/ServeGuest: every recipe step is scored by its station's pure
+        /// mechanic with the bot's hands and costs the ticks that mechanic returns. Keep in step.
+        /// </summary>
         private static void Shift(RunDescription run, BotStrategy bot, RunMechanic runMech, HypeMechanic hype,
             QueueMechanic queue, ServeMechanic serving, ActionClock clock, PlaceStats stats, IRandom botRandom)
         {
@@ -422,7 +425,10 @@ namespace BalanceSimulator
             }
         }
 
-        /// <summary>Regulars first (a player sees the star and the known order), then the bot's strategy.</summary>
+        /// <summary>
+        /// Regulars first (a player sees the star and the known order), then the bot's strategy.
+        /// Greedy estimates a drink by the stub quality per step: a rough guess, not the score of the real mini-games.
+        /// </summary>
         private static Guest Choose(BotStrategy bot, List<Guest> line, float stubQuality)
         {
             var regulars = line.Where(g => g.Card != null).ToList();

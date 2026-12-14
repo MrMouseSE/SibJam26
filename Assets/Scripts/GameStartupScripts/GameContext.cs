@@ -133,14 +133,6 @@ namespace GameStartupScripts
             Hype = new HypeMechanic(run.Hype);
             Queue = new QueueMechanic(run, Hype, () => RunMechanic.Run);
             Serving = new ServeMechanic(run, Hype);
-            foreach (var id in new[]
-                     {
-                         StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract,
-                         StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.PourMilk, StationId.Serve
-                     })
-            {
-                Stations[id] = new StubStation(id, Clock, run.StubStationQuality);
-            }
             Stations[StationId.TakeCoffee] = new TakeCoffeeStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic,
                 () => RunMechanic.Place);
             Stations[StationId.TakeMilk] = new TakeMilkStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic,
@@ -168,14 +160,14 @@ namespace GameStartupScripts
             RunScreenInput = new ClickRunScreenInput(Pointer, Clock);
         }
 
-        /// <summary>
-        /// Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click);
-        /// coffee and milk are spent from the stock, water when they run out.
-        /// </summary>
         /// <summary>How much the mini-game of a step is eased: the cafe's equipment (EquipmentMechanic.Ease) and its difficulty.</summary>
         private float Ease(StationId step) =>
             EquipmentMechanic.Ease(Run.Equipment, RunMechanic.Place, step) + RunMechanic.Place.Difficulty.WindowEase;
 
+        /// <summary>
+        /// Dev / CLI smoke only: the counter plays itself (recipe steps in order, orders without a click);
+        /// coffee and milk are spent from the stock, water when they run out.
+        /// </summary>
         public void EnableAutoPlay()
         {
             Stations[StationId.TakeCoffee] = new AutoPantryStation(StationId.TakeCoffee, Clock, Run.Pantry, () => RunMechanic.Place, 1);

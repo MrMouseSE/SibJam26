@@ -39,7 +39,8 @@
 ## Стек
 
 - Unity 7000.0.0a23 (альфа Unity 7), URP 17.7, Input System, Addressables 5, UniTask (git), Test Framework 1.9.
-- ~3,3 тыс. строк C# в `Assets/Scripts`, весь код авторский.
+- ~10 тыс. строк C# в `Assets/Scripts`, ~4,8 тыс. в `Assets/Tools` (с тестами тулов), ~4 тыс. в `Assets/Tests`;
+  весь код авторский.
 - Ветки: `main`, `develop`, `coffee-game-mechanics` (текущая), плюс старые эксперименты.
 
 ## Архитектура
@@ -118,7 +119,7 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 | 1 | `LevelCompleteMechanic.cs` | **Исправлен.** `IsLevelCompleted` не сбрасывался → после первой победы проиграть было нельзя | Сброс состояния |
 | 2 | `LevelHandlerMechanic.cs` | **Исправлен.** Сравнение с `Count` вместо `Count - 1` → IndexOutOfRange, конец игры недостижим | Граничные условия |
 | 3 | бывш. `GameSystemsHandler.UpdateSystems` | **Исправлен.** Исключения глотались; теперь `GameCrashHandler` (fail-fast), `async void` убраны | Проглоченные исключения |
-| 4 | `CoffeeDescription.GetRandomElementDescription` | Пустой список → исключение. Рантайм не трогаем, фикс — правило в Data Validator | Пустые коллекции (данные) |
+| 4 | бывш. `CoffeeDescription.GetRandomElementDescription` | **Закрыт** Data Validator: пустой список → исключение; рантайм не трогали, пустые списки `RunDescription` ловит валидатор | Пустые коллекции (данные) |
 | 5 | Набор в руку + `ApproveRecipeMechanic` | **Исправлен.** Дубли сверх количества, счётчик в минусе | Инварианты данных |
 | 6 | `ElementsRedrawMechanic` | **Исправлен.** «Заменить» без выбора оставляло флаг, замена срабатывала позже | Залипшие флаги ввода |
 | 7 | `UniTaskAnimationLazyObject` + вызовы | **Исправлен.** Подписка на завершение после `Forget()`, вечное ожидание при отмене; событие удалено | Порядок подписки / async |
@@ -131,6 +132,9 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 - Unity Editor запускает только владелец. Изменения проверяются компиляцией и EditMode-тестами через
   Unity CLI в открытом редакторе (`unity recompile`, `unity command test run --mode editor`,
   `unity command console get`); смоук — `unity command editor.playmode start` + лог `[Flow]`.
+  Без открытого редактора — только компиляция: `dotnet build SibJam26.slnx` SDK из комплекта Unity
+  (`<Unity 7000.0.0a23>/Editor/Data/DotNetSdk/dotnet.exe`, `DOTNET_ROOT` туда же; `global.json` требует 10.0.303),
+  ~4 мин; тесты и перегенерация `Architecture.md` — только в редакторе.
 - **Сцены собирает Claude** через editor-скрипты, запускаемые CLI (`script eval`), а не правкой YAML
   вручную; скрипты сборки лежат в репозитории. Владельцу — саммари: что собрано, где, чем заглушено.
 - **Арт — параллельно.** Нет ассета — заглушка в префабе (примитив или UI-прямоугольник с подписью),

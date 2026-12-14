@@ -10,6 +10,7 @@ using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PantryScripts;
+using StationScripts.AddToCupScripts;
 using StationScripts.PourMilkScripts;
 using StationScripts.ServeScripts;
 using StationScripts.SteamScripts;
@@ -46,6 +47,9 @@ namespace RunScripts
         public ShopSettings Shop = new();
         public RegularsSettings Regulars = new();
         public AdditiveSettings Additives = new();
+
+        /// <summary>«Добавить в чашку»: ice cream for the glace and the like (Docs/Progression.md).</summary>
+        public AddToCupSettings AddToCup = new();
         public EquipmentScripts.EquipmentSettings Equipment = new();
         /// <summary>The difficulty curve by cafe and the levers it drives (Docs/Difficulty.md).</summary>
         public DifficultyScripts.DifficultySettings Difficulty = new();

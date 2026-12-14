@@ -99,8 +99,9 @@ namespace GameFlowScripts
         private async UniTask Evening(DayReport report, CancellationToken ct)
         {
             var place = _game.RunMechanic.Place;
-            var offer = ShopMechanic.Offer(_game.Run.Shop, _game.Run.Equipment, place.Difficulty, place.Random);
             var state = _game.RunMechanic.Run;
+            var offer = ShopMechanic.Offer(_game.Run.Shop, _game.Run.Equipment, place.Difficulty, place.Random,
+                ShopMechanic.OnSale(_game.Run, state));
             _game.ShopViewMechanic.Open(offer, report, state, place);
             while (true)
             {

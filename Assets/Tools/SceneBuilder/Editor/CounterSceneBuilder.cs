@@ -316,7 +316,7 @@ namespace SceneBuilder
             var steamView = BuildSteamView(ct, steamGeo);
 
             var latteArtView = BuildLatteArtView(ct, ct.Find("Station_LatteArt/LatteCupSlot"),
-                ct.Find("Station_LatteArt/PitcherPourSlot"), latteGeo);
+                ct.Find("Station_LatteArt/PitcherPourSlot"), latteGeo, run);
 
             var pantryView = BuildPantryView(ct, pantryItems, pantryCounts, tools);
 
@@ -448,6 +448,8 @@ namespace SceneBuilder
                     tools.Cup.transform, tools.Pitcher.transform),
                 Frame(StationId.PourMilk, latteBounds.center, latteBounds.size, latteStation, latteArt.transform,
                     tools.Cup.transform, tools.Pitcher.transform),
+                Frame(StationId.AddToCup, latteBounds.center, latteBounds.size, latteStation, latteArt.transform,
+                    tools.Cup.transform),
                 Frame(StationId.Serve, serveBounds.center, serveBounds.size, customer, tools.Cup.transform)
             };
             EditorUtility.SetDirty(focus);
@@ -1650,7 +1652,7 @@ namespace SceneBuilder
         }
 
         private static LatteArtViewContainer BuildLatteArtView(Transform ct, Transform latteCupSlot, Transform pitcherPourSlot,
-            LatteGeometry g)
+            LatteGeometry g, RunDescription run)
         {
             var go = new GameObject("LatteArtView");
             go.transform.SetParent(ct, false);
@@ -1706,6 +1708,29 @@ namespace SceneBuilder
             var hint = Text("Hint", rt, new Vector3(0f, -2.75f, 0f), new Vector2(4.6f, 0.6f), "", 2.0f,
                 TextAlignmentOptions.Center, Color.white, 43);
 
+            // «Добавить в чашку»: the ingredients in the row of the pattern buttons (hidden then), each fitted into a
+            // 0.6 x 0.6 box, "×N" under it; placeholder art until the tubs are drawn (Docs/MissingAssets.md)
+            var ingredients = new List<DragItem>();
+            var ingredientCounts = new List<TMP_Text>();
+            for (var i = 0; i < run.AddToCup.Items.Count; i++)
+            {
+                var sprite = run.AddToCup.Items[i].Sprite != null ? run.AddToCup.Items[i].Sprite : _placeholder;
+                var size = sprite.bounds.size;
+                var width = size.x * Mathf.Min(0.6f / size.x, 0.6f / size.y);
+                var x = -1.7f + i * 0.85f;
+                var item = DragSprite($"Ingredient_{i}", rt, new Vector3(x, 2.15f, -0.02f), sprite, width, 48 + i,
+                    DragItemKind.CupIngredient);
+                item.Index = i;
+                if (sprite == _placeholder) item.Renderer.color = new Color(0.98f, 0.92f, 0.8f);
+                Text($"Name_{i}", item.transform, new Vector3(0f, 0f, -0.01f) / item.transform.localScale.x, new Vector2(1f, 0.4f) / item.transform.localScale.x,
+                    run.AddToCup.Items[i].Name, 1.6f / item.transform.localScale.x, TextAlignmentOptions.Center, Color.black, 49 + i);
+                ingredients.Add(item);
+                ingredientCounts.Add(Text($"IngredientCount_{i}", rt, new Vector3(x, 1.65f, -0.03f), new Vector2(0.7f, 0.35f), "×0", 2.0f,
+                    TextAlignmentOptions.Center, Color.white, 47));
+            }
+
+            view.Ingredients = ingredients;
+            view.IngredientCounts = ingredientCounts;
             view.Root = root;
             view.Buttons = buttons;
             view.LatteCupSlot = latteCupSlot;

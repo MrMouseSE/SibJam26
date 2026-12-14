@@ -19,22 +19,22 @@ Runs per bot: 100, start seed: 1. Stub quality 3, bot spread 0,12, dose spread 2
 | 10 | Шестерёнка | 0,53 | 2028 | 9 | 4,31 | 0 | 0,02 | 642,6 | 98 | 54 | 2,0 | 5,3 | 2,5 | 122,7 | 19 | 65 | 77 | 0,3 | 77 | 0 |
 | 11 | Ратуша | 0,58 | 2028 | 10 | 4,48 | 0 | 0,05 | 618,9 | 96 | 54 | 3,9 | 5,2 | 2,7 | 116,9 | 19 | 66 | 75 | 0,2 | 94 | 0 |
 | 12 | Кампус | 0,63 | 2028 | 10 | 4,43 | 0 | 0,04 | 632,4 | 97 | 55 | 2,6 | 5,3 | 2,7 | 123,6 | 20 | 69 | 76 | 0,2 | 80 | 0 |
-| 13 | Пляж | 0,68 | 2028 | 10 | 4,30 | 0 | 0,06 | 631,6 | 98 | 56 | 1,7 | 5,3 | 2,7 | 119,9 | 19 | 69 | 74 | 0,2 | 92 | 0 |
-| 14 | Каток | 0,74 | 2028 | 10 | 4,58 | 0 | 0,07 | 613,7 | 96 | 55 | 3,4 | 5,2 | 2,6 | 115,0 | 19 | 69 | 74 | 0,2 | 78 | 0 |
-| 15 | Стадион | 0,79 | 2028 | 11 | 4,73 | 0 | 0,12 | 571,0 | 96 | 57 | 3,8 | 5,1 | 2,9 | 103,1 | 18 | 71 | 72 | 0,1 | 73 | 0 |
-| 16 | За кулисами | 0,84 | 2028 | 11 | 4,70 | 0 | 0,10 | 580,6 | 98 | 57 | 1,6 | 5,2 | 2,8 | 106,5 | 18 | 70 | 69 | 0,1 | 80 | 0 |
-| 17 | Аэроклуб | 0,89 | 2028 | 11 | 4,75 | 0 | 0,23 | 557,3 | 97 | 57 | 2,8 | 5,1 | 2,8 | 104,2 | 19 | 70 | 69 | 0,1 | 85 | 0 |
-| 18 | Облако | 0,95 | 2028 | 11 | 4,76 | 0 | 0,23 | 565,4 | 96 | 57 | 4,0 | 5,2 | 2,7 | 102,2 | 18 | 71 | 70 | 0,1 | 53 | 0 |
-| 19 | Звездочёт | 1,00 | 2028 | 11 | 4,80 | 0 | 0,15 | 560,4 | 98 | 58 | 1,6 | 5,2 | 2,8 | 99,8 | 18 | 71 | 68 | 0,0 | 88 | 0 |
+| 13 | Пляж | 0,68 | 2028 | 11 | 4,40 | 0 | 0,05 | 637,2 | 95 | 54 | 4,3 | 5,2 | 2,2 | 119,9 | 19 | 68 | 76 | 0,3 | 96 | 0 |
+| 14 | Каток | 0,74 | 2028 | 11 | 4,38 | 0 | 0,08 | 626,3 | 95 | 55 | 4,5 | 5,3 | 2,3 | 115,7 | 18 | 69 | 74 | 0,2 | 60 | 0 |
+| 15 | Стадион | 0,79 | 2028 | 12 | 4,59 | 0 | 0,09 | 595,6 | 97 | 58 | 2,6 | 5,1 | 2,7 | 109,3 | 18 | 72 | 70 | 0,1 | 94 | 0 |
+| 16 | За кулисами | 0,84 | 2028 | 12 | 4,60 | 0 | 0,14 | 594,2 | 95 | 56 | 5,3 | 5,2 | 2,5 | 111,6 | 19 | 70 | 70 | 0,2 | 91 | 0 |
+| 17 | Аэроклуб | 0,89 | 2028 | 12 | 4,65 | 0 | 0,10 | 583,4 | 95 | 57 | 4,7 | 5,1 | 2,6 | 104,4 | 18 | 72 | 68 | 0,1 | 47 | 0 |
+| 18 | Облако | 0,95 | 2028 | 12 | 4,58 | 0 | 0,11 | 579,0 | 97 | 57 | 3,3 | 5,2 | 2,6 | 98,3 | 17 | 71 | 67 | 0,1 | 74 | 0 |
+| 19 | Звездочёт | 1,00 | 2028 | 12 | 4,69 | 0 | 0,05 | 586,3 | 96 | 58 | 3,3 | 5,2 | 2,6 | 103,3 | 18 | 72 | 67 | 0,1 | 54 | 0 |
 
-Totals: avg days for the run (bought-out weeks) 91,2, avg income/day 587,4, runs stuck 0%, progression: income/day in the last cafe 1,12× the first.
+Totals: avg days for the run (bought-out weeks) 90,5, avg income/day 594,3, runs stuck 0%, progression: income/day in the last cafe 1,17× the first.
 
-Regulars over the run: L1→L2 within a week 90% of level 1 cards, L2→L3 64,1% of level 2 cards, visits served 77%, invitations 1,8/day.
-Regulars at the end of the run: avg 5,4 cards, by level L1 0,0 / L2 0,3 / L3 5,1.
+Regulars over the run: L1→L2 within a week 89% of level 1 cards, L2→L3 63,5% of level 2 cards, visits served 77%, invitations 1,8/day.
+Regulars at the end of the run: avg 5,7 cards, by level L1 0,1 / L2 0,2 / L3 5,3.
 Additives: asked with 27% of drinks served, missing (none left) 0,2% of those.
-Equipment: 1,2 pieces bought per week, 3,1% of the income, its plus 1,7 per drink served.
+Equipment: 1,2 pieces bought per week, 3,2% of the income, its plus 1,7 per drink served.
 
-Ticks per hype band: Норма 349017, Хайп 43487, Ажиотаж 9667, Антихайп 33550
+Ticks per hype band: Норма 343185, Хайп 43439, Ажиотаж 9632, Антихайп 28404
 
 ## Bot: Fast
 
@@ -53,22 +53,22 @@ Ticks per hype band: Норма 349017, Хайп 43487, Ажиотаж 9667, А�
 | 10 | Шестерёнка | 0,53 | 2028 | 9 | 4,47 | 0 | 0,09 | 606,8 | 97 | 52 | 2,8 | 5,5 | 2,0 | 113,1 | 19 | 64 | 79 | 0,2 | 84 | 0 |
 | 11 | Ратуша | 0,58 | 2028 | 10 | 4,56 | 0 | 0,04 | 607,9 | 96 | 53 | 3,5 | 5,4 | 2,2 | 110,2 | 18 | 66 | 77 | 0,2 | 75 | 0 |
 | 12 | Кампус | 0,63 | 2028 | 10 | 4,52 | 0 | 0,05 | 612,9 | 96 | 54 | 3,7 | 5,4 | 2,2 | 107,4 | 18 | 67 | 76 | 0,2 | 85 | 0 |
-| 13 | Пляж | 0,68 | 2028 | 10 | 4,38 | 0 | 0,10 | 617,6 | 96 | 53 | 3,8 | 5,4 | 2,2 | 113,0 | 18 | 68 | 76 | 0,2 | 82 | 0 |
-| 14 | Каток | 0,74 | 2028 | 10 | 4,50 | 0 | 0,09 | 602,9 | 94 | 53 | 5,2 | 5,4 | 2,1 | 109,6 | 18 | 68 | 77 | 0,1 | 94 | 0 |
-| 15 | Стадион | 0,79 | 2028 | 11 | 4,63 | 0 | 0,13 | 574,8 | 96 | 56 | 3,3 | 5,3 | 2,4 | 104,4 | 18 | 69 | 73 | 0,1 | 73 | 0 |
-| 16 | За кулисами | 0,84 | 2028 | 11 | 4,71 | 0 | 0,17 | 565,8 | 98 | 56 | 2,1 | 5,3 | 2,4 | 101,4 | 18 | 69 | 72 | 0,2 | 73 | 0 |
-| 17 | Аэроклуб | 0,89 | 2028 | 11 | 4,65 | 0 | 0,18 | 568,8 | 95 | 55 | 4,7 | 5,3 | 2,3 | 103,1 | 18 | 69 | 71 | 0,2 | 79 | 0 |
-| 18 | Облако | 0,95 | 2028 | 11 | 4,70 | 0 | 0,14 | 574,1 | 97 | 57 | 2,9 | 5,4 | 2,4 | 99,5 | 17 | 71 | 71 | 0,1 | 65 | 0 |
-| 19 | Звездочёт | 1,00 | 2028 | 11 | 4,72 | 0 | 0,16 | 561,8 | 96 | 56 | 3,5 | 5,4 | 2,3 | 95,5 | 17 | 70 | 70 | 0,0 | 76 | 0 |
+| 13 | Пляж | 0,68 | 2028 | 11 | 4,26 | 0 | 0,02 | 652,7 | 97 | 54 | 3,0 | 5,5 | 1,9 | 116,9 | 18 | 68 | 76 | 0,2 | 89 | 0 |
+| 14 | Каток | 0,74 | 2028 | 11 | 4,46 | 0 | 0,08 | 614,9 | 94 | 53 | 5,9 | 5,4 | 1,9 | 111,3 | 18 | 67 | 76 | 0,2 | 83 | 0 |
+| 15 | Стадион | 0,79 | 2028 | 12 | 4,51 | 0 | 0,15 | 593,1 | 93 | 55 | 7,0 | 5,3 | 2,2 | 110,0 | 19 | 69 | 73 | 0,2 | 83 | 0 |
+| 16 | За кулисами | 0,84 | 2028 | 12 | 4,60 | 0 | 0,10 | 579,2 | 96 | 56 | 3,6 | 5,4 | 2,1 | 100,2 | 17 | 70 | 72 | 0,1 | 90 | 0 |
+| 17 | Аэроклуб | 0,89 | 2028 | 12 | 4,59 | 0 | 0,08 | 584,7 | 96 | 56 | 3,2 | 5,3 | 2,2 | 99,5 | 17 | 70 | 71 | 0,1 | 90 | 0 |
+| 18 | Облако | 0,95 | 2028 | 12 | 4,59 | 0 | 0,11 | 583,7 | 95 | 56 | 4,2 | 5,4 | 2,1 | 99,5 | 17 | 70 | 72 | 0,1 | 70 | 0 |
+| 19 | Звездочёт | 1,00 | 2028 | 12 | 4,64 | 0 | 0,18 | 571,0 | 95 | 56 | 4,3 | 5,3 | 2,2 | 97,9 | 17 | 71 | 72 | 0,1 | 75 | 0 |
 
-Totals: avg days for the run (bought-out weeks) 91,0, avg income/day 582,3, runs stuck 0%, progression: income/day in the last cafe 1,17× the first.
+Totals: avg days for the run (bought-out weeks) 90,3, avg income/day 587,8, runs stuck 0%, progression: income/day in the last cafe 1,18× the first.
 
-Regulars over the run: L1→L2 within a week 90% of level 1 cards, L2→L3 64,5% of level 2 cards, visits served 79%, invitations 1,8/day.
-Regulars at the end of the run: avg 5,5 cards, by level L1 0,1 / L2 0,2 / L3 5,2.
+Regulars over the run: L1→L2 within a week 92% of level 1 cards, L2→L3 63,5% of level 2 cards, visits served 79%, invitations 1,8/day.
+Regulars at the end of the run: avg 5,6 cards, by level L1 0,1 / L2 0,2 / L3 5,2.
 Additives: asked with 26% of drinks served, missing (none left) 0,3% of those.
-Equipment: 1,1 pieces bought per week, 3,0% of the income, its plus 1,5 per drink served.
+Equipment: 1,2 pieces bought per week, 3,1% of the income, its plus 1,6 per drink served.
 
-Ticks per hype band: Норма 353751, Хайп 42967, Ажиотаж 9150, Антихайп 30501
+Ticks per hype band: Норма 344572, Хайп 42348, Ажиотаж 8946, Антихайп 31769
 
 ## Bot: Greedy
 
@@ -87,32 +87,35 @@ Ticks per hype band: Норма 353751, Хайп 42967, Ажиотаж 9150, А�
 | 10 | Шестерёнка | 0,53 | 2028 | 9 | 4,35 | 0 | 0,03 | 649,7 | 98 | 54 | 1,8 | 5,2 | 2,7 | 129,3 | 20 | 65 | 75 | 0,2 | 79 | 0 |
 | 11 | Ратуша | 0,58 | 2028 | 10 | 4,40 | 0 | 0,05 | 632,7 | 98 | 56 | 1,7 | 5,1 | 3,1 | 117,8 | 19 | 65 | 72 | 0,2 | 77 | 0 |
 | 12 | Кампус | 0,63 | 2028 | 10 | 4,47 | 0 | 0,00 | 643,9 | 99 | 57 | 1,0 | 5,2 | 2,9 | 128,1 | 20 | 68 | 71 | 0,2 | 76 | 0 |
-| 13 | Пляж | 0,68 | 2028 | 10 | 4,43 | 0 | 0,07 | 623,1 | 97 | 56 | 2,9 | 5,1 | 2,9 | 119,5 | 19 | 67 | 70 | 0,2 | 68 | 0 |
-| 14 | Каток | 0,74 | 2028 | 10 | 4,45 | 0 | 0,07 | 624,3 | 99 | 57 | 1,2 | 5,2 | 2,9 | 122,4 | 20 | 68 | 69 | 0,2 | 64 | 0 |
-| 15 | Стадион | 0,79 | 2028 | 11 | 4,71 | 0 | 0,12 | 582,2 | 98 | 57 | 2,5 | 5,1 | 3,1 | 109,0 | 19 | 69 | 68 | 0,1 | 66 | 0 |
-| 16 | За кулисами | 0,84 | 2028 | 11 | 4,62 | 0 | 0,15 | 582,0 | 98 | 58 | 2,4 | 5,1 | 3,1 | 108,3 | 19 | 69 | 66 | 0,1 | 63 | 0 |
-| 17 | Аэроклуб | 0,89 | 2028 | 11 | 4,67 | 0 | 0,11 | 582,8 | 98 | 57 | 2,5 | 5,1 | 3,1 | 110,6 | 19 | 69 | 66 | 0,1 | 47 | 0 |
-| 18 | Облако | 0,95 | 2028 | 11 | 4,75 | 0 | 0,19 | 575,1 | 97 | 59 | 3,0 | 5,1 | 3,0 | 111,7 | 19 | 70 | 66 | 0,1 | 70 | 0 |
-| 19 | Звездочёт | 1,00 | 2028 | 11 | 4,71 | 0 | 0,19 | 572,6 | 99 | 59 | 1,5 | 5,1 | 3,1 | 108,2 | 19 | 70 | 65 | 0,1 | 59 | 0 |
+| 13 | Пляж | 0,68 | 2028 | 11 | 4,34 | 0 | 0,04 | 648,1 | 96 | 56 | 3,6 | 5,2 | 2,4 | 127,1 | 20 | 67 | 71 | 0,3 | 70 | 0 |
+| 14 | Каток | 0,74 | 2028 | 11 | 4,32 | 0 | 0,03 | 642,9 | 97 | 57 | 2,6 | 5,2 | 2,6 | 120,7 | 19 | 70 | 70 | 0,2 | 70 | 0 |
+| 15 | Стадион | 0,79 | 2028 | 12 | 4,57 | 0 | 0,07 | 600,8 | 95 | 57 | 5,3 | 5,0 | 2,8 | 113,0 | 19 | 69 | 68 | 0,2 | 58 | 0 |
+| 16 | За кулисами | 0,84 | 2028 | 12 | 4,56 | 0 | 0,05 | 607,6 | 96 | 58 | 3,6 | 5,1 | 2,7 | 111,4 | 18 | 70 | 66 | 0,2 | 66 | 0 |
+| 17 | Аэроклуб | 0,89 | 2028 | 12 | 4,55 | 0 | 0,12 | 590,4 | 96 | 58 | 3,8 | 5,1 | 2,8 | 104,2 | 18 | 70 | 66 | 0,1 | 71 | 0 |
+| 18 | Облако | 0,95 | 2028 | 12 | 4,54 | 0 | 0,11 | 589,2 | 97 | 58 | 3,2 | 5,1 | 2,8 | 104,0 | 18 | 70 | 65 | 0,1 | 75 | 0 |
+| 19 | Звездочёт | 1,00 | 2028 | 12 | 4,59 | 0 | 0,12 | 590,1 | 96 | 58 | 3,7 | 5,1 | 2,8 | 108,8 | 18 | 70 | 64 | 0,1 | 50 | 0 |
 
-Totals: avg days for the run (bought-out weeks) 90,4, avg income/day 597,2, runs stuck 0%, progression: income/day in the last cafe 1,15× the first.
+Totals: avg days for the run (bought-out weeks) 89,5, avg income/day 603,8, runs stuck 0%, progression: income/day in the last cafe 1,19× the first.
 
-Regulars over the run: L1→L2 within a week 84% of level 1 cards, L2→L3 59,4% of level 2 cards, visits served 74%, invitations 1,8/day.
-Regulars at the end of the run: avg 5,6 cards, by level L1 0,2 / L2 0,3 / L3 5,1.
-Additives: asked with 27% of drinks served, missing (none left) 0,2% of those.
-Equipment: 1,2 pieces bought per week, 3,3% of the income, its plus 1,9 per drink served.
+Regulars over the run: L1→L2 within a week 84% of level 1 cards, L2→L3 57,6% of level 2 cards, visits served 74%, invitations 1,8/day.
+Regulars at the end of the run: avg 5,7 cards, by level L1 0,2 / L2 0,3 / L3 5,2.
+Additives: asked with 26% of drinks served, missing (none left) 0,1% of those.
+Equipment: 1,2 pieces bought per week, 3,4% of the income, its plus 1,9 per drink served.
 
-Ticks per hype band: Норма 346051, Хайп 30299, Ажиотаж 5542, Антихайп 49907
+Ticks per hype band: Норма 337988, Хайп 30375, Ажиотаж 5490, Антихайп 45773
 
 ## Цели баланса
 
-Greedy income/day 597,2 vs Fast 582,3 (neither should dominate).
-Equipment pays back: Greedy runs 90,4 days with it, 90,7 without (income/day 600,5 vs 576,1).
-L1→L2 within a week: Fifo 90%, Fast 90%, Greedy 84% (goal 60–70%, allowed 50–80%).
+Greedy income/day 603,8 vs Fast 587,8 (neither should dominate).
+Equipment pays back: Greedy runs 89,5 days with it, 89,9 without (income/day 606,6 vs 581,5).
+L1→L2 within a week: Fifo 89%, Fast 92%, Greedy 84% (goal 60–70%, allowed 50–80%).
 
 - Fifo: «Причал» runs out of ingredients (5,7% served water)
-- Fast: «Каток» runs out of ingredients (5,2% served water)
+- Fifo: «За кулисами» runs out of ingredients (5,3% served water)
+- Fast: «Каток» runs out of ingredients (5,9% served water)
+- Fast: «Стадион» runs out of ingredients (7,0% served water)
 - Greedy: «Сдоба» runs out of ingredients (5,1% served water)
-- Fifo: level 2 within a week for 90% of level 1 cards (goal 60–70%)
-- Fast: level 2 within a week for 90% of level 1 cards (goal 60–70%)
+- Greedy: «Стадион» runs out of ingredients (5,3% served water)
+- Fifo: level 2 within a week for 89% of level 1 cards (goal 60–70%)
+- Fast: level 2 within a week for 92% of level 1 cards (goal 60–70%)
 - Greedy: level 2 within a week for 84% of level 1 cards (goal 60–70%)

@@ -1,0 +1,36 @@
+using UnityEngine;
+
+namespace StationScripts.AddToCupScripts
+{
+    /// <summary>
+    /// Pure rules of «Добавить в чашку» (Docs/Progression.md, idea 2): the cup stands on the latte art spot, the player
+    /// brings the recipe's ingredient over it and holds to put a portion in; released inside the green band — the full
+    /// plus, outside — less, far outside — a minus.
+    /// </summary>
+    public static class AddToCupMechanic
+    {
+        public static CupIngredientDescription Ingredient(AddToCupSettings s, DrinkRecipe recipe) => s.Items[recipe.Ingredient];
+
+        /// <summary>How far the portion is from the green band, in gauge shares (0 inside).</summary>
+        public static float Miss(Vector2 band, float fill) => fill < band.x ? band.x - fill : fill > band.y ? fill - band.y : 0f;
+
+        public static StationResult Evaluate(AddToCupSettings s, CupIngredientDescription ingredient, float fill)
+        {
+            var miss = Miss(ingredient.Target, fill);
+            var share = 1f - miss / s.Falloff;   // 1 inside the band, 0 at Falloff, negative further
+            var plus = share >= 0f ? ingredient.Plus * share : Mathf.Max(-s.MaxPenalty, share * s.MaxPenalty);
+            var result = new StationResult();
+            result.Lines.Add(ReceiptLine.Add($"{Capital(ingredient.Name)}: {Verdict(ingredient.Target, fill)}", plus));
+            result.Tags.Add(ingredient.Name);
+            return result;
+        }
+
+        public static string Verdict(Vector2 band, float fill) =>
+            fill < band.x ? "маловато" : fill > band.y ? "многовато" : "в самый раз";
+
+        public static string ResultText(CupIngredientDescription ingredient, float fill) =>
+            $"{Capital(ingredient.Name)} — {Verdict(ingredient.Target, fill)}";
+
+        private static string Capital(string s) => char.ToUpper(s[0]) + s.Substring(1);
+    }
+}

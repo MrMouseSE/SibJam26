@@ -48,6 +48,7 @@ namespace ScenesOperatingScripts
             context.CardViewMechanic.SetContainer(CardView);
             context.RunScreenViewMechanic.SetContainer(RunScreenView);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
+            context.DragMechanic.Register(context.LatteArtViewMechanic.Items);
             context.DragMechanic.Register(new[] { EspressoTools.Portafilter, EspressoTools.Tamper, EspressoTools.Pitcher });
         }
     }

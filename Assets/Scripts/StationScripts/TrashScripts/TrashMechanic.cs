@@ -12,7 +12,7 @@ namespace StationScripts.TrashScripts
     public static class TrashMechanic
     {
         private static readonly StationId[] Grounds = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp };
-        private static readonly StationId[] Shot = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract };
+        private static readonly StationId[] Shot = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract, StationId.AddToCup };
         private static readonly StationId[] Milk = { StationId.TakeMilk, StationId.Steam };
         private static readonly StationId[] MilkInCup = { StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.PourMilk };
 
@@ -41,7 +41,7 @@ namespace StationScripts.TrashScripts
 
         /// <summary>
         /// Steps undone. The grounds: coffee, grind, tamp. The cup: the shot with its grounds (the portafilter is emptied
-        /// by the shot) and the milk if it was poured in. The pitcher: the milk and its steaming.
+        /// by the shot), what was added to the cup and the milk if it was poured in. The pitcher: the milk and its steaming.
         /// </summary>
         public static IReadOnlyList<StationId> Lost(StationId step, DrinkInProgress drink) => step switch
         {

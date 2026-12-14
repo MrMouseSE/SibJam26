@@ -42,6 +42,13 @@ namespace ShopScripts
                            $"Гость просил — +{item.Plus:0.#}; забыли — −{d.Additives.MissingPenalty:0.#}\n" +
                            $"В запасе: {stock.Additives[lot.Index]}";
                 }
+                case ShopLotKind.CupIngredient:
+                {
+                    var item = d.AddToCup.Items[lot.Index];
+                    return $"<b>{lot.Name}</b>: {lot.Portions} порций\n" +
+                           $"+{item.Plus:0.#} к чеку за «{StationTitles.Title(StationId.AddToCup)}» — порция в зелёной зоне\n" +
+                           $"В запасе: {stock.CupIngredients[lot.Index]}";
+                }
                 case ShopLotKind.GuestCard:
                     return "<b>Бланк карты гостя</b>\n" +
                            "Выдаётся довольному незнакомцу после подачи: он станет постоянным\n" +

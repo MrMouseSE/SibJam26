@@ -106,7 +106,7 @@ namespace CounterScripts
             foreach (var station in View.Stations)
             {
                 var id = station.Station;
-                if (id == StationId.LatteArt && drink.Recipe.Steps.Contains(StationId.PourMilk)) id = StationId.PourMilk; // the latte art spot is the pour spot
+                if (id == StationId.LatteArt) id = CarryRules.LatteSpotStep(drink); // the latte art spot is also the pour and the add-to-cup spot
                 if (drink.Done.Contains(id)) station.Body.color = new Color(0.55f, 0.55f, 0.55f, 1f);
                 else if (drink.Recipe.Steps.Contains(id) || AlwaysAtHand(id)) station.Body.color = Color.white;
                 else station.Body.color = new Color(1f, 1f, 1f, 0.35f);

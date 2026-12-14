@@ -28,6 +28,7 @@ namespace ShopScripts
         public const int BotCookiesBelow = 4;
         public const int BotChocolatesBelow = 2;
         public const int BotAdditiveBelow = 3;
+        public const int BotCupIngredientBelow = 4;
 
         /// <summary>
         /// The shop opens in the evening only when the cafe was not bought out and the week goes on: money spent on the
@@ -43,10 +44,14 @@ namespace ShopScripts
             return equipment.Items[lot.Index].Tier == top ? difficulty.TopTierEquipmentWeight.Value : lot.Weight;
         }
 
-        /// <summary>LotsPerEvening different lots drawn from the catalog by weight (Weight: the cafe's difficulty may change it).</summary>
-        public static ShopOffer Offer(ShopSettings settings, EquipmentSettings equipment, PlaceDifficulty difficulty, IRandom random)
+        /// <summary>
+        /// LotsPerEvening different lots drawn from the catalog by weight (Weight: the cafe's difficulty may change it);
+        /// onSale, if given, keeps only the lots that may be sold tonight (OnSale).
+        /// </summary>
+        public static ShopOffer Offer(ShopSettings settings, EquipmentSettings equipment, PlaceDifficulty difficulty, IRandom random,
+            Func<ShopLot, bool> onSale = null)
         {
-            var pool = new List<ShopLot>(settings.Catalog);
+            var pool = settings.Catalog.Where(l => onSale == null || onSale(l)).ToList();
             var lots = new List<ShopLot>();
             for (var n = 0; n < settings.LotsPerEvening; n++)
             {
@@ -70,6 +75,17 @@ namespace ShopScripts
 
             return new ShopOffer(lots);
         }
+
+        /// <summary>
+        /// A cup ingredient is sold only while an open recipe of the run uses it: the stock is new every week, so ice cream
+        /// bought before the glace opens would only be lost. The rest is always on sale.
+        /// </summary>
+        public static Func<ShopLot, bool> OnSale(RunDescription d, RunState run) => lot =>
+            lot.Kind != ShopLotKind.CupIngredient || UsesIngredient(d, run, lot.Index);
+
+        /// <summary>An open recipe of the run puts this ingredient into the cup.</summary>
+        public static bool UsesIngredient(RunDescription d, RunState run, int ingredient) =>
+            run.Recipes.Any(r => d.Menu[r].Steps.Contains(StationScripts.StationId.AddToCup) && d.Menu[r].Ingredient == ingredient);
 
         /// <summary>Tonight's price: cards and card file slots get dearer with every one bought over the run.</summary>
         public static int Price(ShopLot lot, RunState run) => lot.Kind switch
@@ -112,6 +128,7 @@ namespace ShopScripts
                 case ShopLotKind.Cookie: stock.Cookies += lot.Portions; break;
                 case ShopLotKind.Chocolate: stock.Chocolates += lot.Portions; break;
                 case ShopLotKind.Additive: stock.Additives[lot.Index] += lot.Portions; break;
+                case ShopLotKind.CupIngredient: stock.CupIngredients[lot.Index] += lot.Portions; break;
                 case ShopLotKind.GuestCard:
                     run.BlankCards++;
                     run.CardsBought++;
@@ -152,7 +169,7 @@ namespace ShopScripts
             for (var i = 0; i < offer.Lots.Count; i++)
             {
                 var lot = offer.Lots[i];
-                if (!CanBuy(d, run, place, offer, i) || !BotNeeds(run, place.Stock, lot)) continue;
+                if (!CanBuy(d, run, place, offer, i) || !BotNeeds(d, run, place.Stock, lot)) continue;
                 if (lot.Kind == ShopLotKind.Equipment && !buysEquipment) continue;
                 var ingredient = IsIngredient(lot);
                 if (!ingredient && !BotOnPace(d, place, Price(lot, run))) continue;
@@ -175,13 +192,14 @@ namespace ShopScripts
         public static bool BotOnPace(RunDescription d, PlaceState place, int price) =>
             place.Wallet - price >= (float)place.BuyoutPrice * place.Day / d.DaysPerWeek;
 
-        private static bool BotNeeds(RunState run, PantryStock stock, ShopLot lot) => lot.Kind switch
+        private static bool BotNeeds(RunDescription d, RunState run, PantryStock stock, ShopLot lot) => lot.Kind switch
         {
             ShopLotKind.CoffeeJar => stock.Jars.Sum() < BotCoffeeBelow,
             ShopLotKind.MilkCarton => stock.Milks.Sum() < BotMilkBelow,
             ShopLotKind.Cookie => stock.Cookies < BotCookiesBelow,
             ShopLotKind.Chocolate => stock.Chocolates < BotChocolatesBelow,
             ShopLotKind.Additive => stock.Additives[lot.Index] < BotAdditiveBelow,
+            ShopLotKind.CupIngredient => stock.CupIngredients[lot.Index] < BotCupIngredientBelow && UsesIngredient(d, run, lot.Index),
             ShopLotKind.GuestCard => run.BlankCards == 0,
             ShopLotKind.CardFileSlot => !RegularsMechanic.HasRoom(run) && run.BlankCards == 0,
             ShopLotKind.Equipment => true, // CanBuy: only an upgrade

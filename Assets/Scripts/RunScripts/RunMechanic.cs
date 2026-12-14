@@ -48,7 +48,8 @@ namespace RunScripts
             _weekStart = Run.Clone();
             var difficulty = DifficultyMechanic.For(_description, Run.PlaceIndex);   // the curve at this cafe
             Place = new PlaceState(Run.PlaceIndex, _seeds.NextSeed(), difficulty.BuyoutPrice) { Difficulty = difficulty };
-            PantryMechanic.FillStart(Place.Stock, _description.Pantry, _description.Serve, _description.Additives);
+            PantryMechanic.FillStart(Place.Stock, _description.Pantry, _description.Serve, _description.Additives,
+                _description.AddToCup);
         }
 
         public void AddToWallet(float total)

@@ -107,6 +107,29 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void AddToCupIngredientOutOfRange_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            var recipe = new DrinkRecipe { Name = "Test", BasePrice = 1, Ingredient = 1 };
+            recipe.Steps.Add(StationId.AddToCup);
+            recipe.Steps.Add(StationId.Serve);
+            _run.Menu.Add(recipe);
+            _run.AddToCup.Items.Add(new StationScripts.AddToCupScripts.CupIngredientDescription { Name = "мороженое" });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Ingredient 1 is out of range")));
+        }
+
+        [Test]
+        public void CupIngredientWithoutShopLotOrBadBand_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.AddToCup.Items.Add(new StationScripts.AddToCupScripts.CupIngredientDescription
+                { Name = "мороженое", Target = new Vector2(0.8f, 0.6f) });
+            var errors = RunDataValidator.Validate(_run);
+            Assert.IsTrue(errors.Any(e => e.Contains("no lot restocks AddToCup.Items[0]")));
+            Assert.IsTrue(errors.Any(e => e.Contains("Target must satisfy")));
+        }
+
+        [Test]
         public void LatteArtAndPourMilk_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

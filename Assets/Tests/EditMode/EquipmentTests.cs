@@ -298,8 +298,10 @@ namespace Tests.EditMode
             _d.Pantry.Jars.Add(new CoffeeJarDescription { Name = "j" });
             _d.Pantry.Milks.Add(new MilkDescription { Name = "m" });
             _d.Additives.Items.Add(new StationScripts.AdditiveScripts.AdditiveDescription { Name = "a", Plus = 2f });
+            _d.AddToCup.Items.Add(new StationScripts.AddToCupScripts.CupIngredientDescription { Name = "c", Plus = 2f });
             var place = NewPlace();
             place.Stock.Additives.Add(3);
+            place.Stock.CupIngredients.Add(2);
 
             foreach (ShopLotKind kind in Enum.GetValues(typeof(ShopLotKind)))
                 Assert.IsNotEmpty(ShopTooltip.Text(_d, _state, place, new ShopLot { Name = "x", Kind = kind, Portions = 1 }), kind.ToString());

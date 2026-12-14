@@ -11,6 +11,7 @@ using PointerScripts;
 using RunScripts;
 using ShopScripts;
 using StationScripts;
+using StationScripts.AddToCupScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
@@ -132,7 +133,7 @@ namespace BalanceSimulator
         /// <summary>Mirrors CoffeeGameFlow.Evening with the shop bot (ShopMechanic.BotChoice); counts the money spent.</summary>
         private static void Evening(RunDescription run, RunState state, PlaceState place, PlaceStats stats)
         {
-            var offer = ShopMechanic.Offer(run.Shop, run.Equipment, place.Difficulty, place.Random);
+            var offer = ShopMechanic.Offer(run.Shop, run.Equipment, place.Difficulty, place.Random, ShopMechanic.OnSale(run, state));
             for (var choice = ShopMechanic.BotChoice(run, state, place, offer, BotBuysEquipment); choice != ShopMechanic.Close;
                  choice = ShopMechanic.BotChoice(run, state, place, offer, BotBuysEquipment))
             {
@@ -317,6 +318,14 @@ namespace BalanceSimulator
                         var band = drink.Recipe.PourTarget;
                         var fill = (band.x + band.y) / 2f + (botRandom.Value() * 2f - 1f) * PourSpread;
                         stepResult = PourMilkMechanic.Evaluate(run.PourMilk, fill, band, drink.Values[DrinkValues.MilkTexture]);
+                    }
+                    else if (step == StationId.AddToCup)
+                    {
+                        // the station draws nothing from the week random; the bot misses the band center like the milk pour
+                        var ingredient = AddToCupMechanic.Ingredient(run.AddToCup, drink.Recipe);
+                        var fill = (ingredient.Target.x + ingredient.Target.y) / 2f + (botRandom.Value() * 2f - 1f) * PourSpread;
+                        PantryMechanic.Consume(stock, DragItemKind.CupIngredient, drink.Recipe.Ingredient);
+                        stepResult = AddToCupMechanic.Evaluate(run.AddToCup, ingredient, fill);
                     }
                     else if (step == StationId.Extract)
                     {

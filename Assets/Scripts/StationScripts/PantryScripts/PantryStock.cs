@@ -19,5 +19,8 @@ namespace StationScripts.PantryScripts
 
         /// <summary>Portions per additive, parallel to AdditiveSettings.Items.</summary>
         public readonly List<int> Additives = new();
+
+        /// <summary>Portions per ingredient of «Добавить в чашку», parallel to AddToCupSettings.Items.</summary>
+        public readonly List<int> CupIngredients = new();
     }
 }

@@ -32,8 +32,9 @@ catalog.Add(new ShopLot { Name = "Шоколадки", Kind = ShopLotKind.Chocol
 
 run.Shop ??= new ShopSettings();
 // guest cards and card file slots are set by Tools/Data/regulars.cs, additives by Tools/Data/additives.cs,
-// equipment by Tools/Data/equipment.cs: keep them
-catalog.AddRange(run.Shop.Catalog.Where(l => l.Kind is ShopLotKind.GuestCard or ShopLotKind.CardFileSlot or ShopLotKind.Additive or ShopLotKind.Equipment));
+// equipment by Tools/Data/equipment.cs, cup ingredients by Tools/Data/add_to_cup.cs: keep them
+catalog.AddRange(run.Shop.Catalog.Where(l => l.Kind is ShopLotKind.GuestCard or ShopLotKind.CardFileSlot or ShopLotKind.Additive
+    or ShopLotKind.Equipment or ShopLotKind.CupIngredient));
 run.Shop.Catalog = catalog;
 run.Shop.LotsPerEvening = LotsPerEvening;
 EditorUtility.SetDirty(run);

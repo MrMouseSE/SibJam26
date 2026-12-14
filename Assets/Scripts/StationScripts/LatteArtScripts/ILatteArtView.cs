@@ -21,6 +21,15 @@ namespace StationScripts.LatteArtScripts
         /// <summary>Shows the overlay as the milk pour: gauge with the green band, no buttons.</summary>
         void OpenPour(Vector2 target);
 
+        /// <summary>
+        /// Shows the overlay as «Добавить в чашку»: the gauge with the ingredient's green band, the ingredients with
+        /// portions left (portions parallel to AddToCupSettings.Items), no buttons.
+        /// </summary>
+        void OpenAdd(string ingredient, Vector2 target, IReadOnlyList<int> portions);
+
+        /// <summary>The carried ingredient snaps over the cup (stays locked).</summary>
+        void PlaceIngredient(PointerScripts.DragItem item);
+
         /// <summary>The gauge level shows the fill (1 = the rim).</summary>
         void ShowFill(float fill);
 

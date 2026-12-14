@@ -3,7 +3,8 @@
 // starters (espresso, americano, cappuccino); every cafe brings its signature recipe (PlaceInfo.Recipe), opened as
 // soon as the cafe is chosen: the week there is already played with it, and its guests order it 3 times more often
 // (SignatureRecipeWeight). The first recipes use the stations that exist; the cafes left empty wait for their recipe
-// on a new step (the comments: «Добавить в чашку» — glace, mocha…; a brewing station — tea, pour-over).
+// on a new step (the comments: «Добавить в чашку» — mocha, con panna…; a brewing station — tea, pour-over). The glace
+// is the first recipe of «Добавить в чашку»: the shot, then a scoop of ice cream (AddToCupSettings.Items, Tools/Data/add_to_cup.cs).
 // Idempotent: the five old recipes keep their menu indices (regular cards store indices), the new ones are appended
 // once and updated by name. Then Tools/Data/cups.cs and Tools/Data/pour_milk.cs set their cups and pour bands.
 using System.Collections.Generic;
@@ -39,6 +40,10 @@ Recipe("Лунго", 30, espressoSteps, "Американо");
 Recipe("Доппио", 55, espressoSteps, "Эспрессо");
 Recipe("Большой латте", 65, artSteps, "Латте");
 Recipe("Флэт уайт", 55, pourSteps, "Капучино");
+var glaceSteps = new List<StationId>(espressoSteps);
+glaceSteps.Insert(glaceSteps.IndexOf(StationId.Serve), StationId.AddToCup);
+Recipe("Гляссе", 60, glaceSteps, "Латте");
+Find("Гляссе").Ingredient = 0; // мороженое
 
 foreach (var m in run.Menu) m.Starter = m.Name is "Эспрессо" or "Американо" or "Капучино";
 foreach (var m in run.Menu.Where(m => m.Name is "Эспрессо" or "Американо" or "Капучино" or "Макиато" or "Латте")) m.Weight = 1f;
@@ -60,7 +65,7 @@ var signature = new Dictionary<string, string>
     { "Шестерёнка", "Большой латте" },    // большие порции
     { "Ратуша", "Флэт уайт" },            // «протокольный»: безупречный налив
     { "Кампус", "" },                     // рецепт студентов — эксперимент
-    { "Пляж", "" },                       // гляссе — «Добавить в чашку»: мороженое
+    { "Пляж", "Гляссе" },                 // холодный кофе с мороженым — «Добавить в чашку»
     { "Каток", "" },                      // какао, пряные — «Добавить в чашку»
     { "Стадион", "Макиато" },             // быстрый напиток для перерыва
     { "За кулисами", "" },                // кон панна — «Добавить в чашку»: сливки

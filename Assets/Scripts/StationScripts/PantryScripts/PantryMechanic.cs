@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using PointerScripts;
+using StationScripts.AddToCupScripts;
 using StationScripts.AdditiveScripts;
 using StationScripts.ServeScripts;
 
@@ -36,9 +37,15 @@ namespace StationScripts.PantryScripts
         public static StationId TargetFor(DragItemKind kind) =>
             kind == DragItemKind.CoffeeJar ? StationId.Grind : StationId.Steam;
 
-        /// <summary>The start stock of a week: every jar, carton and additive at its StartPortions, compliments from ServeSettings.</summary>
-        public static void FillStart(PantryStock stock, PantrySettings pantry, ServeSettings serve, AdditiveSettings additives)
+        /// <summary>
+        /// The start stock of a week: every jar, carton, additive and cup ingredient at its StartPortions, compliments from
+        /// ServeSettings.
+        /// </summary>
+        public static void FillStart(PantryStock stock, PantrySettings pantry, ServeSettings serve, AdditiveSettings additives,
+            AddToCupSettings cupIngredients)
         {
+            stock.CupIngredients.Clear();
+            foreach (var ingredient in cupIngredients.Items) stock.CupIngredients.Add(ingredient.StartPortions);
             stock.Additives.Clear();
             foreach (var additive in additives.Items) stock.Additives.Add(additive.StartPortions);
             stock.Jars.Clear();
@@ -57,6 +64,7 @@ namespace StationScripts.PantryScripts
             DragItemKind.Cookie => stock.Cookies,
             DragItemKind.Chocolate => stock.Chocolates,
             DragItemKind.Additive => stock.Additives[index],
+            DragItemKind.CupIngredient => stock.CupIngredients[index],
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a stock item")
         };
 
@@ -72,6 +80,7 @@ namespace StationScripts.PantryScripts
                 case DragItemKind.Cookie: stock.Cookies--; break;
                 case DragItemKind.Chocolate: stock.Chocolates--; break;
                 case DragItemKind.Additive: stock.Additives[index]--; break;
+                case DragItemKind.CupIngredient: stock.CupIngredients[index]--; break;
             }
         }
 
@@ -84,9 +93,14 @@ namespace StationScripts.PantryScripts
             return -1;
         }
 
-        /// <summary>Every ingredient step of the drink not done yet still has some jar / carton with portions.</summary>
+        /// <summary>
+        /// Every ingredient step of the drink not done yet still has some jar / carton with portions, and the cup
+        /// ingredient of the recipe (AddToCup) has a portion.
+        /// </summary>
         public static bool CanFinish(PantryStock stock, DrinkInProgress drink) =>
-            HasFor(stock, drink, StationId.TakeCoffee, stock.Jars) && HasFor(stock, drink, StationId.TakeMilk, stock.Milks);
+            HasFor(stock, drink, StationId.TakeCoffee, stock.Jars) && HasFor(stock, drink, StationId.TakeMilk, stock.Milks)
+            && (!drink.Recipe.Steps.Contains(StationId.AddToCup) || drink.Done.Contains(StationId.AddToCup)
+                || stock.CupIngredients[drink.Recipe.Ingredient] > 0);
 
         private static bool HasFor(PantryStock stock, DrinkInProgress drink, StationId step, IReadOnlyList<int> portions) =>
             !drink.Recipe.Steps.Contains(step) || drink.Done.Contains(step) || PickAvailable(portions, 0) >= 0;

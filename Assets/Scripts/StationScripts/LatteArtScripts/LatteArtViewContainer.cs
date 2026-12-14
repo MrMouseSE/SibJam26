@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -53,5 +54,9 @@ namespace StationScripts.LatteArtScripts
 
         /// <summary>World-local height of the gauge for fill 1.</summary>
         public float FillHeight;
+
+        /// <summary>The ingredients of «Добавить в чашку»: DragItem.Index is the place in AddToCupSettings.Items; "×N" under each.</summary>
+        public List<PointerScripts.DragItem> Ingredients = new();
+        public List<TMP_Text> IngredientCounts = new();
     }
 }

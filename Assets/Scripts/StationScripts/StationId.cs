@@ -31,6 +31,9 @@ namespace StationScripts
         TrashMilk,
 
         /// <summary>Refuse the guest at the counter: they leave without a drink, the hype drops.</summary>
-        Refuse
+        Refuse,
+
+        /// <summary>Put the recipe's ingredient into the cup (ice cream for the glace): the cup on the latte art spot.</summary>
+        AddToCup
     }
 }

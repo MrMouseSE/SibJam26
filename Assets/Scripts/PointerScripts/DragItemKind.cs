@@ -15,6 +15,9 @@ namespace PointerScripts
         Pitcher,
 
         /// <summary>A syrup, sugar or spice by the serving tray; DragItem.Index is its place in AdditiveSettings.Items.</summary>
-        Additive
+        Additive,
+
+        /// <summary>An ingredient of «Добавить в чашку» in the latte art close-up; DragItem.Index is its place in AddToCupSettings.Items.</summary>
+        CupIngredient
     }
 }

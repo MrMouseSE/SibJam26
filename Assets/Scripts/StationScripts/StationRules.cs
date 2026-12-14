@@ -12,7 +12,8 @@ namespace StationScripts
             { StationId.Extract, new[] { StationId.Tamp } },
             { StationId.Steam, new[] { StationId.TakeMilk } },
             { StationId.LatteArt, new[] { StationId.Extract, StationId.Steam } },
-            { StationId.PourMilk, new[] { StationId.Extract, StationId.Steam } }
+            { StationId.PourMilk, new[] { StationId.Extract, StationId.Steam } },
+            { StationId.AddToCup, new[] { StationId.Extract } }
         };
 
         private static readonly StationId[] None = new StationId[0];

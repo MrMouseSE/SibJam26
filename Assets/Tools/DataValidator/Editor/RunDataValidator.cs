@@ -67,6 +67,7 @@ namespace DataValidator
             ValidateShop(run, errors);
             ValidateRegulars(run, errors);
             ValidateAdditives(run, errors);
+            ValidateAddToCup(run, errors);
             ValidateEquipment(run, errors);
             ValidateDifficulty(run, errors);
 
@@ -140,6 +141,7 @@ namespace DataValidator
                     ShopLotKind.CoffeeJar => run.Pantry.Jars.Count,
                     ShopLotKind.MilkCarton => run.Pantry.Milks.Count,
                     ShopLotKind.Additive => run.Additives.Items.Count,
+                    ShopLotKind.CupIngredient => run.AddToCup.Items.Count,
                     ShopLotKind.Equipment => run.Equipment.Items.Count,
                     _ => 1
                 };
@@ -376,6 +378,8 @@ namespace DataValidator
                 if (r.CupEmpty == null) errors.Add($"{where}: CupEmpty is not set");
                 if (r.Steps.Contains(StationId.Extract) && r.CupEspresso == null) errors.Add($"{where}: CupEspresso is not set");
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
+                if (seen.Contains(StationId.AddToCup) && (r.Ingredient < 0 || r.Ingredient >= run.AddToCup.Items.Count))
+                    errors.Add($"{where}: Ingredient {r.Ingredient} is out of range for AddToCup.Items");
                 if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
                     errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");
 
@@ -449,6 +453,32 @@ namespace DataValidator
         /// multiplier above 1 or an easier mini-game, never a penalty), a higher tier is not worse than a lower one, and the
         /// shop sells it.
         /// </summary>
+        /// <summary>
+        /// «Добавить в чашку»: every ingredient has a name, a plus, a start stock, a green band inside the gauge and a lot
+        /// that restocks it (the stock is the week's: without a lot the recipe turns into water by mid-week).
+        /// </summary>
+        private static void ValidateAddToCup(RunDescription run, List<string> errors)
+        {
+            var s = run.AddToCup;
+            if (s.FillSeconds <= 0) errors.Add("AddToCup.FillSeconds must be > 0");
+            if (s.AutoStopFill <= 1f) errors.Add("AddToCup.AutoStopFill must be > 1");
+            if (s.Falloff <= 0) errors.Add("AddToCup.Falloff must be > 0");
+            if (s.MaxPenalty < 0) errors.Add("AddToCup.MaxPenalty must be >= 0");
+            if (s.ResultSeconds < 0) errors.Add("AddToCup.ResultSeconds must be >= 0");
+            for (var i = 0; i < s.Items.Count; i++)
+            {
+                var item = s.Items[i];
+                var where = $"AddToCup.Items[{i}] «{item.Name}»";
+                if (string.IsNullOrEmpty(item.Name)) errors.Add($"AddToCup.Items[{i}]: Name is empty");
+                if (item.Plus <= 0) errors.Add($"{where}: Plus must be > 0");
+                if (item.StartPortions < 0) errors.Add($"{where}: StartPortions must be >= 0");
+                var t = item.Target;
+                if (!(t.x > 0f && t.x < t.y && t.y <= 1f)) errors.Add($"{where}: Target must satisfy 0 < x < y <= 1");
+                if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.CupIngredient && l.Index == i))
+                    errors.Add($"Shop: no lot restocks AddToCup.Items[{i}] «{item.Name}»");
+            }
+        }
+
         private static void ValidateEquipment(RunDescription run, List<string> errors)
         {
             var items = run.Equipment.Items;

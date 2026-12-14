@@ -28,6 +28,9 @@ namespace StationScripts.LatteArtScripts
             c.Root.SetActive(false);
         }
 
+        /// <summary>The ingredients of the close-up, to register in the DragMechanic.</summary>
+        public IEnumerable<DragItem> Items => _component.Container.Ingredients;
+
         public void Open(LatteArtSettings s)
         {
             var c = _component.Container;
@@ -40,6 +43,7 @@ namespace StationScripts.LatteArtScripts
             c.Result.text = "";
             c.Title.text = "Латте-арт";
             c.FillGauge.SetActive(false);
+            ShowIngredients(c, null);
         }
 
         public void OpenPour(Vector2 target)
@@ -56,6 +60,32 @@ namespace StationScripts.LatteArtScripts
             SetBar(c.FillLevel, 0f, 0f, c.FillHeight);
             c.Hint.text = "";
             c.Result.text = "";
+            ShowIngredients(c, null);
+        }
+
+        public void OpenAdd(string ingredient, Vector2 target, IReadOnlyList<int> portions)
+        {
+            OpenPour(target);
+            var c = _component.Container;
+            c.Title.text = $"Добавить в чашку: {ingredient}";
+            ShowIngredients(c, portions);
+        }
+
+        public void PlaceIngredient(DragItem item)
+        {
+            item.transform.position = _component.Container.PitcherPourSlot.position;
+        }
+
+        /// <summary>The ingredients with portions left and their "×N"; null hides them all (latte art, milk pour).</summary>
+        private static void ShowIngredients(LatteArtViewContainer c, IReadOnlyList<int> portions)
+        {
+            for (var i = 0; i < c.Ingredients.Count; i++)
+            {
+                var shown = portions != null && portions[i] > 0;
+                c.Ingredients[i].gameObject.SetActive(shown);
+                c.IngredientCounts[i].gameObject.SetActive(shown);
+                if (shown) c.IngredientCounts[i].text = $"×{portions[i]}";
+            }
         }
 
         public void ShowFill(float fill)

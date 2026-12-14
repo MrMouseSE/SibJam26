@@ -7,6 +7,7 @@ using PointerScripts;
 using QueueScripts;
 using RunScripts;
 using StationScripts;
+using StationScripts.AddToCupScripts;
 using StationScripts.AdditiveScripts;
 using StationScripts.PantryScripts;
 using StationScripts.ServeScripts;
@@ -37,9 +38,11 @@ namespace Tests.EditMode
             var stock = NewStock();
 
             var additives = new AdditiveSettings { Items = { new AdditiveDescription { StartPortions = 5 } } };
-            PantryMechanic.FillStart(stock, pantry, serve, additives);
+            var cupIngredients = new AddToCupSettings { Items = { new CupIngredientDescription { StartPortions = 3 } } };
+            PantryMechanic.FillStart(stock, pantry, serve, additives, cupIngredients);
 
             Assert.AreEqual(new[] { 5 }, stock.Additives);
+            Assert.AreEqual(new[] { 3 }, stock.CupIngredients);
             Assert.AreEqual(pantry.Jars.Count, stock.Jars.Count);
             Assert.AreEqual(pantry.Milks.Count, stock.Milks.Count);
             Assert.AreEqual(7, stock.Jars[1]);

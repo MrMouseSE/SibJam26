@@ -33,18 +33,27 @@ namespace StationScripts.PourMilkScripts
         }
 
         /// <summary>The hold-and-release pour loop on the gauge; returns the fill share at the release.</summary>
-        public static async UniTask<float> Pour(PointerComponent pointer, FrameClock clock, PourMilkSettings settings,
-            ILatteArtView view, CancellationToken ct)
+        public static UniTask<float> Pour(PointerComponent pointer, FrameClock clock, PourMilkSettings settings,
+            ILatteArtView view, CancellationToken ct) =>
+            Fill(pointer, clock, settings.FillSeconds, settings.AutoStopFill,
+                "Зажмите — молоко льётся. Отпустите в зелёной зоне", view, ct);
+
+        /// <summary>
+        /// The hold-and-release gauge of the latte art panel (the milk pour, a portion into the cup): 0 → 1 in fillSeconds
+        /// while held, stops by itself at autoStop; returns the share at the release.
+        /// </summary>
+        public static async UniTask<float> Fill(PointerComponent pointer, FrameClock clock, float fillSeconds, float autoStop,
+            string hint, ILatteArtView view, CancellationToken ct)
         {
             // the drop may still be held: wait for the release, then for the press
-            view.ShowHint("Зажмите — молоко льётся. Отпустите в зелёной зоне");
+            view.ShowHint(hint);
             while (pointer.Held) await clock.NextFrame(ct);
             while (!pointer.Held) await clock.NextFrame(ct);
 
             var fill = 0f;
-            while (pointer.Held && fill < settings.AutoStopFill)
+            while (pointer.Held && fill < autoStop)
             {
-                fill += await clock.NextFrame(ct) / settings.FillSeconds;
+                fill += await clock.NextFrame(ct) / fillSeconds;
                 view.ShowFill(fill);
             }
 

@@ -27,6 +27,9 @@ namespace StationScripts
         /// <summary>The finished drink in its cup (shown on the serving tray).</summary>
         public Sprite Cup;
 
+        /// <summary>AddToCup: the ingredient put into the cup, an index in AddToCupSettings.Items.</summary>
+        public int Ingredient;
+
         /// <summary>PourMilk: the green band of the cup fill share (x min, y max), 1 = the rim.</summary>
         public Vector2 PourTarget;
     }

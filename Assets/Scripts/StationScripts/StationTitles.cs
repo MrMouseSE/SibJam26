@@ -23,6 +23,7 @@ namespace StationScripts
             StationId.TrashCup => "Вылить чашку",
             StationId.TrashMilk => "Вылить молоко",
             StationId.Refuse => "Отказать",
+            StationId.AddToCup => "Добавить в чашку",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
     }

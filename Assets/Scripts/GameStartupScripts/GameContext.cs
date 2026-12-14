@@ -15,6 +15,7 @@ using RegularsScripts;
 using RunScripts;
 using ShopScripts;
 using StationScripts;
+using StationScripts.AddToCupScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
@@ -145,6 +146,8 @@ namespace GameStartupScripts
                 () => RunMechanic.Place.Random, SteamViewMechanic, DragMechanic, FocusMechanic, () => Ease(StationId.Steam));
             Stations[StationId.LatteArt] = new LatteArtStation(Pointer, DragMechanic, Clock, run.LatteArt, run.PourMilk, LatteArtViewMechanic, FocusMechanic);
             Stations[StationId.PourMilk] = new PourMilkStation(Pointer, DragMechanic, Clock, run.PourMilk, LatteArtViewMechanic, FocusMechanic);
+            Stations[StationId.AddToCup] = new AddToCupStation(Pointer, DragMechanic, Clock, run.AddToCup, LatteArtViewMechanic,
+                FocusMechanic, () => RunMechanic.Place);
             Stations[StationId.Extract] = new ExtractStation(Pointer, DragMechanic, Clock, run.Extract,
                 () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic, () => Ease(StationId.Extract));
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,
@@ -177,6 +180,7 @@ namespace GameStartupScripts
             Stations[StationId.Steam] = new StubStation(StationId.Steam, Clock, Run.StubStationQuality);
             Stations[StationId.LatteArt] = new StubStation(StationId.LatteArt, Clock, Run.StubStationQuality);
             Stations[StationId.PourMilk] = new StubStation(StationId.PourMilk, Clock, Run.StubStationQuality);
+            Stations[StationId.AddToCup] = new AutoAddToCupStation(Clock, Run.AddToCup, () => RunMechanic.Place);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
             Stations[StationId.Serve] = new AutoServeStation(Clock, Run.Additives, () => RunMechanic.Place, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations, () => RunMechanic.Place.Stock);

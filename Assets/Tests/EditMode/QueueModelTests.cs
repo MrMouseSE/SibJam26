@@ -214,5 +214,57 @@ namespace Tests.EditMode
             for (var i = 0; i < dayA.Queue.Count; i++)
                 Assert.AreSame(dayA.Queue[i].Order, dayB.Queue[i].Order);
         }
+
+        // Follow-up audit 2026-12-15 § 22: a cappuccino taken on the last tick, a guest with patience 2 in line. The steps
+        // after closing time kept ticking the line: the guest left at −1 (hype penalty), a new guest came at −3 who could
+        // never be served, the HUD said 0 ticks all along.
+        [Test]
+        public void AfterClosingTime_TheLineStandsStill_ThenGoesHomeWithoutAPenalty()
+        {
+            _run.Hype.Bands[0].ArrivalsPerTick = 0.95f;
+            Rebuild();
+            var clock = new ActionClock();
+            clock.StartShift(1);
+            var place = NewPlace(0);
+            place.Hype = 50f;
+            var waiting = _queue.Arrive(clock.Day, place);
+            waiting.Patience = 2;
+            var atCounter = _queue.Arrive(clock.Day, place);
+            _queue.TakeToCounter(clock.Day, atCounter);
+
+            Assert.IsTrue(_queue.PassTick(clock, place, out _), "the order is taken on the last tick");
+            Assert.IsTrue(clock.IsShiftOver);
+            var hype = place.Hype;
+            var line = clock.Day.Queue.Count;
+            var patience = waiting.Patience;
+            for (var i = 0; i < 6; i++) // the steps of the cappuccino, a redo, an invitation
+                Assert.IsFalse(_queue.PassTick(clock, place, out var left) || left > 0);
+
+            Assert.AreEqual(0, clock.Day.TicksLeft, "the clock stops at closing time");
+            Assert.AreEqual(line, clock.Day.Queue.Count, "nobody arrives or leaves");
+            Assert.AreEqual(patience, waiting.Patience);
+            Assert.AreEqual(hype, place.Hype, 1e-4f, "the hype stays");
+            Assert.AreEqual(0, clock.Day.GuestsLeft);
+
+            Assert.AreEqual(line, _queue.Close(clock.Day));
+            Assert.AreEqual(0, clock.Day.Queue.Count);
+            Assert.AreEqual(line, clock.Day.SentHome);
+            Assert.AreEqual(0, clock.Day.GuestsLeft, "sent home is not leaving");
+            Assert.AreEqual(hype, place.Hype, 1e-4f, "no penalty for the guests sent home");
+        }
+
+        [Test]
+        public void BeforeClosingTime_PassTick_IsTheLineTick()
+        {
+            var clock = new ActionClock();
+            clock.StartShift(3);
+            var place = NewPlace();
+            _queue.Arrive(clock.Day, place).Patience = 1;
+
+            Assert.IsTrue(_queue.PassTick(clock, place, out var left));
+            Assert.AreEqual(1, left);
+            Assert.AreEqual(1, clock.Day.GuestsLeft);
+            Assert.AreEqual(2, clock.Day.TicksLeft);
+        }
     }
 }

@@ -61,6 +61,7 @@ namespace BalanceSimulator
         public int Served;
         public int Satisfied;
         public int Left;
+        public int SentHome;     // still in line at closing time, sent home without a penalty (QueueMechanic.Close)
         public int Water;        // guests served water: an ingredient of their order had run out
         public int AdditivesAdded;   // the additive asked for was added
         public int AdditivesMissing; // asked for, none left
@@ -514,21 +515,20 @@ namespace BalanceSimulator
                 queue.LeaveCounter(day);
             }
 
+            stats.SentHome += queue.Close(day); // like CoffeeGameFlow.Shift: closing time, the rest of the line goes home
             stats.EndStreak(); // a stretch of the top band ends with the shift
         }
 
         private static void PassTick(int ticks, HypeMechanic hype, QueueMechanic queue, ActionClock clock,
             PlaceState place, PlaceStats stats)
         {
-            for (var i = 0; i < ticks; i++)
+            for (var i = 0; i < ticks && !clock.IsShiftOver; i++) // after closing time the line stands still (the game too)
             {
                 var band = hype.Band(place.Hype).Name;
                 stats.TicksPerBand[band] = stats.TicksPerBand.GetValueOrDefault(band) + 1;
                 stats.HypeTick(hype.Band(place.Hype) == hype.Band(float.MaxValue));
-                clock.Spend(1);
-                var left = queue.Tick(clock.Day, place);
-                clock.Day.GuestsLeft += left.Count;
-                stats.Left += left.Count;
+                queue.PassTick(clock, place, out var left);
+                stats.Left += left;
             }
         }
 
@@ -596,7 +596,7 @@ namespace BalanceSimulator
             public float DaysPlayed;          // per run, failed weeks included
             public float DaysCounted;         // per run, the buyout weeks only
             public float IncomeMean, IncomeMedian, IncomeP10, IncomeP90; // income per played day, by run
-            public int Served, Satisfied, Left, DefectsServed, Water;
+            public int Served, Satisfied, Left, SentHome, DefectsServed, Water;
             public readonly Dictionary<Shortage, int> WaterBy = new();
             public int L1Weeks, UpsOfWeekStartCards, UpsOfNewCards, UpsLostOnRollback, CardsGiven, CardsLostOnRollback;
             public readonly List<int> Streaks = new();
@@ -619,6 +619,7 @@ namespace BalanceSimulator
                 Served = all.Sum(p => p.Served),
                 Satisfied = all.Sum(p => p.Satisfied),
                 Left = all.Sum(p => p.Left),
+                SentHome = all.Sum(p => p.SentHome),
                 DefectsServed = all.Sum(p => p.DefectsServed),
                 Water = all.Sum(p => p.Water),
                 L1Weeks = all.Sum(p => p.L1Weeks),
@@ -649,7 +650,7 @@ namespace BalanceSimulator
                    $"Income per played day by run: mean {s.IncomeMean:F1}, median {s.IncomeMedian:F1}, p10 {s.IncomeP10:F1}, p90 {s.IncomeP90:F1}. " +
                    $"Served {s.Served}: satisfied {(s.Served == 0 ? 0f : 100f * s.Satisfied / s.Served):F1}%, " +
                    $"defects served (a player would redo them) {s.DefectsServed}; left {s.Left} of {s.Served + s.Left} guests " +
-                   $"({(s.Served + s.Left == 0 ? 0f : 100f * s.Left / (s.Served + s.Left)):F1}%). " +
+                   $"({(s.Served + s.Left == 0 ? 0f : 100f * s.Left / (s.Served + s.Left)):F1}%), sent home at closing time {s.SentHome}. " +
                    $"Water {s.Water} (one per guest) — ran out of: {water}. " +
                    $"Cards: level-ups of week-start cards {s.UpsOfWeekStartCards} (L1 observations {s.L1Weeks}), of cards given that week " +
                    $"{s.UpsOfNewCards}; undone by failed weeks: {s.UpsLostOnRollback} level-ups, {s.CardsLostOnRollback} of {s.CardsGiven} cards given. " +

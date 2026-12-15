@@ -159,18 +159,20 @@ namespace GameFlowScripts
 
                 await ServeGuest(ct);
             }
+
+            _game.Queue.Close(_game.ActionClock.Day);                   // closing time: the rest of the line goes home
+            _game.CounterViewMechanic.ShowQueue(_game.ActionClock.Day.Queue);
+            ShowHud();
         }
 
-        /// <summary>Time passes: the line waits, guests leave and arrive, hype moves; then the view is refreshed.</summary>
+        /// <summary>
+        /// Time passes: the line waits, guests leave and arrive, hype moves (QueueMechanic.PassTick, after closing time
+        /// nothing moves); then the view is refreshed.
+        /// </summary>
         private void PassTicks(int ticks)
         {
             var day = _game.ActionClock.Day;
-            for (var i = 0; i < ticks; i++)
-            {
-                _game.ActionClock.Spend(1);
-                var left = _game.Queue.Tick(day, _game.RunMechanic.Place);
-                day.GuestsLeft += left.Count;
-            }
+            for (var i = 0; i < ticks; i++) _game.Queue.PassTick(_game.ActionClock, _game.RunMechanic.Place, out _);
 
             _game.CounterViewMechanic.ShowQueue(day.Queue);
             ShowHud();

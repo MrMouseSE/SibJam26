@@ -10,6 +10,9 @@ namespace RunScripts
         public int CustomersServed;
         public readonly List<Guest> Queue = new();
         public int GuestsLeft;
+
+        /// <summary>Guests still in line at closing time, sent home without a penalty (QueueMechanic.Close).</summary>
+        public int SentHome;
         public int Satisfied;
 
         /// <summary>Guests served water instead of their order.</summary>

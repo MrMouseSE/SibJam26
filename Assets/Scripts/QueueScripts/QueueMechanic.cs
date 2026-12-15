@@ -42,6 +42,34 @@ namespace QueueScripts
         private void NextLesson(DayState day) =>
             TutorialMechanic.NextGuest(_run.Tutorial, day, _run.Menu, _run.Guests[0], _run.Pantry);
 
+        /// <summary>
+        /// One tick of the shift, the game and the simulator alike: the clock goes on and the line waits (Tick). After
+        /// closing time (follow-up audit 2026-12-15 § 22) the ticks of the last order — and of an invitation or a card — pass
+        /// the line by: nobody arrives or leaves and the hype stays; false then. left: the guests who left this tick.
+        /// </summary>
+        public bool PassTick(ActionClock clock, PlaceState place, out int left)
+        {
+            left = 0;
+            if (clock.IsShiftOver) return false;
+            clock.Spend(1);
+            left = Tick(clock.Day, place).Count;
+            clock.Day.GuestsLeft += left;
+            return true;
+        }
+
+        /// <summary>
+        /// Closing time, once after the last order: the guests still in line go home without a hype penalty (they were not
+        /// kept waiting past the sign); the regulars yet to come do not come. Returns how many were sent home.
+        /// </summary>
+        public int Close(DayState day)
+        {
+            var sent = day.Queue.Count;
+            day.SentHome += sent;
+            day.Queue.Clear();
+            day.RegularsComing.Clear();
+            return sent;
+        }
+
         /// <summary>One tick for the line; returns the guests who left this tick.</summary>
         public List<Guest> Tick(DayState day, PlaceState place)
         {

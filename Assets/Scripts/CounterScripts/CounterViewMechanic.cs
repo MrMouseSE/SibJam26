@@ -48,7 +48,7 @@ namespace CounterScripts
 
         public void ShowHud(RunState run, PlaceState place, DayState day, HypeBand band)
         {
-            View.Hud.text = $"Кофейня {run.PlaceIndex + 1}/{_run.Places.Count} «{_run.Places[run.PlaceIndex].Name}»\n" +
+            View.Hud.text = $"Кофейня {run.Path.Count}/{MapScripts.MapMechanic.Steps(run.Map)} «{_run.Places[run.PlaceIndex].Name}»\n" +
                             $"День {place.Day + 1}/{_run.DaysPerWeek} · ходы {Mathf.Max(day.TicksLeft, 0)}/{_run.TicksPerShift}\n" +
                             $"Касса {place.Wallet}/{place.BuyoutPrice}\n" +
                             $"Хайп {place.Hype:0} · {band.Name} ×{band.PayMultiplier:0.##} · очередь {day.Queue.Count} · ушли {day.GuestsLeft}\n" +

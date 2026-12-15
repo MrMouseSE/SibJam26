@@ -4,6 +4,7 @@ using EquipmentScripts;
 using GameScripts;
 using RunScripts;
 using GameStartupScripts;
+using MapScripts;
 using QueueScripts;
 using RegularsScripts;
 using RunScreenScripts;
@@ -41,7 +42,7 @@ namespace GameFlowScripts
             }
         }
 
-        /// <summary>20 cafes, a week each: buyout → the next cafe, a failed week → replayed.</summary>
+        /// <summary>A path through the city map, a week per cafe: buyout → the next cafe picked on the map, a failed week → replayed.</summary>
         private async UniTask PlayRun(CancellationToken ct)
         {
             var run = _game.RunMechanic;
@@ -73,7 +74,11 @@ namespace GameFlowScripts
                 {
                     Stages.Stage(GameStates.NextPlace);
                     if (!run.IsRunComplete)                        // the last buyout is the victory screen
+                    {
                         await ShowRunScreen(RunScreenMechanic.BoughtOut(_game.Run, run.Run, run.Place, report), ct);
+                        Stages.Stage(GameStates.ChooseNextPlace);
+                        await ChooseNextPlace(ct);
+                    }
                 }
                 else
                 {
@@ -93,6 +98,16 @@ namespace GameFlowScripts
             _game.RunScreenViewMechanic.Show(screen);
             await _game.RunScreenInput.Confirm(screen, ct);
             _game.RunScreenViewMechanic.Hide();
+        }
+
+        /// <summary>The city map until a cafe the current one leads to is clicked; the week there starts next.</summary>
+        private async UniTask ChooseNextPlace(CancellationToken ct)
+        {
+            var run = _game.RunMechanic;
+            _game.MapViewMechanic.Show(run.Run);
+            var node = await _game.MapInput.Choose(run.Run, ct);
+            run.Choose(node);
+            _game.MapViewMechanic.Hide();
         }
 
         /// <summary>The evening shop: tonight's lots from the week random; the player buys until "open the next shift".</summary>

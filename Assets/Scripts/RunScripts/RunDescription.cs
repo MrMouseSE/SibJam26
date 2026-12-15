@@ -25,7 +25,10 @@ namespace RunScripts
         public int DaysPerWeek = 5;
         public int TicksPerShift = 40;
         public float StubStationQuality = 3f;
+        /// <summary>The cafes in the order of the city: the first one starts every run, the last one is the final.</summary>
         public List<PlaceInfo> Places = new();
+        /// <summary>The city map: the path length (MapScripts, Docs/Progression.md stage 2).</summary>
+        public MapScripts.MapSettings Map = new();
         /// <summary>The recipe catalog: the starters are open from the start, the others come with cafes (RecipeScripts).</summary>
         public List<DrinkRecipe> Menu = new();
         /// <summary>The signature recipe of a cafe is ordered this many times more often there.</summary>
@@ -69,5 +72,7 @@ namespace RunScripts
         public int BuyoutPrice;
         /// <summary>The signature recipe (a Menu name), opened when the cafe is chosen; empty — none.</summary>
         public string Recipe;
+        /// <summary>The act of the city (Docs/Levels.md, 1…4): a map step holds cafes of one act, acts go in order.</summary>
+        public int Act;
     }
 }

@@ -56,6 +56,12 @@ namespace StateDebugger
                 var day = context.ActionClock.Day;
                 EditorGUILayout.Space();
                 EditorGUILayout.LabelField("Place", $"{place.PlaceIndex}: {info.Name}");
+                var path = context.RunMechanic.Run;
+                EditorGUILayout.LabelField("Path", $"cafe {path.Path.Count} of {MapScripts.MapMechanic.Steps(path.Map)} (run seed {path.Seed}), " +
+                    $"bought out {path.BoughtOut}: " + string.Join(" → ", path.Path.Select(n => context.Run.Places[path.Map[n].Place].Name)));
+                var next = path.Map[MapScripts.MapMechanic.Current(path)].Next;
+                EditorGUILayout.LabelField("Roads forward", next.Count == 0 ? "— (the final)"
+                    : string.Join(", ", next.Select(n => context.Run.Places[path.Map[n].Place].Name)));
                 EditorGUILayout.LabelField("Day", $"{place.Day + 1} / {context.Run.DaysPerWeek}");
                 EditorGUILayout.LabelField("Wallet / buyout", $"{place.Wallet} / {place.BuyoutPrice}");
                 var diff = place.Difficulty;

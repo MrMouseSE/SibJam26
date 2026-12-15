@@ -126,14 +126,20 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void EndDay_WalletCoversBuyout_MovesToNextPlace()
+        public void EndDay_WalletCoversBuyout_CountsItAndWaitsForTheMap()
         {
             var mechanic = NewMechanic();
             mechanic.StartWeek();
             mechanic.AddToWallet(150f);
 
             Assert.IsTrue(mechanic.EndDay());
-            Assert.AreEqual(1, mechanic.Run.PlaceIndex);
+            Assert.AreEqual(1, mechanic.Run.BoughtOut);
+            Assert.AreEqual(0, mechanic.Run.PlaceIndex, "the next cafe is picked on the map");
+
+            var next = MapScripts.MapMechanic.Next(mechanic.Run)[0];
+            mechanic.Choose(next);
+            Assert.AreEqual(mechanic.Run.Map[next].Place, mechanic.Run.PlaceIndex);
+            CollectionAssert.AreEqual(new[] { 0, next }, mechanic.Run.Path);
         }
 
         [Test]

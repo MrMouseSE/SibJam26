@@ -1,4 +1,5 @@
 using DifficultyScripts;
+using MapScripts;
 using RecipeScripts;
 using RegularsScripts;
 using StationScripts.PantryScripts;
@@ -26,17 +27,28 @@ namespace RunScripts
 
         public void LoadOrNew()
         {
-            Run = _store.TryLoad(out var saved) && saved.Format == RunState.CurrentFormat ? saved : NewRun(_description);
+            Run = _store.TryLoad(out var saved) && saved.Format == RunState.CurrentFormat ? saved : NewRun(_description, _seeds.NextSeed());
         }
 
-        public static RunState NewRun(RunDescription d)
+        /// <summary>A new run: the starter recipes, the city map from the run seed, the first cafe.</summary>
+        public static RunState NewRun(RunDescription d, int seed)
         {
-            var run = new RunState { Format = RunState.CurrentFormat };
+            var run = new RunState { Format = RunState.CurrentFormat, Seed = seed, Map = MapMechanic.Generate(d, seed) };
+            run.Path.Add(0);
+            run.PlaceIndex = run.Map[0].Place;
             RecipeMechanic.NewRun(d, run);
             return run;
         }
 
-        public bool IsRunComplete => Run.PlaceIndex >= _description.Places.Count;
+        /// <summary>The final cafe of the path is bought out.</summary>
+        public bool IsRunComplete => Run.BoughtOut >= MapMechanic.Steps(Run.Map);
+
+        /// <summary>After a buyout: the player picked the next cafe on the map (one of MapMechanic.Next).</summary>
+        public void Choose(int node)
+        {
+            Run.Path.Add(node);
+            Run.PlaceIndex = Run.Map[node].Place;
+        }
 
         public PlaceInfo CurrentPlace => _description.Places[Run.PlaceIndex];
 
@@ -64,7 +76,7 @@ namespace RunScripts
             Place.Day++;
             Run.TotalDays++;
             if (Place.Wallet < Place.BuyoutPrice) return false;
-            Run.PlaceIndex++;
+            Run.BoughtOut++;                 // the next cafe is picked on the map (Choose)
             return true;
         }
 

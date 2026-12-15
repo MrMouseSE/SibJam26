@@ -33,6 +33,7 @@ namespace DataValidator
 
             ValidateMenu(run, errors);
             ValidateRecipes(run, errors);
+            ValidateMap(run, errors);
             ValidateHype(run, errors);
 
             var q = run.Queue;
@@ -503,6 +504,71 @@ namespace DataValidator
                 if (!run.Shop.Catalog.Any(l => l.Kind == ShopLotKind.Equipment && l.Index == i))
                     errors.Add($"Shop: no lot sells Equipment.Items[{i}] «{item.Name}»");
             }
+        }
+
+        /// <summary>
+        /// The city map (Docs/Progression.md, stage 2): acts in the order of the cafes, a path length the acts can give,
+        /// and the generator on many seeds: every cafe once, steps of 1–3, roads forward without crossings, all reachable.
+        /// </summary>
+        private static void ValidateMap(RunDescription run, List<string> errors)
+        {
+            var s = run.Map;
+            var n = run.Places.Count;
+            if (s.MinPath < 1 || s.MaxPath < s.MinPath) errors.Add("Map: need 1 <= MinPath <= MaxPath");
+            if (s.MaxPath > MapScripts.MapSettings.MaxSteps) errors.Add($"Map.MaxPath must be <= {MapScripts.MapSettings.MaxSteps} (columns of the map screen)");
+            if (n > MapScripts.MapSettings.MaxSteps * MapScripts.MapSettings.MaxRows) errors.Add("Map: more cafes than nodes on the map screen");
+            for (var i = 1; i < n - 1; i++)
+            {
+                if (run.Places[i].Act < 1) errors.Add($"Places[{i}] «{run.Places[i].Name}»: Act must be >= 1");
+                if (i > 1 && run.Places[i].Act < run.Places[i - 1].Act)
+                    errors.Add($"Places[{i}] «{run.Places[i].Name}»: Act {run.Places[i].Act} after act {run.Places[i - 1].Act}, acts go in order");
+            }
+            if (n < 2 || errors.Any(e => e.StartsWith("Map") || e.Contains(": Act "))) return;
+
+            var acts = Enumerable.Range(1, n - 2).GroupBy(i => run.Places[i].Act).Select(g => g.Count()).ToList();
+            var shortest = 2 + acts.Sum(c => (c + 2) / 3);
+            var longest = 2 + acts.Sum(c => (c + 1) / 2);
+            if (longest < s.MinPath || shortest > s.MaxPath)
+            {
+                errors.Add($"Map: the acts give paths of {shortest}–{longest} cafes, outside MinPath…MaxPath {s.MinPath}–{s.MaxPath}");
+                return;
+            }
+
+            foreach (var e in MapProblems(run, 200)) errors.Add("Map: " + e);
+        }
+
+        /// <summary>What is wrong with the maps of the first seeds; empty when all are good (also used by tests).</summary>
+        public static List<string> MapProblems(RunDescription run, int seeds)
+        {
+            var problems = new List<string>();
+            for (var seed = 1; seed <= seeds && problems.Count == 0; seed++)
+            {
+                var map = MapScripts.MapMechanic.Generate(run, seed);
+                var steps = MapScripts.MapMechanic.Steps(map);
+                var where = $"seed {seed}";
+                if (map.Select(x => x.Place).Distinct().Count() != run.Places.Count || map.Count != run.Places.Count)
+                    problems.Add($"{where}: not every cafe is on the map once");
+                if (steps < run.Map.MinPath || steps > run.Map.MaxPath)
+                    problems.Add($"{where}: a path of {steps} cafes, outside {run.Map.MinPath}–{run.Map.MaxPath}");
+                if (map[0].Place != 0 || map[^1].Place != run.Places.Count - 1 || map.Count(x => x.Step == steps - 1) != 1)
+                    problems.Add($"{where}: the map must start at the first cafe and end at the last one");
+                for (var st = 0; st < steps; st++)
+                {
+                    var nodes = Enumerable.Range(0, map.Count).Where(i => map[i].Step == st).ToList();
+                    if (nodes.Count is < 1 or > MapScripts.MapSettings.MaxRows) problems.Add($"{where}: step {st} has {nodes.Count} cafes");
+                    if (nodes.Select(i => run.Places[map[i].Place].Act).Distinct().Count() > 1 && st > 0 && st < steps - 1)
+                        problems.Add($"{where}: step {st} mixes acts");
+                    foreach (var i in nodes)
+                    {
+                        if (st < steps - 1 && map[i].Next.Count == 0) problems.Add($"{where}: «{run.Places[map[i].Place].Name}» leads nowhere");
+                        if (map[i].Next.Any(t => map[t].Step != st + 1)) problems.Add($"{where}: a road skips a step");
+                        if (st > 0 && !map.Any(x => x.Next.Contains(i))) problems.Add($"{where}: «{run.Places[map[i].Place].Name}» is unreachable");
+                    }
+                    var roads = nodes.SelectMany(i => map[i].Next.Select(t => (a: map[i].Row, b: map[t].Row))).ToList();
+                    if (roads.Any(r => roads.Any(o => r.a < o.a && r.b > o.b))) problems.Add($"{where}: roads cross after step {st}");
+                }
+            }
+            return problems;
         }
 
         /// <summary>The difficulty curve (Docs/Difficulty.md): the overall curve in [0, 1], each lever once and in a sane range.</summary>

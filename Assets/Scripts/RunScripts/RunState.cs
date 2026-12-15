@@ -24,10 +24,14 @@ namespace RunScripts
     public class RunState
     {
         /// <summary>The save format: a save of another format starts a new run.</summary>
-        public const int CurrentFormat = 2;
+        public const int CurrentFormat = 3;
         public int Format;              // 0 in saves before the format was written
 
         public int PlaceIndex;          // current cafe, index into RunDescription.Places
+        public int Seed;                // the run seed: the city map (MapScripts)
+        public List<MapScripts.MapNode> Map = new();
+        public List<int> Path = new();  // map nodes of the cafes played: the bought-out ones and the current one (last)
+        public int BoughtOut;           // cafes bought out; the run is won when it reaches the path length
         public int TotalDays;           // days played in bought-out weeks (achievements)
         public int CardsBought;         // guest cards bought over the run (card price grows with it)
         public int CapBought;           // card file expansions bought over the run

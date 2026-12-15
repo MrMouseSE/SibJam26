@@ -103,8 +103,9 @@ namespace DifficultyCurve
                 var next = new float[n];
                 for (var i = 0; i < n; i++)
                 {
-                    var days = float.IsNaN(m.Days[i]) ? run.DaysPerWeek : m.Days[i];
-                    next[i] = prices[i] * Mathf.Clamp(Mathf.Pow(targetDays / days, 0.75f), 0.85f, 1.3f);
+                    // NaN: no run bought it out — none came here (the map), or all failed (the fail share lowers it below)
+                    next[i] = float.IsNaN(m.Days[i]) ? prices[i]
+                        : prices[i] * Mathf.Clamp(Mathf.Pow(targetDays / m.Days[i], 0.75f), 0.85f, 1.3f);
                     if (m.FailShare[i] > 2f * maxFail) next[i] = prices[i] * 0.93f;
                     else if (m.FailShare[i] > maxFail) next[i] = Mathf.Min(next[i], prices[i] * 0.97f);
                 }

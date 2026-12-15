@@ -10,5 +10,6 @@ namespace PointerScripts
         public StationId Station;
         public int QueueSlot;
         public ControlId Control; // used when Kind == Control
+        public int Index;         // ControlId.MapNode: the map node shown (MapViewMechanic)
     }
 }

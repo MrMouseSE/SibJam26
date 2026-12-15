@@ -29,6 +29,7 @@ using StationScripts.WaterScripts;
 using StationScripts.TrashScripts;
 using StationScripts.RefuseScripts;
 using RunScreenScripts;
+using MapScripts;
 
 namespace GameStartupScripts
 {
@@ -66,6 +67,7 @@ namespace GameStartupScripts
         public readonly ShopViewComponent ShopView = new();
         public readonly CardViewComponent CardView = new();
         public readonly RunScreenViewComponent RunScreenView = new();
+        public readonly MapViewComponent MapView = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -86,6 +88,7 @@ namespace GameStartupScripts
         public readonly ShopViewMechanic ShopViewMechanic;
         public readonly CardViewMechanic CardViewMechanic;
         public readonly RunScreenViewMechanic RunScreenViewMechanic;
+        public readonly MapViewMechanic MapViewMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -95,6 +98,7 @@ namespace GameStartupScripts
         public IShopInput ShopInput { get; private set; }
         public ICardInput CardInput { get; private set; }
         public IRunScreenInput RunScreenInput { get; private set; }
+        public IMapInput MapInput { get; private set; }
         public readonly HypeMechanic Hype;
         public readonly QueueMechanic Queue;
         public readonly ServeMechanic Serving;
@@ -128,6 +132,7 @@ namespace GameStartupScripts
             ShopViewMechanic = new ShopViewMechanic(ShopView, run, PointerMechanic);
             CardViewMechanic = new CardViewMechanic(CardView, run);
             RunScreenViewMechanic = new RunScreenViewMechanic(RunScreenView);
+            MapViewMechanic = new MapViewMechanic(MapView, run);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -161,6 +166,7 @@ namespace GameStartupScripts
             ShopInput = new ClickShopInput(Pointer, Clock, run);
             CardInput = new ClickCardInput(Pointer, Clock);
             RunScreenInput = new ClickRunScreenInput(Pointer, Clock);
+            MapInput = new ClickMapInput(Pointer, Clock);
         }
 
         /// <summary>How much the mini-game of a step is eased: the cafe's equipment (EquipmentMechanic.Ease) and its difficulty.</summary>
@@ -188,6 +194,7 @@ namespace GameStartupScripts
             ShopInput = new AutoShopInput(Run);
             CardInput = new AutoCardInput();
             RunScreenInput = new AutoRunScreenInput();
+            MapInput = new AutoMapInput();
             IdleTickSeconds = 0f;
         }
     }

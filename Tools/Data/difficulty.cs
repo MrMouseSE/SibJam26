@@ -27,8 +27,9 @@ Lever(DifficultyLever.Expectation, 0.9f, 1.15f);           // and expect more
 Lever(DifficultyLever.MiniGameWindows, 0.1f, -0.1f);       // zones wider at first, narrower at the end
 Lever(DifficultyLever.TopTierEquipmentWeight, 0.15f, 0.05f); // pro equipment rarer in the shop later
 
-// refitted 2026-12-15 with the add-to-cup recipes (menu 3 → 19): the bot earns ~500 → ~650–690 a day, the price grows with it
-float[] fitted = { 1520, 1831, 2011, 2100, 2133, 2149, 2173, 2208, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212 };
+// refitted 2026-12-15 on the city map: a path of 10–12 cafes opens ~half the recipes (menu 3 → ~10), the bot earns
+// ~500 → ~600 a day; cafes off a run's path have no data and keep their price (DifficultyPreview.FitBuyout)
+float[] fitted = { 1709, 1792, 1915, 2001, 2002, 2002, 2002, 2028, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102 };
 DifficultyCurve.DifficultyPreview.SetBuyout(run, fitted.Take(last).ToArray());
 
 EditorUtility.SetDirty(run);

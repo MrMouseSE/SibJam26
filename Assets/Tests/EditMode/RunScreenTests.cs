@@ -31,20 +31,29 @@ namespace Tests.EditMode
         [TestCase(112, "112 дней")]
         public void Days_RussianPlural(int n, string expected) => Assert.AreEqual(expected, RunScreenMechanic.Days(n));
 
+        [TestCase(1, "1 кофейня")]
+        [TestCase(2, "2 кофейни")]
+        [TestCase(11, "11 кофеен")]
+        [TestCase(12, "12 кофеен")]
+        public void Cafes_RussianPlural(int n, string expected) => Assert.AreEqual(expected, RunScreenMechanic.Cafes(n));
+
         [Test]
-        public void BoughtOut_NamesTheWonCafeAndTheNextOne()
+        public void BoughtOut_NamesTheWonCafeAndSendsToTheMap()
         {
             var place = new PlaceState(0, 1, 545) { Day = 3, Wallet = 600 };
-            var run = new RunState { PlaceIndex = 1, TotalDays = 3 };
+            var run = RunMechanic.NewRun(_d, 1);   // a path of two cafes
+            run.BoughtOut = 1;
+            run.TotalDays = 3;
             var s = RunScreenMechanic.BoughtOut(_d, run, place, new DayReport(9, 7, 0, 1, 210));
 
             Assert.AreEqual(RunScreenKind.BoughtOut, s.Kind);
             StringAssert.Contains("«Первая чашка» выкуплена", s.Title);
             StringAssert.Contains("за 3 дня", s.Body);
             StringAssert.Contains("касса 600 при выкупе 545", s.Body);
-            StringAssert.Contains("кофейня 2 из 2, «Подвал»: выкуп 607", s.Body);
+            StringAssert.Contains("Кофейня 1 из 2 выкуплена", s.Body);
+            StringAssert.Contains("выберите на карте города следующую кофейню", s.Body);
             StringAssert.Contains("выручка 210", s.Body);
-            Assert.AreEqual("Переехать", s.Button);
+            Assert.AreEqual("К карте", s.Button);
         }
 
         [Test]
@@ -80,10 +89,12 @@ namespace Tests.EditMode
         [Test]
         public void Victory_CountsTheDaysAndTheCafes()
         {
-            var s = RunScreenMechanic.Victory(_d, new RunState { PlaceIndex = 2, TotalDays = 7 });
+            var run = RunMechanic.NewRun(_d, 1);
+            run.TotalDays = 7;
+            var s = RunScreenMechanic.Victory(_d, run);
 
             Assert.AreEqual(RunScreenKind.Victory, s.Kind);
-            StringAssert.Contains("Все 2 кофеен", s.Title);
+            StringAssert.Contains("2 кофейни Саввы выкуплены", s.Title);
             StringAssert.Contains("Забег за 7 дней", s.Body);
             Assert.AreEqual("В меню", s.Button);
         }

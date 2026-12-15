@@ -85,7 +85,7 @@ namespace Tests.EditMode
         [Test]
         public void ACafeWithAnOpenRecipe_BringsNothingNew()
         {
-            var run = RunMechanic.NewRun(_d);
+            var run = RunMechanic.NewRun(_d, 1);
             Assert.AreEqual(2, RecipeMechanic.Open(_d, run, 1));
             Assert.AreEqual(-1, RecipeMechanic.Open(_d, run, 3), "the glace is open already");
             Assert.AreEqual(-1, RecipeMechanic.Open(_d, run, 0), "the first cafe has no signature recipe");
@@ -104,7 +104,7 @@ namespace Tests.EditMode
         [Test]
         public void Strangers_OrderOnlyOpenRecipes_TheSignatureOneMoreOftenInItsCafe()
         {
-            var run = RunMechanic.NewRun(_d);
+            var run = RunMechanic.NewRun(_d, 1);
             RecipeMechanic.Open(_d, run, 1);
             var random = new SeededRandom(3);
             var orders = Enumerable.Range(0, 3000).Select(_ => RecipeMechanic.Order(_d, run, 1, random).Name).ToList();
@@ -119,7 +119,7 @@ namespace Tests.EditMode
         [Test]
         public void Queue_TakesTheOrderFromOpenRecipes()
         {
-            var run = RunMechanic.NewRun(_d);
+            var run = RunMechanic.NewRun(_d, 1);
             var queue = new QueueMechanic(_d, new HypeMechanic(_d.Hype), () => run);
             var place = new PlaceState(0, 5, 100);
             for (var i = 0; i < 30; i++)
@@ -133,7 +133,7 @@ namespace Tests.EditMode
         public void RegularCard_OrdersComeFromOpenRecipes()
         {
             _d.Regulars.OrdersPerLevel = new() { 20, 20 };
-            var run = RunMechanic.NewRun(_d);
+            var run = RunMechanic.NewRun(_d, 1);
             run.BlankCards = 1;
             var guest = new Guest(_d.Guests[0], _d.Menu[0], "A", 10, 10f);
             var card = RegularsMechanic.GiveCard(_d, run, guest, new SeededRandom(1));
@@ -143,25 +143,16 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void BoughtOutScreen_NamesTheRecipeOfTheNextCafe()
+        public void MapRoads_NameTheNewRecipeOfEachCafe()
         {
-            var run = RunMechanic.NewRun(_d);
-            run.PlaceIndex = 1;
-            var place = new PlaceState(0, 1, 100) { Day = 2, Wallet = 120 };
-            var screen = RunScreenMechanic.BoughtOut(_d, run, place, new DayReport());
-            StringAssert.Contains("новый рецепт — «Гляссе»", screen.Body);
+            var mech = NewRun();   // the first cafe → the beach or the rink → the second beach
+            var choices = MapScripts.MapMechanic.Choices(_d, mech.Run);
+            StringAssert.Contains("«Пляж» — новый рецепт «Гляссе»", choices);
+            StringAssert.Contains("«Каток» — новый рецепт «Мокко»", choices);
 
-            RecipeMechanic.Open(_d, run, 1);
-            run.PlaceIndex = 3;
-            StringAssert.DoesNotContain("новый рецепт", RunScreenMechanic.BoughtOut(_d, run, place, new DayReport()).Body);
-        }
-
-        [Test]
-        public void OpenInOrder_CountsStartersAndTheNewSignatures()
-        {
-            Assert.AreEqual(2, RecipeMechanic.OpenInOrder(_d, 0));
-            Assert.AreEqual(3, RecipeMechanic.OpenInOrder(_d, 1));
-            Assert.AreEqual(4, RecipeMechanic.OpenInOrder(_d, 3));
+            mech.Choose(mech.Run.Map.FindIndex(n => n.Place == 1));
+            mech.StartWeek();   // the beach opens the glace
+            StringAssert.Contains("«Второй пляж» — без нового рецепта", MapScripts.MapMechanic.Choices(_d, mech.Run));
         }
 
         [Test]
@@ -170,7 +161,7 @@ namespace Tests.EditMode
             var d = UnityEditor.AssetDatabase.LoadAssetAtPath<RunDescription>("Assets/Descriptions/Run/RunDescription.asset");
             for (var p = 0; p < d.Places.Count; p++)
                 if (!string.IsNullOrEmpty(d.Places[p].Recipe)) Assert.GreaterOrEqual(RecipeMechanic.Signature(d, p), 0, d.Places[p].Name);
-            Assert.Greater(RecipeMechanic.OpenInOrder(d, d.Places.Count - 1), RecipeMechanic.OpenInOrder(d, 0));
+            Assert.Greater(d.Places.Count(p => !string.IsNullOrEmpty(p.Recipe)), d.Places.Count / 2, "most cafes bring a recipe");
         }
 
         private class Seeds : ISeedSource

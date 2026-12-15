@@ -66,18 +66,21 @@ namespace DifficultyCurveTests
         {
             var run = Object.Instantiate(Real);
             DifficultyPreview.SetBuyout(run, Enumerable.Repeat(600f, run.Places.Count).ToArray());
-            var before = DifficultyPreview.Measure(run, 5, 1, _ => { }).Days.Average();
+            var before = Played(DifficultyPreview.Measure(run, 5, 1, _ => { }).Days);
 
             DifficultyPreview.FitBuyout(run, 4.5f, 0.1f, 5, 2, _ => { });
-            var after = DifficultyPreview.Measure(run, 5, 1, _ => { }).Days.Average();
+            var after = Played(DifficultyPreview.Measure(run, 5, 1, _ => { }).Days);
             Object.DestroyImmediate(run);
 
             Assert.Greater(after, before);
             Assert.LessOrEqual(after, 5f);
         }
 
+        /// <summary>The average over the cafes some run came to: a run walks one path of the city map.</summary>
+        private static float Played(float[] days) => days.Where(d => !float.IsNaN(d)).Average();
+
         [Test]
-        public void SimulatedDays_OneRun_GivesEveryCafeItsDays()
+        public void SimulatedDays_OneRun_GivesTheCafesOfItsPathTheirDays()
         {
             var run = Real;
             var progress = 0f;
@@ -85,7 +88,9 @@ namespace DifficultyCurveTests
 
             Assert.AreEqual(1f, progress);
             Assert.AreEqual(run.Places.Count, days.Length);
-            Assert.IsTrue(days.All(d => d >= 1f && d <= run.DaysPerWeek), string.Join(", ", days));
+            var played = days.Where(d => !float.IsNaN(d)).ToList();   // a run walks one path of the city map
+            Assert.GreaterOrEqual(played.Count, run.Map.MinPath, string.Join(", ", days));
+            Assert.IsTrue(played.All(d => d >= 1f && d <= run.DaysPerWeek), string.Join(", ", days));
         }
 
         [Test]

@@ -47,6 +47,8 @@ namespace BalanceSimulator
     public class PlaceStats
     {
         public int PlaceIndex;
+        public int Step;         // cafe number on this run's path, 1 for the first
+        public int Menu;         // recipes open in the week here
         public int WeeksPlayed;
         public int DaysInSuccessfulWeek; // 0 when the run got stuck here
         public bool Stuck;
@@ -170,7 +172,7 @@ namespace BalanceSimulator
                 var stats = result.Places.FirstOrDefault(p => p.PlaceIndex == placeIndex);
                 if (stats == null)
                 {
-                    stats = new PlaceStats { PlaceIndex = placeIndex };
+                    stats = new PlaceStats { PlaceIndex = placeIndex, Step = runMech.Run.Path.Count };
                     result.Places.Add(stats);
                 }
 
@@ -182,6 +184,7 @@ namespace BalanceSimulator
                 }
 
                 runMech.StartWeek();
+                stats.Menu = runMech.Run.Recipes.Count;
                 var level1 = runMech.Run.Cards.Where(c => c.Level == 1).ToList();
                 var level2 = runMech.Run.Cards.Where(c => c.Level == 2).ToList();
                 stats.WeeksPlayed++;
@@ -200,7 +203,12 @@ namespace BalanceSimulator
                 stats.L1Ups += level1.Count(c => c.Level >= 2); // before a rollback replaces the cards
                 stats.L2Weeks += level2.Count;
                 stats.L2Ups += level2.Count(c => c.Level >= 3);
-                if (boughtOut) stats.DaysInSuccessfulWeek = runMech.Place.Day;
+                if (boughtOut)
+                {
+                    stats.DaysInSuccessfulWeek = runMech.Place.Day;
+                    if (!runMech.IsRunComplete)   // CoffeeGameFlow.ChooseNextPlace: the bot takes any road forward
+                        runMech.Choose(MapScripts.MapMechanic.BotChoice(runMech.Run, botRandom));
+                }
                 else runMech.RollbackWeek();
             }
 
@@ -491,8 +499,8 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"## Bot: {bot}");
                 sb.AppendLine();
-                sb.AppendLine("| # | Place | D | buyout | menu | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
-                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
+                sb.AppendLine("| # | Place | visits % | step | D | buyout | menu | avg days | % day-1 buyout | avg retries | income/day | satisfied % | left % | water % | coffee/day | milk/day | shop/day | shop % | regulars % | regular served % | cards given | L1→L2 week % | stuck % |");
+                sb.AppendLine("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
                 for (var p = 0; p < run.Places.Count; p++)
                 {
                     var stats = results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p).ToList();
@@ -521,7 +529,10 @@ namespace BalanceSimulator
                     var levelUpPct = l1Weeks == 0 ? 0f : 100f * stats.Sum(s => s.L1Ups) / l1Weeks;
                     var name = run.Places[p].Name;
                     var difficulty = DifficultyScripts.DifficultyMechanic.For(run, p);
-                    sb.AppendLine($"| {p} | {name} | {difficulty.Overall:F2} | {difficulty.BuyoutPrice} | {RecipeScripts.RecipeMechanic.OpenInOrder(run, p)} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
+                    var visitedPct = 100f * stats.Count / results.Count;
+                    var step = (float)stats.Average(s => s.Step);
+                    var menu = (float)stats.Average(s => s.Menu);
+                    sb.AppendLine($"| {p} | {name} | {visitedPct:F0} | {step:F1} | {difficulty.Overall:F2} | {difficulty.BuyoutPrice} | {menu:F1} | {avgDays:F2} | {firstDay:F0} | {retries:F2} | {income:F1} | {satisfiedPct:F0} | {leftPct:F0} | {waterPct:F1} | {coffeePerDay:F1} | {milkPerDay:F1} | {shopPerDay:F1} | {shopPct:F0} | {regularsPct:F0} | {visitServedPct:F0} | {cardsGiven:F1} | {levelUpPct:F0} | {stuckPct:F0} |");
 
                     if (waterPct > MaxWaterPercent) violations.Add($"{bot}: «{name}» runs out of ingredients ({waterPct:F1}% served water)");
 
@@ -534,7 +545,7 @@ namespace BalanceSimulator
                 incomePerDayByBot[bot] = allDays.Count == 0 ? 0f : (float)allDays.Average();
                 var stuckRuns = 100f * results.Count(r => r.Stuck) / results.Count;
                 sb.AppendLine();
-                sb.AppendLine($"Totals: avg days for the run (bought-out weeks) {results.Average(r => r.TotalDays):F1}, " +
+                sb.AppendLine($"Totals: avg cafes on the path {results.Average(r => r.Places.Count):F1}, avg days for the run (bought-out weeks) {results.Average(r => r.TotalDays):F1}, " +
                               $"avg income/day {incomePerDayByBot[bot]:F1}, runs stuck {stuckRuns:F0}%, " +
                               $"progression: income/day in the last cafe {Progression(results, run.Places.Count):F2}× the first.");
                 sb.AppendLine();

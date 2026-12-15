@@ -47,6 +47,9 @@ namespace PointerScripts
         CardNo,
 
         // the button of the run screen: move, retry, to the menu (appended: scene ints depend on the order)
-        RunScreenOk
+        RunScreenOk,
+
+        // a cafe on the city map, ClickTarget.Index — its node (appended: scene ints depend on the order)
+        MapNode
     }
 }

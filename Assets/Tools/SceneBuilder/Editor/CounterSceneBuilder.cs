@@ -9,6 +9,7 @@ using PointerScripts;
 using RegularsScripts;
 using RunScripts;
 using RunScreenScripts;
+using MapScripts;
 using ScenesOperatingScripts;
 using ShopScripts;
 using StationScripts;
@@ -328,6 +329,8 @@ namespace SceneBuilder
 
             var runScreenView = BuildRunScreenView(ct);
 
+            var mapView = BuildMapView(ct);
+
             var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, steamGeo,
                 latteArtView, latteGeo, serveView, customerGo.transform);
 
@@ -346,6 +349,7 @@ namespace SceneBuilder
             so.FindProperty("ShopView").objectReferenceValue = shopView;
             so.FindProperty("CardView").objectReferenceValue = cardView;
             so.FindProperty("RunScreenView").objectReferenceValue = runScreenView;
+            so.FindProperty("MapView").objectReferenceValue = mapView;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -1318,6 +1322,70 @@ namespace SceneBuilder
             view.Title = title;
             view.Body = body;
             view.ButtonLabel = button;
+            root.SetActive(false);
+            EditorUtility.SetDirty(view);
+            return view;
+        }
+
+        /// <summary>
+        /// The city map after a buyout (MapViewMechanic): a placeholder paper (Docs/MissingAssets.md) with pools of
+        /// cafe nodes (ClickTarget ControlId.MapNode) and roads; the mechanic places them for the run's map.
+        /// </summary>
+        private static MapViewContainer BuildMapView(Transform ct)
+        {
+            const int order = 80;
+            var go = new GameObject("MapView");
+            go.transform.SetParent(ct, false);
+            var view = go.AddComponent<MapViewContainer>();
+            var root = new GameObject("Root");
+            root.transform.SetParent(go.transform, false);
+            root.transform.localPosition = new Vector3(0f, 0.6f, -1.4f); // where the run screen is
+            var rt = root.transform;
+
+            Rect("Dim", rt, Vector3.zero, new Vector2(80f, 50f), new Color(0.05f, 0.03f, 0.02f, 0.93f), order);
+            Rect("Edge", rt, new Vector3(0f, 0f, -0.01f), new Vector2(15.8f, 8.4f), new Color(0.42f, 0.27f, 0.16f), order + 1);
+            Rect("Paper", rt, new Vector3(0f, 0f, -0.02f), new Vector2(15.4f, 8f), new Color(0.93f, 0.9f, 0.8f), order + 2);
+            var ink = new Color(0.15f, 0.1f, 0.05f);
+            view.Title = Text("Title", rt, new Vector3(0f, 3.45f, -0.03f), new Vector2(14.6f, 0.8f), "", 4f,
+                TextAlignmentOptions.Center, ink, order + 3);
+            view.Choices = Text("Choices", rt, new Vector3(0f, -3.3f, -0.03f), new Vector2(14.6f, 1.1f), "", 2.6f,
+                TextAlignmentOptions.Center, ink, order + 3);
+            view.HalfSize = new Vector2(6.75f, 2.05f);
+            view.Center = new Vector3(0f, 0.15f, -0.03f);
+            view.RoadWidth = 0.07f;
+
+            var roads = new List<SpriteRenderer>();
+            for (var i = 0; i < 64; i++) // a gap of p and q cafes has at most p + q - 1 roads: 5 × 11 gaps < 64
+            {
+                var road = Rect($"Road{i}", rt, new Vector3(0f, 0f, -0.035f), Vector2.one, ink, order + 4);
+                road.gameObject.SetActive(false);
+                roads.Add(road);
+            }
+
+            var nodes = new List<ClickTarget>();
+            var backs = new List<SpriteRenderer>();
+            var labels = new List<TMP_Text>();
+            for (var i = 0; i < MapSettings.MaxSteps * MapSettings.MaxRows; i++)
+            {
+                var node = new GameObject($"Node{i}");
+                node.transform.SetParent(rt, false);
+                var target = node.AddComponent<ClickTarget>();
+                target.Kind = ClickTargetKind.Control;
+                target.Control = ControlId.MapNode;
+                node.AddComponent<BoxCollider>().size = new Vector3(1.12f, 1.2f, 0.2f);
+                Rect("Edge", node.transform, new Vector3(0f, 0f, -0.01f), new Vector2(1.12f, 1.2f), ink, order + 5);
+                backs.Add(Rect("Back", node.transform, new Vector3(0f, 0f, -0.02f), new Vector2(1.06f, 1.14f), Color.white, order + 6));
+                labels.Add(Text("Label", node.transform, new Vector3(0f, 0f, -0.03f), new Vector2(1.02f, 1.1f), "", 1.5f,
+                    TextAlignmentOptions.Center, Color.black, order + 7));
+                node.SetActive(false);
+                nodes.Add(target);
+            }
+
+            view.Root = root;
+            view.Nodes = nodes.ToArray();
+            view.NodeBacks = backs.ToArray();
+            view.NodeLabels = labels.ToArray();
+            view.Roads = roads.ToArray();
             root.SetActive(false);
             EditorUtility.SetDirty(view);
             return view;

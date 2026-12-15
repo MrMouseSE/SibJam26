@@ -64,14 +64,5 @@ namespace RecipeScripts
         public static int CardOrder(RunState run, IRandom random) => run.Recipes[random.Range(0, run.Recipes.Count)];
 
         public static IEnumerable<DrinkRecipe> Open(RunDescription d, RunState run) => run.Recipes.Select(r => d.Menu[r]);
-
-        /// <summary>How many recipes are open in the cafe when the cafes are played in order (the run is linear until the map).</summary>
-        public static int OpenInOrder(RunDescription d, int placeIndex)
-        {
-            var run = new RunState();
-            NewRun(d, run);
-            for (var p = 0; p <= placeIndex; p++) Open(d, run, p);
-            return run.Recipes.Count;
-        }
     }
 }

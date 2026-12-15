@@ -17,6 +17,9 @@ namespace GameScripts
         Invite,
 
         /// <summary>The guest at the counter was refused and leaves without a drink.</summary>
-        Refused
+        Refused,
+
+        /// <summary>After a buyout: the player picks the next cafe on the city map.</summary>
+        ChooseNextPlace
     }
 }

@@ -28,6 +28,23 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void MapActsOutOfOrder_OrAPathTheActsCannotGive_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            foreach (var act in new[] { 1, 2, 1, 2, 2 }) _run.Places.Add(new PlaceInfo { Name = "К", Act = act });
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Act 1 after act 2")));
+
+            _run.Places[1].Act = 1;   // 3 cafes of acts 1, 1, 2 in the middle: 2 + 2 steps at most
+            _run.Map.MinPath = 10;
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("the acts give paths of")));
+
+            _run.Map.MinPath = 3;
+            _run.Map.MaxPath = 4;
+            Assert.IsFalse(RunDataValidator.Validate(_run).Any(e => e.StartsWith("Map")),
+                string.Join("\n", RunDataValidator.Validate(_run).Where(e => e.StartsWith("Map"))));
+        }
+
+        [Test]
         public void EmptyMenu_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

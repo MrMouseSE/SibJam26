@@ -25,7 +25,9 @@ namespace RegularsScripts
         /// <summary>Cards in hand of guests plus blank cards, against the cap.</summary>
         public static bool HasRoom(RunState run) => run.Cards.Count + run.BlankCards < run.RegularsCap;
 
-        public static bool CanGiveCard(RunState run, Guest guest) => guest.Card == null && run.BlankCards > 0;
+        /// <summary>A stranger whose person has no card yet (checked again right before the blank is spent) and a blank card.</summary>
+        public static bool CanGiveCard(RunState run, Guest guest) =>
+            guest.Card == null && run.BlankCards > 0 && !IsRegular(run, guest.Sprite);
 
         /// <summary>Sprites of the regulars: strangers are never drawn with them.</summary>
         public static bool IsRegular(RunState run, string sprite) => run.Cards.Any(c => c.Sprite == sprite);

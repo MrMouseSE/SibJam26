@@ -167,6 +167,14 @@
 `ApproveRecipeMechanic.Consume` счётчик в минусе. Исправлено: `ElementDeck.PickAvailable` учитывает
 карты, уже лежащие в руке; рука сдаётся не больше, чем ингредиентов в инвентаре.
 
+Аудит 2026-12-15, § 6: «один человек — одна карта». `QueueMechanic.Arrive` исключал только портреты из картотеки, и
+пока гость стоял у стойки, тот же человек мог снова встать в очередь; второй объект гостя получал вторую карту.
+Исправлено: из выбора исключаются портреты в очереди и у стойки (`QueueMechanic.IsInCafe`), без свободных портретов
+приход откладывается; `RegularsMechanic.CanGiveCard` повторно проверяет картотеку перед расходом бланка. Тесты:
+`Arrive_OnePersonIsNeverInTheCafeTwice_WaitsWhenNobodyIsFree` (`QueueModelTests.cs`),
+`GiveCard_SamePersonTwice_OneCardOneBlankLeft`, `RealData_NoPersonTwiceInTheCafe_OverManySeeds` (`RegularsTests.cs`).
+**Урок.** Уникальность сущности проверяется по всем местам, где она может находиться сейчас, а не только по реестру.
+
 ## 8. Персистентность
 
 **Что искать**

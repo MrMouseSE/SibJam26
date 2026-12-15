@@ -105,6 +105,50 @@ namespace Tests.EditMode
             Assert.IsFalse(RegularsMechanic.CanGiveCard(_state, regular));
         }
 
+        /// <summary>Audit 2026-12-15 § 6: two guest objects of one person, two blanks — one card.</summary>
+        [Test]
+        public void GiveCard_SamePersonTwice_OneCardOneBlankLeft()
+        {
+            _state.BlankCards = 2;
+            var first = Stranger("A");
+            var second = Stranger("A");
+
+            Assert.IsTrue(RegularsMechanic.CanGiveCard(_state, second));
+            RegularsMechanic.GiveCard(_d, _state, first, new SeededRandom(5));
+
+            Assert.IsFalse(RegularsMechanic.CanGiveCard(_state, second), "the person has a card already");
+            Assert.Throws<InvalidOperationException>(() => RegularsMechanic.GiveCard(_d, _state, second, new SeededRandom(5)));
+            Assert.AreEqual(1, _state.Cards.Count);
+            Assert.AreEqual(1, _state.BlankCards);
+            Assert.IsTrue(RegularsMechanic.CanGiveCard(_state, Stranger("B")));
+        }
+
+        /// <summary>The real guests and line over many week seeds (the audit's seed 58 among them): no person twice in the cafe.</summary>
+        [Test]
+        public void RealData_NoPersonTwiceInTheCafe_OverManySeeds()
+        {
+            var d = UnityEditor.AssetDatabase.LoadAssetAtPath<RunDescription>("Assets/Descriptions/Run/RunDescription.asset");
+            var hype = new HypeMechanic(d.Hype);
+            for (var seed = 1; seed <= 100; seed++)
+            {
+                var run = RunMechanic.NewRun(d, seed);
+                var queue = new QueueMechanic(d, hype, () => run);
+                var place = new PlaceState(run.PlaceIndex, seed, 100) { Difficulty = DifficultyScripts.DifficultyMechanic.For(d, run.PlaceIndex) };
+                var day = new DayState(d.TicksPerShift);
+                queue.OpenShift(day, place);
+                for (var tick = 0; tick < d.TicksPerShift; tick++)
+                {
+                    if (day.AtCounter != null && tick % 3 == 0) queue.LeaveCounter(day);
+                    if (day.AtCounter == null && day.Queue.Count > 0) queue.TakeToCounter(day, day.Queue[0]);
+                    day.TicksLeft--;
+                    queue.Tick(day, place);
+                    var people = day.Queue.Select(g => g.Sprite).ToList();
+                    if (day.AtCounter != null) people.Add(day.AtCounter.Sprite);
+                    Assert.AreEqual(people.Count, people.Distinct().Count(), $"seed {seed}, tick {tick}: {string.Join(", ", people)}");
+                }
+            }
+        }
+
         [Test]
         public void Stamp_OnlyTheCardOrderServedSatisfied()
         {

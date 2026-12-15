@@ -97,7 +97,11 @@ namespace QueueScripts
             return guest;
         }
 
-        /// <summary>A stranger: a type by weight among people who are not regulars, an open recipe by weight.</summary>
+        /// <summary>
+        /// A stranger: a type by weight among the people who are free — not regulars, not in the line, not at the counter
+        /// (one person is never in the cafe twice, Audit 2026-12-15 § 6) — and an open recipe by weight. Null when nobody
+        /// is free: the arrival waits (no random is drawn).
+        /// </summary>
         public Guest Arrive(DayState day, PlaceState place)
         {
             var state = _state();
@@ -105,11 +109,12 @@ namespace QueueScripts
             var sum = 0f;
             foreach (var t in _run.Guests)
             {
-                var sprites = t.Sprites.FindAll(s => !RegularsMechanic.IsRegular(state, s));
+                var sprites = t.Sprites.FindAll(s => !RegularsMechanic.IsRegular(state, s) && !IsInCafe(day, s));
                 free.Add(sprites);
                 if (sprites.Count > 0) sum += t.Weight;
             }
 
+            if (sum <= 0f) return null;
             var r = place.Random.Value() * sum;
             var index = -1;
             for (var i = 0; i < _run.Guests.Count; i++)
@@ -131,6 +136,10 @@ namespace QueueScripts
             day.Queue.Add(guest);
             return guest;
         }
+
+        /// <summary>This person is in the line or at the counter now.</summary>
+        public static bool IsInCafe(DayState day, string sprite) =>
+            day.Queue.Exists(g => g.Sprite == sprite) || day.AtCounter?.Sprite == sprite;
 
         public void TakeToCounter(DayState day, Guest guest)
         {

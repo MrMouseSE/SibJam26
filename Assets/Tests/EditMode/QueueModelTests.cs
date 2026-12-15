@@ -23,7 +23,7 @@ namespace Tests.EditMode
             _run.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
             _run.Hype.Bands.Add(new HypeBand { Name = "Норма", MinHype = 0f, PayMultiplier = 1f, ArrivalsPerTick = 0f, StartExpectation = 10f });
             _run.Hype.Bands.Add(new HypeBand { Name = "Ажиотаж", MinHype = 90f, PayMultiplier = 2f, ArrivalsPerTick = 0f, StartExpectation = 20f, LeaveCrashes = true });
-            _run.Guests.Add(new GuestTypeInfo { Name = "Тест", Patience = 3, Sprites = { "A" } });
+            _run.Guests.Add(new GuestTypeInfo { Name = "Тест", Patience = 3, Sprites = { "A", "B", "C" } });
             _run.Menu.Add(new DrinkRecipe { Name = "Espresso", BasePrice = 10, Steps = { StationId.Serve } });
             Rebuild();
         }
@@ -147,6 +147,31 @@ namespace Tests.EditMode
             var stranger = new Guest(_run.Guests[0], _run.Menu[0], "A", 3, 1f);
 
             Assert.Throws<InvalidOperationException>(() => _queue.TakeToCounter(day, stranger));
+        }
+
+        /// <summary>Audit 2026-12-15 § 6: the person at the counter came into the line again and got a second card.</summary>
+        [Test]
+        public void Arrive_OnePersonIsNeverInTheCafeTwice_WaitsWhenNobodyIsFree()
+        {
+            _run.Guests[0].Sprites = new List<string> { "A" };
+            _run.Guests[0].Patience = 100;
+            _run.Queue.MaxLength = 5;
+            var day = new DayState(40);
+            var place = NewPlace();
+
+            var first = _queue.Arrive(day, place);
+            Assert.AreEqual("A", first.Sprite);
+            Assert.IsNull(_queue.Arrive(day, place), "A is in the line");
+            Assert.AreEqual(1, day.Queue.Count);
+
+            _queue.TakeToCounter(day, first);
+            Assert.IsNull(_queue.Arrive(day, place), "A is at the counter");
+            _run.Hype.Bands[0].ArrivalsPerTick = 1f;
+            _queue.Tick(day, place);                            // the arrival of the tick waits too
+            Assert.AreEqual(0, day.Queue.Count);
+
+            _queue.LeaveCounter(day);
+            Assert.AreEqual("A", _queue.Arrive(day, place).Sprite, "gone: may come again");
         }
 
         [Test]

@@ -49,7 +49,8 @@ namespace Tests.EditMode
                 Name = "Test",
                 Steps = { StationId.TakeMilk, StationId.Serve }
             });
-            var input = new ClickCounterInput(pointer, clock, new DragMechanic(new DragComponent(), pointer, null), stations, new FocusTests.NoFocus());
+            var input = new ClickCounterInput(pointer, clock, new DragMechanic(new DragComponent(), pointer, null), stations, new FocusTests.NoFocus(),
+                new CarryTests.NoFeedback(), () => new StationScripts.PantryScripts.PantryStock(), new StationScripts.AddToCupScripts.AddToCupSettings());
 
             var task = input.NextAction(drink, CancellationToken.None);
             pointer.Clicked = NewTarget(ClickTargetKind.Station, StationId.LatteArt);

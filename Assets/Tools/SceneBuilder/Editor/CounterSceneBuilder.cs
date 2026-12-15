@@ -307,6 +307,8 @@ namespace SceneBuilder
             EditorUtility.SetDirty(view);
 
             var tools = BuildEspressoTools(ct, extractGeo, tampGeo, steamGeo);
+            view.Pitcher = tools.Pitcher.Renderer;   // lit for a carried milk carton (CounterViewMechanic.ShowTargets)
+            EditorUtility.SetDirty(view);
 
             var extractView = BuildExtractView(ct, extractGeo, tools);
 

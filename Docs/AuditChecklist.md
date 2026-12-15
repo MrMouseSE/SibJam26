@@ -318,6 +318,15 @@
 закрывает его (`ClickCounter_UnacceptedDropWhileFocused_ExitsFocus` в `CarryTests.cs`), каждый напиток начинается
 с инструментами на местах (`EspressoToolsMechanic.ResetForDrink`).
 
+Аудит 2026-12-15, §§ 4–5: подсветка и приём переноса считались разными правилами (подсветка — «шаги рецепта, ещё не
+сделанные», приём — `StepFor` + `CanUse`), кофемашина светилась до темперовки, неверный перенос молча возвращал
+предмет, пакет молока нужно было отпустить над станцией пара, а не над питчером. Исправлено: одно правило без
+побочных эффектов `CarryRules.Check` (шаг или причина отказа, последнее слово — `CanUse` станции) — и для переноса,
+и для клика, и для подсветки (`ClickCounterInput.Targets`, `ICounterFeedback`); пакет над питчером — та же станция
+пара (`CarryRules.TargetOf`, `ItemDrop.OnItem`). Тесты: `Targets_AreExactlyWhatTheDropAccepts`,
+`ClickCounter_RefusedDrop_SaysWhy_CostsNothing_DoesNotFireAgain` (`CarryTests.cs`). **Урок.** То, что подсвечено, и то,
+что принимается, должно вычисляться одной функцией.
+
 ## 13. Тупик прохода
 
 **Что искать**

@@ -7,6 +7,8 @@ using NUnit.Framework;
 using PointerScripts;
 using RunScripts;
 using StationScripts;
+using StationScripts.AddToCupScripts;
+using StationScripts.PantryScripts;
 using StationScripts.TampScripts;
 using UnityEngine;
 
@@ -14,6 +16,27 @@ namespace Tests.EditMode
 {
     public class CarryTests
     {
+        /// <summary>Records what the input tells the screen.</summary>
+        public class NoFeedback : ICounterFeedback
+        {
+            public readonly List<string> Refusals = new();
+            public IReadOnlyCollection<StationId> Accepted;
+            public DragItemKind? Carried;
+            public int TargetsShown;
+
+            public void ShowTargets(DrinkInProgress drink, IReadOnlyCollection<StationId> accepted, DragItemKind? carried)
+            {
+                Accepted = accepted;
+                Carried = carried;
+                TargetsShown++;
+            }
+
+            public void ShowRefusal(string reason)
+            {
+                if (reason != null) Refusals.Add(reason);
+            }
+        }
+
         private class CountingFocus : IFocus
         {
             public int ExitCalls;
@@ -98,7 +121,109 @@ namespace Tests.EditMode
                 { StationId.Tamp, tamp },
                 { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
-            return (new ClickCounterInput(pointer, clock, drag, stations, focus), tamp, pointer, clock, drag);
+            return (new ClickCounterInput(pointer, clock, drag, stations, focus, new NoFeedback(), () => new PantryStock(), new AddToCupSettings()), tamp, pointer, clock, drag);
+        }
+
+        private static DrinkRecipe Cappuccino() => new()
+        {
+            Name = "Капучино",
+            Steps = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract, StationId.TakeMilk, StationId.Steam,
+                      StationId.PourMilk, StationId.Serve }
+        };
+
+        /// <summary>A station with only its CanUse rule.</summary>
+        private class RuleStation : IStation
+        {
+            private readonly System.Func<DrinkInProgress, bool> _can;
+            public StationId Id { get; }
+            public RuleStation(StationId id, System.Func<DrinkInProgress, bool> can) { Id = id; _can = can; }
+            public bool CanUse(DrinkInProgress drink) => _can(drink);
+            public UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct) => UniTask.FromResult(new StationResult());
+        }
+
+        /// <summary>The input with stub stations for every step of the counter (no scene objects).</summary>
+        private static ClickCounterInput StubInput(NoFeedback feedback)
+        {
+            var clock = new FrameClock();
+            var stations = new Dictionary<StationId, IStation>();
+            foreach (StationId id in System.Enum.GetValues(typeof(StationId)))
+                if (id != StationId.Order) stations[id] = new StubStation(id, clock, 3f);
+            stations[StationId.Water] = new StationScripts.WaterScripts.WaterStation(clock, new DrinkRecipe { Name = "Вода", Steps = { StationId.Water, StationId.Serve } });
+            stations[StationId.Refuse] = new StationScripts.RefuseScripts.RefuseStation(clock, new FocusTests.NoFocus(), 1);
+            foreach (var trash in new[] { StationId.TrashGrounds, StationId.TrashCup, StationId.TrashMilk })
+                stations[trash] = new RuleStation(trash, d => StationScripts.TrashScripts.TrashMechanic.CanThrow(trash, d));
+            return new ClickCounterInput(new PointerComponent(), clock, new DragMechanic(new DragComponent(), new PointerComponent(), null),
+                stations, new FocusTests.NoFocus(), feedback, () => new PantryStock(), new AddToCupSettings());
+        }
+
+        private static DrinkInProgress Done(DrinkRecipe recipe, params StationId[] steps)
+        {
+            var drink = new DrinkInProgress(recipe);
+            foreach (var s in steps) drink.Apply(s, new StationResult());
+            return drink;
+        }
+
+        /// <summary>Audit 2026-12-15 § 4: a wrong drop was silently sent back; now the same rule says why.</summary>
+        [Test]
+        public void Check_EarlyShot_SaysWhatComesFirst()
+        {
+            var input = StubInput(new NoFeedback());
+            var drink = Done(Cappuccino(), StationId.TakeCoffee, StationId.Grind);
+            var check = input.Check(DragItemKind.Portafilter, StationId.Extract, drink);
+            Assert.IsFalse(check.Accepted);
+            Assert.AreEqual(StationId.Extract, check.Step);
+            Assert.AreEqual("Сначала спрессуйте кофе", check.Refusal);
+            Assert.IsTrue(input.Check(DragItemKind.Portafilter, StationId.Tamp, drink).Accepted);
+        }
+
+        [Test]
+        public void Check_WrongItem_RepeatedStep_Serve_ClickOnADropStation()
+        {
+            var input = StubInput(new NoFeedback());
+            var drink = Done(Cappuccino(), StationId.TakeCoffee, StationId.Grind, StationId.Tamp);
+            Assert.AreEqual("Банку кофе сюда не ставят", input.Check(DragItemKind.CoffeeJar, StationId.Tamp, drink).Refusal);
+            Assert.AreEqual("Уже сделано: «Спрессовать»", input.Check(DragItemKind.Portafilter, StationId.Tamp, drink).Refusal);
+            StringAssert.StartsWith("Сначала пролейте эспрессо", input.Check(DragItemKind.Cup, StationId.Serve, drink).Refusal);
+            Assert.AreEqual("Перенесите сюда банку кофе или рожок", input.Check(null, StationId.Grind, drink).Refusal);
+        }
+
+        [Test]
+        public void Check_MilkBeforeCoffee_IsFine_TheWaterOnce_RedoAfterTheBin()
+        {
+            var input = StubInput(new NoFeedback());
+            var drink = new DrinkInProgress(Cappuccino());
+            Assert.IsTrue(input.Check(DragItemKind.MilkCarton, StationId.Steam, drink).Accepted, "milk may come first");
+
+            Assert.IsTrue(input.Check(null, StationId.Water, drink).Accepted);
+            var watered = Done(Cappuccino());
+            watered.Apply(StationId.Water, StationScripts.WaterScripts.WaterMechanic.Pour(new DrinkRecipe { Name = "Вода", Steps = { StationId.Water, StationId.Serve } }));
+            Assert.AreEqual("Вода уже налита", input.Check(null, StationId.Water, watered).Refusal);
+
+            var ground = Done(Cappuccino(), StationId.TakeCoffee, StationId.Grind);
+            Assert.IsTrue(input.Check(DragItemKind.Portafilter, StationId.Trash, ground).Accepted);
+            ground.Apply(StationId.TrashGrounds, StationScripts.TrashScripts.TrashMechanic.Throw(StationId.TrashGrounds, ground, 1));
+            Assert.IsTrue(input.Check(DragItemKind.CoffeeJar, StationId.Grind, ground).Accepted, "redo: the coffee again");
+            Assert.AreEqual("В рожке нечего выбрасывать", input.Check(DragItemKind.Portafilter, StationId.Trash, ground).Refusal);
+        }
+
+        [Test]
+        public void Targets_AreExactlyWhatTheDropAccepts()
+        {
+            var input = StubInput(new NoFeedback());
+            var drink = Done(Cappuccino(), StationId.TakeCoffee, StationId.Grind);
+
+            var portafilter = input.Targets(drink, DragItemKind.Portafilter);
+            CollectionAssert.AreEquivalent(new[] { StationId.Tamp, StationId.Trash }, portafilter);
+            foreach (StationId target in System.Enum.GetValues(typeof(StationId)))
+                Assert.AreEqual(input.Check(DragItemKind.Portafilter, target, drink).Accepted, portafilter.Contains(target), target.ToString());
+
+            var idle = input.Targets(drink, null);
+            CollectionAssert.Contains(idle, StationId.Tamp);
+            CollectionAssert.Contains(idle, StationId.Steam);      // the milk carton
+            CollectionAssert.Contains(idle, StationId.Water);
+            CollectionAssert.Contains(idle, StationId.Refuse);
+            CollectionAssert.DoesNotContain(idle, StationId.Extract, "the machine is not lit before the tamp (audit § 4)");
+            CollectionAssert.DoesNotContain(idle, StationId.Serve);
         }
 
         [Test]
@@ -191,7 +316,7 @@ namespace Tests.EditMode
                 { StationId.Steam, steam },
                 { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
-            return (new ClickCounterInput(pointer, clock, drag, stations, new FocusTests.NoFocus()), steam, pointer, clock, drag);
+            return (new ClickCounterInput(pointer, clock, drag, stations, new FocusTests.NoFocus(), new NoFeedback(), () => new PantryStock(), new AddToCupSettings()), steam, pointer, clock, drag);
         }
 
         [Test]
@@ -232,7 +357,8 @@ namespace Tests.EditMode
                 { StationId.Grind, new StubStation(StationId.Grind, clock, 3f) },
                 { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
             };
-            var input = new ClickCounterInput(pointer, clock, PortafilterTests.NewDrag(), stations, new FocusTests.NoFocus());
+            var input = new ClickCounterInput(pointer, clock, PortafilterTests.NewDrag(), stations, new FocusTests.NoFocus(), new NoFeedback(),
+                () => new PantryStock(), new AddToCupSettings());
             var drink = new DrinkInProgress(new DrinkRecipe { Name = "Test", Steps = { StationId.Grind, StationId.Serve } });
 
             var task = input.NextAction(drink, CancellationToken.None);
@@ -255,6 +381,55 @@ namespace Tests.EditMode
 
             Assert.AreEqual(1, focus.ExitCalls);
             Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+        }
+
+        [Test]
+        public void ClickCounter_RefusedDrop_SaysWhy_CostsNothing_DoesNotFireAgain()
+        {
+            var feedback = new NoFeedback();
+            var clock = new FrameClock();
+            var drag = PortafilterTests.NewDrag();
+            var stations = new Dictionary<StationId, IStation>
+            {
+                { StationId.Tamp, new StubStation(StationId.Tamp, clock, 3f) },
+                { StationId.Extract, new StubStation(StationId.Extract, clock, 3f) },
+                { StationId.Serve, new StubStation(StationId.Serve, clock, 3f) },
+            };
+            var input = new ClickCounterInput(new PointerComponent(), clock, drag, stations, new FocusTests.NoFocus(), feedback,
+                () => new PantryStock(), new AddToCupSettings());
+            var drink = new DrinkInProgress(new DrinkRecipe { Name = "Test", Steps = { StationId.Grind, StationId.Tamp, StationId.Extract, StationId.Serve } });
+            drink.Apply(StationId.Grind, new StationResult());
+            var item = NewItem(DragItemKind.Portafilter);
+
+            var task = input.NextAction(drink, CancellationToken.None);
+            Assert.AreEqual(1, feedback.TargetsShown, "the idle highlight at once");
+            drag.Component.Drop = new ItemDrop { Item = item, Target = NewStationTarget(StationId.Extract) };
+            clock.Tick(0.016f);
+
+            Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+            CollectionAssert.AreEqual(new[] { "Сначала спрессуйте кофе" }, feedback.Refusals);
+            Assert.IsNull(drag.Component.Claimed);
+            Assert.IsFalse(item.Locked);
+            Assert.AreEqual(0, drink.Receipt.Lines.Count);
+            drag.TickDrops();
+            clock.Tick(0.016f);
+            Assert.AreEqual(1, feedback.Refusals.Count, "not again on the next frame");
+
+            drag.Component.Grabbed = item;
+            clock.Tick(0.016f);
+            Assert.AreEqual(DragItemKind.Portafilter, feedback.Carried);
+            CollectionAssert.AreEquivalent(new[] { StationId.Tamp }, feedback.Accepted, "lit = accepted");
+        }
+
+        [Test]
+        public void MilkCartonOverThePitcher_IsTheSteamStation()
+        {
+            var carton = NewItem(DragItemKind.MilkCarton);
+            var pitcher = NewItem(DragItemKind.Pitcher);
+            Assert.AreEqual(StationId.Steam, CarryRules.TargetOf(new ItemDrop { Item = carton, OnItem = pitcher }));
+            Assert.IsNull(CarryRules.TargetOf(new ItemDrop { Item = NewItem(DragItemKind.CoffeeJar), OnItem = pitcher }), "only carton → pitcher");
+            Assert.AreEqual(StationId.Grind, CarryRules.TargetOf(new ItemDrop { Item = carton, Target = NewStationTarget(StationId.Grind) }));
+            Assert.IsNull(CarryRules.TargetOf(new ItemDrop { Item = carton }), "a miss");
         }
 
         [Test]

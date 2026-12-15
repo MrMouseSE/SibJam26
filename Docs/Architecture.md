@@ -94,6 +94,7 @@ flowchart LR
   Counter --> DragMechanic
   Counter --> Stations
   Counter --> FocusMechanic
+  Counter --> CounterViewMechanic
   MapInput -.-> MapMechanic
   ShopInput -.-> ShopMechanic
   AddToCupStation --> DragMechanic
@@ -217,7 +218,7 @@ flowchart LR
 | `ActionClock` | Инфраструктура |  |  |  |  |  | `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite` |  |
 | `Clock: FrameClock` | Инфраструктура |  | `CardInput`, `Counter`, `MapInput`, `OrderStation`, `RunScreenInput`, `ShopInput`, `AddToCupStation`, `ExtractStation`, `GrindStation`, `LatteArtStation`, `PourMilkStation`, `RefuseStation`, `ServeStation`, `SteamStation`, `TakeCoffeeStation`, `TakeMilkStation`, `TampStation`, `TrashStation`, `WaterStation`, `ServeViewMechanic`, `FocusMechanic`, `StartGameMechanic` |  |  |  | `CoffeeGameFlow.IdleTick`, `LoadGameComponent.Update` |  |
 | `CardInput: ICardInput` | Ввод | `Pointer`, `Clock` |  |  |  | `AutoCardInput (автоигра)`, `ClickCardInput` | `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull` |  |
-| `Counter: ICounterInput` | Ввод | `Pointer`, `Clock`, `DragMechanic`, `Stations`, `FocusMechanic` |  |  |  | `AutoCounterInput (автоигра)`, `ClickCounterInput` | `CoffeeGameFlow.ServeGuest` |  |
+| `Counter: ICounterInput` | Ввод | `Pointer`, `Clock`, `DragMechanic`, `Stations`, `FocusMechanic`, `CounterViewMechanic` |  |  | `PantryStock`, `AddToCupSettings` | `AutoCounterInput (автоигра)`, `ClickCounterInput` | `CoffeeGameFlow.ServeGuest` |  |
 | `MapInput: IMapInput` | Ввод | `Pointer`, `Clock` |  | `MapMechanic` |  | `AutoMapInput (автоигра)`, `ClickMapInput` | `CoffeeGameFlow.ChooseNextPlace` |  |
 | `OrderStation: IOrderStation` | Ввод | `Pointer`, `Clock` |  |  |  | `ClickOrderStation`, `StubOrderStation (автоигра)` | `CoffeeGameFlow.ServeGuest` |  |
 | `RunScreenInput: IRunScreenInput` | Ввод | `Pointer`, `Clock` |  |  |  | `AutoRunScreenInput (автоигра)`, `ClickRunScreenInput` | `CoffeeGameFlow.ShowRunScreen` |  |
@@ -237,7 +238,7 @@ flowchart LR
 | `TrashStation` | Станции | `Clock`, `DragMechanic`, `EspressoToolsMechanic`, `FocusMechanic` | `Stations` | `TrashMechanic` |  |  |  |  |
 | `WaterStation` | Станции | `Clock` | `Stations` | `WaterMechanic` | `DrinkRecipe` |  |  |  |
 | `CardViewMechanic` | Экраны | `CardView`, `Run` |  | `RegularsMechanic` |  |  | `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull` | `GameScene: SetContainer(CardView)` |
-| `CounterViewMechanic` | Экраны | `CounterView`, `Run` |  | `RegularsMechanic`, `EquipmentMechanic`, `AdditiveMechanic`, `PantryMechanic` |  |  | `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.ServeGuest` | `GameScene: SetContainer(CounterView)` |
+| `CounterViewMechanic` | Экраны | `CounterView`, `Run` | `Counter` | `RegularsMechanic`, `EquipmentMechanic`, `AdditiveMechanic`, `PantryMechanic` |  |  | `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.ServeGuest` | `GameScene: SetContainer(CounterView)` |
 | `ExtractViewMechanic` | Экраны | `ExtractView` | `ExtractStation` |  |  |  |  | `GameScene: SetContainer(ExtractView)` |
 | `GrindViewMechanic` | Экраны | `GrindView`, `Camera` | `GrindStation` | `GrindMechanic` |  |  |  | `GameScene: SetContainer(GrindView)` |
 | `LatteArtViewMechanic` | Экраны | `LatteArtView`, `Camera` | `AddToCupStation`, `LatteArtStation`, `PourMilkStation` |  |  |  |  | `GameScene: SetContainer(LatteArtView)` |

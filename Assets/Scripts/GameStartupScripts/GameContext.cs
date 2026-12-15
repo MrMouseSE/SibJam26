@@ -162,7 +162,8 @@ namespace GameStartupScripts
                 Stations[id] = new TrashStation(id, Clock, DragMechanic, EspressoToolsMechanic, FocusMechanic, run.TrashTicks);
             Stations[StationId.Refuse] = new RefuseStation(Clock, FocusMechanic, run.RefuseTicks);
             OrderStation = new ClickOrderStation(Pointer, Clock);
-            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic);
+            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic, CounterViewMechanic,
+                () => RunMechanic.Place.Stock, run.AddToCup);
             ShopInput = new ClickShopInput(Pointer, Clock, run);
             CardInput = new ClickCardInput(Pointer, Clock);
             RunScreenInput = new ClickRunScreenInput(Pointer, Clock);

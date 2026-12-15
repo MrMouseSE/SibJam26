@@ -17,5 +17,6 @@ namespace CounterScripts
         public TMP_Text Ticket;
         public TMP_Text Receipt;
         public TMP_Text Hud;
+        public SpriteRenderer Pitcher;           // lit as the target of a carried milk carton
     }
 }

@@ -101,11 +101,13 @@ namespace PointerScripts
             if (!_pointer.Held && c.WasHeld && c.Grabbed != null)
             {
                 var item = c.Grabbed;
-                var target = Physics.RaycastAll(ray, 100f).OrderBy(h => h.distance)
+                var hits = Physics.RaycastAll(ray, 100f).OrderBy(h => h.distance).ToList();
+                var target = hits
                     .Where(h => h.collider.GetComponent<DragItem>() == null)
                     .Select(h => h.collider.GetComponent<ClickTarget>())
                     .FirstOrDefault(t => t != null);
-                c.Drop = new ItemDrop { Item = item, Target = target };
+                var onItem = hits.Select(h => h.collider.GetComponent<DragItem>()).FirstOrDefault(i => i != null && i != item);
+                c.Drop = new ItemDrop { Item = item, Target = target, OnItem = onItem };
                 c.Grabbed = null;
                 c.Tilt = 0f;
                 item.Renderer.sortingOrder = c.GrabbedOrder;

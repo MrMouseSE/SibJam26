@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using EquipmentScripts;
 using HypeScripts;
@@ -16,7 +17,7 @@ namespace CounterScripts
     /// Interim counter view with placeholder art (Docs/MissingAssets.md): background of the cafe, the line,
     /// the guest at the counter, station highlight, order ticket, receipt and HUD.
     /// </summary>
-    public class CounterViewMechanic
+    public class CounterViewMechanic : ICounterFeedback
     {
         public CounterViewComponent Component;
         private readonly RunDescription _run;
@@ -75,8 +76,14 @@ namespace CounterScripts
             }
         }
 
+        private const string ChooseGuestText = "Выберите гостя в очереди";
+        private static readonly Color Target = new(1f, 0.93f, 0.55f, 1f);
+        private static readonly Color Dim = new(1f, 1f, 1f, 0.35f);
+        private static readonly Color DoneGrey = new(0.55f, 0.55f, 0.55f, 1f);
+
         public void ShowChooseGuest()
         {
+            Prompt(ChooseGuestText);
             View.CustomerPrompt.SetActive(true);
             View.Customer.enabled = false;
             View.Ticket.text = string.Empty;
@@ -109,20 +116,40 @@ namespace CounterScripts
             ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");
             if (guest.Card != null) ticket.Append("\n★ ").Append(RegularsMechanic.Describe(guest.Card));
             View.Ticket.text = ticket.ToString();
+        }
+
+        /// <summary>
+        /// The stations that accept what is in hand are lit (warm while carrying), done steps grey, the rest dim; a milk
+        /// carton lights the pitcher too. The input computes the set with the rule of the drop (CarryRules.Check).
+        /// </summary>
+        public void ShowTargets(DrinkInProgress drink, IReadOnlyCollection<StationId> accepted, PointerScripts.DragItemKind? carried)
+        {
             foreach (var station in View.Stations)
             {
                 var id = station.Station;
-                if (id == StationId.LatteArt) id = CarryRules.LatteSpotStep(drink); // the latte art spot is also the pour and the add-to-cup spot
-                if (drink.Done.Contains(id)) station.Body.color = new Color(0.55f, 0.55f, 0.55f, 1f);
-                else if (AlwaysAtHand(id) || (drink.Recipe.Steps.Contains(id)
-                             && (id != StationId.AddToCup || PantryMechanic.HasCupIngredient(stock, drink))))
-                    station.Body.color = Color.white;
-                else station.Body.color = new Color(1f, 1f, 1f, 0.35f);
+                var step = id == StationId.LatteArt ? CarryRules.LatteSpotStep(drink) : id; // the latte art spot is also the pour and the add-to-cup spot
+                if (accepted.Contains(id)) station.Body.color = carried != null ? Target : Color.white;
+                else if (drink.Done.Contains(step)) station.Body.color = DoneGrey;
+                else station.Body.color = Dim;
             }
+
+            View.Pitcher.color = carried == PointerScripts.DragItemKind.MilkCarton && accepted.Contains(StationId.Steam) ? Target : Color.white;
         }
 
-        /// <summary>Water, the bin and the refusal are usable during any drink.</summary>
-        private static bool AlwaysAtHand(StationId id) => id is StationId.Water or StationId.Trash or StationId.Refuse;
+        /// <summary>Why the last action did nothing, over the counter; null hides it.</summary>
+        public void ShowRefusal(string reason)
+        {
+            if (reason == null)
+            {
+                View.CustomerPrompt.SetActive(false);
+                return;
+            }
+
+            Prompt(reason);
+            View.CustomerPrompt.SetActive(true);
+        }
+
+        private void Prompt(string text) => View.CustomerPrompt.GetComponentInChildren<TMPro.TMP_Text>(true).text = text;
 
         /// <summary>The refused guest leaves: what they wanted, no money.</summary>
         public void ShowRefused(DrinkInProgress drink)

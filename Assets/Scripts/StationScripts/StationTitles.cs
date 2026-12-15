@@ -26,5 +26,20 @@ namespace StationScripts
             StationId.AddToCup => "Добавить в чашку",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
+
+        /// <summary>The step as an instruction, for «Сначала …» (CarryRules.Check).</summary>
+        public static string Imperative(StationId id) => id switch
+        {
+            StationId.TakeCoffee => "засыпьте кофе в кофемолку",
+            StationId.Grind => "смелите кофе в рожок",
+            StationId.Tamp => "спрессуйте кофе",
+            StationId.Extract => "пролейте эспрессо",
+            StationId.TakeMilk => "налейте молоко в питчер",
+            StationId.Steam => "взбейте молоко паром",
+            StationId.LatteArt => "нарисуйте латте-арт",
+            StationId.PourMilk => "влейте молоко в чашку",
+            StationId.AddToCup => "добавьте ингредиент в чашку",
+            _ => Title(id).ToLowerInvariant()
+        };
     }
 }

@@ -5,5 +5,7 @@ namespace PointerScripts
     {
         public DragItem Item;
         public ClickTarget Target;
+        /// <summary>The nearest other item under the pointer (a carton over the pitcher, CarryRules.TargetOf); null when none.</summary>
+        public DragItem OnItem;
     }
 }

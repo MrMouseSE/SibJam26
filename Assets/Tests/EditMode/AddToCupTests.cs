@@ -182,7 +182,8 @@ namespace Tests.EditMode
                 { StationId.Water, water },
                 { StationId.Refuse, refuse },
             };
-            var input = new ClickCounterInput(pointer, clock, drag, stations, new FocusTests.NoFocus());
+            var input = new ClickCounterInput(pointer, clock, drag, stations, new FocusTests.NoFocus(), new CarryTests.NoFeedback(),
+                () => place.Stock, d.AddToCup);
             var drink = Shot(Glace());
             var cup = NewItem(DragItemKind.Cup);
 

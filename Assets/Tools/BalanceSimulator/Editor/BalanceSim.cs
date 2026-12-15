@@ -342,7 +342,7 @@ namespace BalanceSimulator
                         var e = ExtractMechanic.Eased(run.Extract, ease);
                         var peakCenter = (e.PeakStart + e.PeakEnd) / 2f;
                         var v = peakCenter + (botRandom.Value() * 2f - 1f) * BotSpread;
-                        var windowShare = Mathf.Lerp(e.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
+                        var windowShare = ExtractMechanic.WindowShare(e, drink.Values[DrinkValues.GrindAccuracy], drink.Values[DrinkValues.TampAccuracy]);
                         stepResult = ExtractMechanic.Evaluate(e, v, windowShare);
                     }
                     else if (step == StationId.Serve)

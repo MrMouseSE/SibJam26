@@ -16,10 +16,12 @@ namespace Tests.EditMode
         {
             public readonly List<string> Calls = new();
             public ExtractSettings OpenedWith;
+            public ExtractZones Zones;
 
-            public void Open(ExtractSettings settings, float windowShare)
+            public void Open(ExtractSettings settings, ExtractZones zones)
             {
                 OpenedWith = settings;
+                Zones = zones;
                 Calls.Add("Open");
             }
             public void ShowFill(float v) => Calls.Add("ShowFill");
@@ -86,12 +88,12 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Evaluate_Peak_RistrettoTag()
+        public void Evaluate_Peak_NeutralTag()
         {
             var s = new ExtractSettings();
             var result = ExtractMechanic.Evaluate(s, (s.PeakStart + s.PeakEnd) / 2f, 1f);
 
-            CollectionAssert.Contains(result.Tags, "Ристретто");
+            CollectionAssert.Contains(result.Tags, ExtractMechanic.PeakTag);
             Assert.AreEqual(s.MaxPlus, result.Lines[0].Plus, 1e-4f);
         }
 
@@ -101,8 +103,8 @@ namespace Tests.EditMode
             var s = new ExtractSettings();
             var v = s.PeakStart + 0.01f;
 
-            CollectionAssert.Contains(ExtractMechanic.Evaluate(s, v, 1f).Tags, "Ристретто");
-            CollectionAssert.DoesNotContain(ExtractMechanic.Evaluate(s, v, 0.4f).Tags, "Ристретто");
+            CollectionAssert.Contains(ExtractMechanic.Evaluate(s, v, 1f).Tags, ExtractMechanic.PeakTag);
+            CollectionAssert.DoesNotContain(ExtractMechanic.Evaluate(s, v, 0.4f).Tags, ExtractMechanic.PeakTag);
         }
 
         [Test]
@@ -133,12 +135,12 @@ namespace Tests.EditMode
             var receipt = new Receipt { Base = 10f };
             receipt.Lines.AddRange(result.Lines);
 
-            CollectionAssert.Contains(result.Tags, "Брак");
+            CollectionAssert.Contains(result.Tags, ExtractMechanic.BurntTag);
             Assert.AreEqual(10f * s.BurntMultiplier, receipt.Total, 1e-4f);
         }
 
         [Test]
-        public void Station_HoldAndReleaseOnPeak_Ristretto()
+        public void Station_HoldAndReleaseOnPeak_InTheGreen()
         {
             var (station, pointer, clock, view, _) = Build();
             var drink = NewDrink();
@@ -162,7 +164,7 @@ namespace Tests.EditMode
             clock.Tick(0.2f);
 
             Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
-            CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, "Ристретто");
+            CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, ExtractMechanic.PeakTag);
             Assert.AreEqual("Open", view.Calls[0]);
             Assert.IsTrue(view.Calls.Exists(c => c.StartsWith("ShowResult")));
             CollectionAssert.Contains(view.Calls, "Place");
@@ -202,7 +204,86 @@ namespace Tests.EditMode
             clock.Tick(0.2f);
 
             Assert.AreEqual(UniTaskStatus.Succeeded, task.Status);
-            CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, "Брак");
+            CollectionAssert.Contains(task.GetAwaiter().GetResult().Tags, ExtractMechanic.BurntTag);
+        }
+
+        // ── audit 2026-12-15 § 4: the gauge drew the burnt zone from 0.95, the evaluation burnt only at 1.00 ──
+
+        private static string Category(StationResult r) =>
+            r.Tags.Contains(ExtractMechanic.BurntTag) ? "burnt"
+            : r.Tags.Contains(ExtractMechanic.PeakTag) ? "peak"
+            : r.Lines[0].Label.Contains("недо") ? "under" : "over";
+
+        [TestCase(0.949f, ExtractZone.Over, "over")]
+        [TestCase(0.95f, ExtractZone.Warning, "over")]
+        [TestCase(0.96f, ExtractZone.Warning, "over")]
+        [TestCase(0.999f, ExtractZone.Warning, "over")]
+        [TestCase(1f, ExtractZone.Burnt, "burnt")]
+        [TestCase(1.07f, ExtractZone.Burnt, "burnt")] // one long frame jumps past the top
+        public void Gauge_TheWarningIsNotYetBurnt_TheTopIs(float v, ExtractZone zone, string category)
+        {
+            var s = new ExtractSettings();
+            var z = ExtractMechanic.Zones(s, 1f);
+
+            Assert.AreEqual(zone, ExtractMechanic.ZoneOf(z, v), "what the gauge shows");
+            var result = ExtractMechanic.Evaluate(s, v, 1f);
+            Assert.AreEqual(category, Category(result), "how the shot is judged");
+            if (category == "over") Assert.Greater(result.Lines[0].Plus, 0f, "the warning still pays a little");
+        }
+
+        [TestCase(1f, 0f)]
+        [TestCase(0.4f, 0f)]
+        [TestCase(1f, 0.5f)]
+        [TestCase(0.55f, 0.35f)]
+        public void Gauge_BothGreenEdges_DrawnWhereTheyAreJudged(float windowShare, float ease)
+        {
+            var s = ExtractMechanic.Eased(new ExtractSettings(), ease);
+            var z = ExtractMechanic.Zones(s, windowShare);
+            const float d = 0.0005f;
+
+            Assert.AreEqual("under", Category(ExtractMechanic.Evaluate(s, z.PeakStart - d, windowShare)));
+            Assert.AreEqual("peak", Category(ExtractMechanic.Evaluate(s, z.PeakStart, windowShare)));
+            Assert.AreEqual("peak", Category(ExtractMechanic.Evaluate(s, z.PeakEnd, windowShare)));
+            Assert.AreEqual("over", Category(ExtractMechanic.Evaluate(s, z.PeakEnd + d, windowShare)));
+            for (var v = 0f; v <= 1.05f; v += 0.001f)
+            {
+                var drawn = ExtractMechanic.ZoneOf(z, v);
+                var judged = Category(ExtractMechanic.Evaluate(s, v, windowShare));
+                var expected = drawn == ExtractZone.Under ? "under" : drawn == ExtractZone.Peak ? "peak"
+                    : drawn == ExtractZone.Burnt ? "burnt" : "over";
+                Assert.AreEqual(expected, judged, $"v = {v}");
+            }
+        }
+
+        [Test]
+        public void ResultText_IsTheReceiptLine_NeutralForEveryRecipe()
+        {
+            var s = new ExtractSettings();
+            var peak = ExtractMechanic.Evaluate(s, (s.PeakStart + s.PeakEnd) / 2f, 1f);
+            var burnt = ExtractMechanic.Evaluate(s, 1f, 1f);
+            var under = ExtractMechanic.Evaluate(s, s.PeakStart / 2f, 1f);
+
+            Assert.AreEqual("Пролив: в норме +8", ExtractMechanic.ResultText(peak));
+            Assert.AreEqual("Пролив: брак ×0.5", ExtractMechanic.ResultText(burnt));
+            Assert.AreEqual("Пролив: недоэкстракция +2", ExtractMechanic.ResultText(under));
+            Assert.AreEqual("Пролить: в норме", peak.Lines[0].Label, "the receipt line says the same");
+            StringAssert.DoesNotContain("истретто", ExtractMechanic.ResultText(peak));
+        }
+
+        [Test]
+        public void Station_OpensTheGauge_WithTheBoundsItJudgesBy()
+        {
+            var (station, _, _, view, settings) = Build(ease: 0.3f);
+            var drink = NewDrink();
+            drink.Values[DrinkValues.GrindAccuracy] = 0.5f;
+
+            station.Use(drink, CancellationToken.None);
+
+            var eased = ExtractMechanic.Eased(settings, 0.3f);
+            var expected = ExtractMechanic.Zones(eased, ExtractMechanic.WindowShare(eased, 0.5f, 1f));
+            Assert.AreEqual(expected.PeakStart, view.Zones.PeakStart, 1e-6f);
+            Assert.AreEqual(expected.PeakEnd, view.Zones.PeakEnd, 1e-6f);
+            Assert.AreEqual(settings.WarningStart, view.Zones.WarningStart, 1e-6f);
         }
 
         [Test]

@@ -3,10 +3,10 @@ namespace StationScripts.ExtractScripts
     /// <summary>The extraction gauge on screen.</summary>
     public interface IExtractView
     {
-        /// <summary>Shows the gauge with the zones (green zone shrunk by windowShare), hint text, v = 0.</summary>
-        void Open(ExtractSettings settings, float windowShare);
+        /// <summary>Shows the gauge with the zones (ExtractMechanic.Zones: the bounds Evaluate judges by), hint text, v = 0.</summary>
+        void Open(ExtractSettings settings, ExtractZones zones);
 
-        /// <summary>Gauge value 0..1; the stream runs into the cup, its sprite follows the zone.</summary>
+        /// <summary>Gauge value 0..1; the stream runs into the cup, its sprite follows the zone; the warning zone warns.</summary>
         void ShowFill(float v);
 
         void ShowResult(string text);

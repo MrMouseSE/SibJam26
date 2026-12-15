@@ -241,13 +241,13 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void Machine_AShotJustPastThePeak_IsARistrettoWithIt()
+        public void Machine_AShotJustPastThePeak_IsInTheGreenWithIt()
         {
             var s = new ExtractSettings();
             var v = s.PeakEnd + 0.01f;
 
-            CollectionAssert.DoesNotContain(ExtractMechanic.Evaluate(s, v, 1f).Tags, "Ристретто");
-            CollectionAssert.Contains(ExtractMechanic.Evaluate(ExtractMechanic.Eased(s, 0.35f), v, 1f).Tags, "Ристретто");
+            CollectionAssert.DoesNotContain(ExtractMechanic.Evaluate(s, v, 1f).Tags, ExtractMechanic.PeakTag);
+            CollectionAssert.Contains(ExtractMechanic.Evaluate(ExtractMechanic.Eased(s, 0.35f), v, 1f).Tags, ExtractMechanic.PeakTag);
             Assert.Greater(ExtractMechanic.Eased(s, 0.35f).MinWindowShare, s.MinWindowShare, "a bad grind narrows the zone less");
         }
 

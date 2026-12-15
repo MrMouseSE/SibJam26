@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace StationScripts.ExtractScripts
 {
@@ -15,7 +16,10 @@ namespace StationScripts.ExtractScripts
         public float GaugeHeight = 5f;
 
         /// <summary>Placeholder rects (pivot center).</summary>
-        public SpriteRenderer UnderZone, PeakZone, OverZone, BurntZone;
+        public SpriteRenderer UnderZone, PeakZone, OverZone;
+
+        /// <summary>The last stretch before the burnt end of the gauge: a warning, the shot is burnt only at the top.</summary>
+        [FormerlySerializedAs("BurntZone")] public SpriteRenderer WarningZone;
 
         /// <summary>Horizontal line moving with the fill value.</summary>
         public Transform Marker;

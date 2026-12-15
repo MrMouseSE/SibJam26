@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FocusScripts;
@@ -44,9 +43,9 @@ namespace StationScripts.ExtractScripts
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
             _settings = ExtractMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
-            var windowShare = Mathf.Lerp(_settings.MinWindowShare, 1f, drink.Values[DrinkValues.GrindAccuracy] * drink.Values[DrinkValues.TampAccuracy]);
+            var windowShare = ExtractMechanic.WindowShare(_settings, drink.Values[DrinkValues.GrindAccuracy], drink.Values[DrinkValues.TampAccuracy]);
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
-            _view.Open(_settings, windowShare);
+            _view.Open(_settings, ExtractMechanic.Zones(_settings, windowShare)); // the same bounds Evaluate judges by
             _view.PlacePortafilter(portafilter);
             await _focus.Enter(Id, ct);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
@@ -71,7 +70,7 @@ namespace StationScripts.ExtractScripts
             }
 
             var result = ExtractMechanic.Evaluate(_settings, v, windowShare);
-            _view.ShowResult(ResultText(result));
+            _view.ShowResult(ExtractMechanic.ResultText(result));
             _view.FillCup(drink.Recipe.CupEspresso);
 
             // the result stays on the gauge for a while
@@ -83,18 +82,6 @@ namespace StationScripts.ExtractScripts
             await _focus.Exit(ct);
             _view.Close();
             return result;
-        }
-
-        private static string ResultText(StationResult result)
-        {
-            var label = result.Lines[0].Label;
-            label = label.Substring(label.IndexOf(": ", StringComparison.Ordinal) + 2);
-            var text = char.ToUpperInvariant(label[0]) + label.Substring(1);
-            var plus = result.Lines[0].Plus;
-            if (plus > 0f) text += " +" + plus.ToString("0", CultureInfo.InvariantCulture);
-            var multiplier = result.Lines[result.Lines.Count - 1].Multiplier;
-            if (multiplier != 1f) text += " ×" + multiplier.ToString("0.##", CultureInfo.InvariantCulture);
-            return text;
         }
     }
 }

@@ -168,6 +168,7 @@ flowchart LR
   CounterViewMechanic -.-> EquipmentMechanic
   CounterViewMechanic -.-> AdditiveMechanic
   CounterViewMechanic -.-> PantryMechanic
+  ExtractViewMechanic -.-> ExtractMechanic
   GrindViewMechanic -.-> GrindMechanic
   MapViewMechanic -.-> MapMechanic
   PantryViewMechanic -.-> PantryMechanic
@@ -239,7 +240,7 @@ flowchart LR
 | `WaterStation` | Станции | `Clock` | `Stations` | `WaterMechanic` | `DrinkRecipe` |  |  |  |
 | `CardViewMechanic` | Экраны | `CardView`, `Run` |  | `RegularsMechanic` |  |  | `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull` | `GameScene: SetContainer(CardView)` |
 | `CounterViewMechanic` | Экраны | `CounterView`, `Run` | `Counter` | `RegularsMechanic`, `EquipmentMechanic`, `AdditiveMechanic`, `PantryMechanic` |  |  | `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.ServeGuest` | `GameScene: SetContainer(CounterView)` |
-| `ExtractViewMechanic` | Экраны | `ExtractView` | `ExtractStation` |  |  |  |  | `GameScene: SetContainer(ExtractView)` |
+| `ExtractViewMechanic` | Экраны | `ExtractView` | `ExtractStation` | `ExtractMechanic` |  |  |  | `GameScene: SetContainer(ExtractView)` |
 | `GrindViewMechanic` | Экраны | `GrindView`, `Camera` | `GrindStation` | `GrindMechanic` |  |  |  | `GameScene: SetContainer(GrindView)` |
 | `LatteArtViewMechanic` | Экраны | `LatteArtView`, `Camera` | `AddToCupStation`, `LatteArtStation`, `PourMilkStation` |  |  |  |  | `GameScene: SetContainer(LatteArtView)` |
 | `MapViewMechanic` | Экраны | `MapView`, `Run` |  | `MapMechanic` |  |  | `CoffeeGameFlow.ChooseNextPlace` | `GameScene: SetContainer(MapView)` |
@@ -264,7 +265,7 @@ flowchart LR
 | `AdditiveMechanic` | Чистая логика |  | `ServeStation`, `CounterViewMechanic`, `Queue` |  |  |  |  |  |
 | `DifficultyMechanic` | Чистая логика |  | `Queue`, `RunMechanic`, `MapMechanic` |  |  |  |  |  |
 | `EquipmentMechanic` | Чистая логика |  | `CounterViewMechanic`, `ShopMechanic` |  |  |  | `CoffeeGameFlow.ServeGuest` |  |
-| `ExtractMechanic` | Чистая логика |  | `ExtractStation` |  |  |  |  |  |
+| `ExtractMechanic` | Чистая логика |  | `ExtractStation`, `ExtractViewMechanic` |  |  |  |  |  |
 | `GrindMechanic` | Чистая логика |  | `GrindStation`, `GrindViewMechanic` |  |  |  |  |  |
 | `LatteArtMechanic` | Чистая логика |  | `LatteArtStation` |  |  |  |  |  |
 | `MapMechanic` | Чистая логика |  | `MapInput`, `MapViewMechanic`, `RunMechanic` | `DifficultyMechanic` |  |  |  |  |

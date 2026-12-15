@@ -7,11 +7,10 @@ namespace StationScripts.ExtractScripts
     /// <summary>Draws the extraction gauge: zones, fill marker, hint and result text.</summary>
     public class ExtractViewMechanic : IExtractView
     {
-        private const float BurntStart = 0.95f;
+        public const string WarningHint = "Ещё миг — и брак: отпустите!";
 
         private readonly ExtractViewComponent _component;
-        private float _peakFrom;
-        private float _peakTo;
+        private ExtractZones _zones;
         private DragItem _cup;
 
         public ExtractViewMechanic(ExtractViewComponent component)
@@ -25,18 +24,15 @@ namespace StationScripts.ExtractScripts
             c.Root.SetActive(false);
         }
 
-        public void Open(ExtractSettings settings, float windowShare)
+        public void Open(ExtractSettings settings, ExtractZones zones)
         {
             var c = _component.Container;
             c.Root.SetActive(true);
-            var center = (settings.PeakStart + settings.PeakEnd) * 0.5f;
-            var half = (settings.PeakEnd - settings.PeakStart) * 0.5f * windowShare;
-            _peakFrom = center - half;
-            _peakTo = center + half;
-            PlaceZone(c, c.UnderZone, 0f, center - half);
-            PlaceZone(c, c.PeakZone, center - half, center + half);
-            PlaceZone(c, c.OverZone, center + half, BurntStart);
-            PlaceZone(c, c.BurntZone, BurntStart, 1f);
+            _zones = zones;
+            PlaceZone(c, c.UnderZone, 0f, zones.PeakStart);
+            PlaceZone(c, c.PeakZone, zones.PeakStart, zones.PeakEnd);
+            PlaceZone(c, c.OverZone, zones.PeakEnd, zones.WarningStart);
+            PlaceZone(c, c.WarningZone, zones.WarningStart, ExtractZones.Burnt);
             c.Hint.text = "";
             c.Result.text = "";
             ShowFill(0f);
@@ -90,7 +86,9 @@ namespace StationScripts.ExtractScripts
 
             var stream = c.Stream;
             stream.gameObject.SetActive(v > 0f);
-            stream.sprite = v < _peakFrom ? c.StreamDrip : v <= _peakTo ? c.StreamGood : c.StreamBlond;
+            var zone = ExtractMechanic.ZoneOf(_zones, v);
+            stream.sprite = zone == ExtractZone.Under ? c.StreamDrip : zone == ExtractZone.Peak ? c.StreamGood : c.StreamBlond;
+            if (zone == ExtractZone.Warning) c.Hint.text = WarningHint;
             var size = stream.sprite.bounds.size;
             stream.transform.localScale = new Vector3(c.StreamSize.x / size.x, c.StreamSize.y / size.y, 1f);
         }

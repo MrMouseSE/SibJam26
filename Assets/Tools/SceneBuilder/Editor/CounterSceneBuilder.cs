@@ -964,7 +964,7 @@ namespace SceneBuilder
             var underZone = Rect("UnderZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.75f, 0.35f), 41);
             var peakZone = Rect("PeakZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.3f, 0.8f, 0.35f), 41);
             var overZone = Rect("OverZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.9f, 0.55f, 0.25f), 41);
-            var burntZone = Rect("BurntZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.2f, 0.2f), 41);
+            var warningZone = Rect("WarningZone", gb, Vector3.zero, new Vector2(1f, 1f), new Color(0.85f, 0.2f, 0.2f), 41);
             var marker = Rect("Marker", gb, Vector3.zero, new Vector2(1.6f, 0.08f), Color.white, 42);
 
             var hint = Text("Hint", ot, new Vector3(0f, -2.3f, 0f), new Vector2(3f, 0.4f), "", 1.8f,
@@ -996,7 +996,7 @@ namespace SceneBuilder
             extractView.UnderZone = underZone;
             extractView.PeakZone = peakZone;
             extractView.OverZone = overZone;
-            extractView.BurntZone = burntZone;
+            extractView.WarningZone = warningZone;
             extractView.Marker = marker.transform;
             extractView.Hint = hint;
             extractView.PortafilterItem = tools.Portafilter;

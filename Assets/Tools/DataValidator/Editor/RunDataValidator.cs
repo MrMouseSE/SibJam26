@@ -315,6 +315,9 @@ namespace DataValidator
             if (e.UnderShare < 0 || e.UnderShare > 1) errors.Add("Extract.UnderShare must be in [0, 1]");
             if (e.OverEndShare > e.OverStartShare) errors.Add("Extract.OverEndShare must be <= OverStartShare");
             if (e.BurntMultiplier <= 0 || e.BurntMultiplier > 1) errors.Add("Extract.BurntMultiplier must be in (0, 1]");
+            // full ease widens the green zone by half its width on each side: it must still end before the warning
+            if (e.WarningStart >= 1 || e.PeakEnd + (e.PeakEnd - e.PeakStart) / 2 >= e.WarningStart)
+                errors.Add("Extract: need PeakEnd (fully eased) < WarningStart < 1");
             if (e.ResultSeconds < 0) errors.Add("Extract.ResultSeconds must be >= 0");
             if (e.MinWindowShare <= 0 || e.MinWindowShare > 1) errors.Add("Extract.MinWindowShare must be in (0, 1]");
         }

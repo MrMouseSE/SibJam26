@@ -171,6 +171,17 @@ namespace DataValidator.Tests
         }
 
         [Test]
+        public void ExtractWarningInsideTheEasedGreen_IsError()
+        {
+            _run = ScriptableObject.CreateInstance<RunDescription>();
+            _run.Extract.PeakStart = 0.8f;
+            _run.Extract.PeakEnd = 0.92f; // fully eased the green zone reaches 0.98, past the warning at 0.95
+            Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("< WarningStart")));
+            _run.Extract.PeakEnd = 0.86f;
+            Assert.IsFalse(RunDataValidator.Validate(_run).Any(e => e.Contains("< WarningStart")));
+        }
+
+        [Test]
         public void TampGreenOutOfOrder_IsError()
         {
             _run = ScriptableObject.CreateInstance<RunDescription>();

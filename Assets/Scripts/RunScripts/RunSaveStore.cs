@@ -40,8 +40,41 @@ namespace RunScripts
             var json = JsonUtility.ToJson(state, true);
             File.WriteAllText(TempPath, json);                   // written and closed
             if (File.ReadAllText(TempPath) != json) throw new IOException($"The save did not read back: {TempPath}");
-            if (File.Exists(FilePath)) File.Replace(TempPath, FilePath, BackupPath);   // the old main file is the copy
-            else File.Move(TempPath, FilePath);                  // the first save, or after a broken file was moved aside
+            // the old main file becomes the copy; the first save (or after a broken file was moved aside) is a plain move
+            Retry(() =>
+            {
+                if (File.Exists(FilePath)) File.Replace(TempPath, FilePath, BackupPath);
+                else File.Move(TempPath, FilePath);
+            }, SwapAttempts, attempt => System.Threading.Thread.Sleep(SwapWaitMs * attempt));
+        }
+
+        /// <summary>
+        /// The swap of the files is retried this many times: Windows refuses it for a moment while another process (an
+        /// antivirus, the search indexer) holds the file — 80 of 3000 rapid saves on the owner's machine (audit
+        /// 2026-12-15, the editor run of the tests). Then the error goes on to the crash handler.
+        /// </summary>
+        public const int SwapAttempts = 8;
+
+        private const int SwapWaitMs = 25;
+
+        /// <summary>
+        /// Runs op; a file error (IOException, UnauthorizedAccessException — a file held by another process) is retried
+        /// after wait(attempt) up to attempts times in all, then rethrown. Any other exception goes on at once.
+        /// </summary>
+        public static void Retry(Action op, int attempts, Action<int> wait)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    op();
+                    return;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException && attempt < attempts)
+                {
+                    wait(attempt); // the last attempt's error is not caught: it reaches the crash handler
+                }
+            }
         }
 
         /// <summary>False only when there is no usable save (see the overload).</summary>

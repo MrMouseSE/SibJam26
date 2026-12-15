@@ -365,5 +365,56 @@ namespace Tests.EditMode
             Assert.AreEqual(1, mechanic.Place.Day);
             Assert.AreEqual(0, mechanic.Run.PlaceIndex);
         }
+
+        // Audit 2026-12-15, the editor run: File.Replace failed now and then on Windows («cannot remove the replaced
+        // file») while another process held the file — 80 of 3000 rapid saves; the save crashed the game.
+        [Test]
+        public void Retry_AFileHeldForAMoment_SucceedsOnALaterAttempt()
+        {
+            var calls = 0;
+            var waits = new System.Collections.Generic.List<int>();
+            RunSaveStore.Retry(() =>
+            {
+                if (++calls < 3) throw new IOException("held by another process");
+            }, RunSaveStore.SwapAttempts, waits.Add);
+
+            Assert.AreEqual(3, calls);
+            CollectionAssert.AreEqual(new[] { 1, 2 }, waits);
+        }
+
+        [Test]
+        public void Retry_AFileHeldTooLong_GoesOnToTheCrashHandler_OtherErrorsAtOnce()
+        {
+            var calls = 0;
+            Assert.Throws<UnauthorizedAccessException>(() => RunSaveStore.Retry(() =>
+            {
+                calls++;
+                throw new UnauthorizedAccessException("held");
+            }, 4, _ => { }));
+            Assert.AreEqual(4, calls, "every attempt, then the last error is rethrown");
+
+            calls = 0;
+            Assert.Throws<InvalidOperationException>(() => RunSaveStore.Retry(() =>
+            {
+                calls++;
+                throw new InvalidOperationException("a bug");
+            }, 4, _ => { }));
+            Assert.AreEqual(1, calls, "a logic error is not retried");
+        }
+
+        [Test]
+        public void Save_ManyTimesInARow_NeverFails_TheLastOneIsLoaded()
+        {
+            var store = new RunSaveStore(_path);
+            var state = new RunState();
+            for (var i = 0; i < 500; i++)
+            {
+                state.Seed = i;
+                store.Save(state); // rapid saves, like the balance simulator's days
+            }
+
+            Assert.IsTrue(store.TryLoad(out var loaded));
+            Assert.AreEqual(499, loaded.Seed);
+        }
     }
 }

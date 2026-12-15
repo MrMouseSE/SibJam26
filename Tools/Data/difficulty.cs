@@ -27,8 +27,8 @@ Lever(DifficultyLever.Expectation, 0.9f, 1.15f);           // and expect more
 Lever(DifficultyLever.MiniGameWindows, 0.1f, -0.1f);       // zones wider at first, narrower at the end
 Lever(DifficultyLever.TopTierEquipmentWeight, 0.15f, 0.05f); // pro equipment rarer in the shop later
 
-// refitted 2026-12-14 with the recipe progression (menu 3 → 11): the bot earns ~500 → ~640 a day, the price grows with it
-float[] fitted = { 1568, 1826, 1940, 1960, 1967, 1976, 1989, 1999, 2020, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028, 2028 };
+// refitted 2026-12-15 with the add-to-cup recipes (menu 3 → 19): the bot earns ~500 → ~650–690 a day, the price grows with it
+float[] fitted = { 1520, 1831, 2011, 2100, 2133, 2149, 2173, 2208, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212, 2212 };
 DifficultyCurve.DifficultyPreview.SetBuyout(run, fitted.Take(last).ToArray());
 
 EditorUtility.SetDirty(run);

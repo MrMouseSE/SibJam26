@@ -256,6 +256,61 @@ namespace Tests.EditMode
             Assert.AreSame(card, day.Queue.Single().Card, "the second visit, with nobody taken to the counter after the first");
         }
 
+        /// <summary>An invited regular with two visits today is at the counter with the last stamp to go.</summary>
+        private (GuestCardState card, DayState day, PlaceState place) InvitedAtTheCounterBeforeTheLastStamp()
+        {
+            _d.Regulars.VisitChance = 1f;
+            _d.Regulars.InviteMaxChance = 1f;
+            _d.Regulars.InviteSecondVisitChance = 1f;
+            var card = GiveCard();
+            while (card.Stamps < card.Orders.Count - 1) ServeCardOrder(card);
+            card.Invited = true;
+            var day = new DayState(40);
+            var place = NewPlace();
+            _queue.OpenShift(day, place);
+            Assert.AreEqual(1, day.RegularsComing.Count(r => r.Card == card), "the second visit is still to come");
+            _queue.TakeToCounter(day, day.Queue.Single(g => g.Card == card));
+            Assert.AreEqual(CardEvent.Full, ServeCardOrder(card));
+            return (card, day, place);
+        }
+
+        /// <summary>Audit 2026-12-15 § 7: the card was taken back at the first visit, the second visit still came with it.</summary>
+        [Test]
+        public void TakenCard_ItsSecondVisitIsDropped_ThePersonIsAStrangerAgain()
+        {
+            var (card, day, place) = InvitedAtTheCounterBeforeTheLastStamp();
+            RegularsMechanic.Take(_state, card);
+            _queue.LeaveCounter(day);
+            for (var i = 0; i < 5; i++)
+            {
+                day.TicksLeft--;
+                _queue.Tick(day, place);
+            }
+
+            Assert.IsFalse(day.Queue.Any(g => g.Card == card), "no visit with a card that is not in the card file");
+            Assert.AreEqual(0, day.RegularsComing.Count);
+            _d.Queue.MaxLength = 10;
+            var strangers = Enumerable.Range(0, 2).Select(_ => _queue.Arrive(day, place)).ToList();
+            Assert.IsTrue(strangers.Any(g => g != null && g.Sprite == "A" && g.Card == null), "the portrait is free for strangers");
+        }
+
+        [Test]
+        public void RaisedCard_TheSecondVisitComesAfterTheCounter_WithTheNewLevelAndOrder()
+        {
+            var (card, day, place) = InvitedAtTheCounterBeforeTheLastStamp();
+            RegularsMechanic.Raise(_d, _state, card, new SeededRandom(2));
+            day.TicksLeft--;
+            _queue.Tick(day, place);
+            Assert.IsFalse(day.Queue.Any(g => g.Card == card), "still at the counter");
+
+            _queue.LeaveCounter(day);
+            day.TicksLeft--;
+            _queue.Tick(day, place);
+            var second = day.Queue.Single(g => g.Card == card);
+            Assert.AreEqual(2, second.Card.Level);
+            Assert.AreSame(_d.Menu[card.Orders[0]], second.Order, "the first order of the new level");
+        }
+
         [Test]
         public void Perk_NothingAtLevelOne_LevelThreeAddsToLevelTwo()
         {

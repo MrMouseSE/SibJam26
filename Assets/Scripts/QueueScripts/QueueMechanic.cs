@@ -63,10 +63,13 @@ namespace QueueScripts
 
         /// <summary>
         /// Regulars whose time has come join the line while there is room; the rest wait for the next tick. A second visit of
-        /// the same regular waits until the first one is neither in the line nor at the counter.
+        /// the same regular waits until the first one is neither in the line nor at the counter. A visit of a card taken
+        /// back meanwhile is dropped (Audit 2026-12-15 § 7); a raised card comes with its new level and order.
         /// </summary>
         private void JoinRegulars(DayState day, PlaceState place)
         {
+            var state = _state();
+            day.RegularsComing.RemoveAll(r => !state.Cards.Contains(r.Card));
             for (var i = 0; i < day.RegularsComing.Count && day.Queue.Count < _run.Queue.MaxLength;)
             {
                 var (card, arriveAt) = day.RegularsComing[i];

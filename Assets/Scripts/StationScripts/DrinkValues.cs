@@ -12,7 +12,21 @@ namespace StationScripts
         /// <summary>0..1, written by Tamp, read by Extract.</summary>
         public const string TampAccuracy = "TampAccuracy";
 
-        /// <summary>0..1, written by Steam, read by LatteArt later.</summary>
+        /// <summary>0..1, written by Steam, read by LatteArt and PourMilk later.</summary>
         public const string MilkTexture = "MilkTexture";
+
+        private static readonly (string Key, StationId Writer)[] None = new (string, StationId)[0];
+
+        /// <summary>
+        /// The values a step reads from DrinkInProgress.Values and the step that writes each: a recipe with the reader
+        /// must have the writer before it (Data Validator; a test compares this with the stations' sources).
+        /// </summary>
+        public static System.Collections.Generic.IReadOnlyList<(string Key, StationId Writer)> ReadBy(StationId step) => step switch
+        {
+            StationId.Grind => new[] { (GrindTarget, StationId.TakeCoffee) },
+            StationId.Extract => new[] { (GrindAccuracy, StationId.Grind), (TampAccuracy, StationId.Tamp) },
+            StationId.LatteArt or StationId.PourMilk => new[] { (MilkTexture, StationId.Steam) },
+            _ => None
+        };
     }
 }

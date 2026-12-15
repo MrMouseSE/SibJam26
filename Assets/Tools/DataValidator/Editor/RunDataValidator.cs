@@ -231,6 +231,7 @@ namespace DataValidator
             if (w.Cup == null) errors.Add("Water: Cup is not set");
             if (w.Steps.Count != 2 || w.Steps[0] != StationId.Water || w.Steps[1] != StationId.Serve)
                 errors.Add("Water: Steps must be exactly [Water, Serve] (no ingredients, it is never out of stock)");
+            errors.AddRange(StepOrderErrors("Water", w.Steps));
             if (run.Menu.Contains(w)) errors.Add("Water must not be on the Menu (guests do not order it)");
             for (var i = 0; i < run.Menu.Count; i++)
                 if (run.Menu[i].Steps.Contains(StationId.Water)) errors.Add($"Menu[{i}] «{run.Menu[i].Name}»: Water must not be a step of a menu drink");
@@ -381,8 +382,6 @@ namespace DataValidator
                 if (r.Steps[r.Steps.Count - 1] != StationId.Serve) errors.Add($"{where}: last step must be Serve");
                 if (seen.Contains(StationId.AddToCup) && (r.Ingredient < 0 || r.Ingredient >= run.AddToCup.Items.Count))
                     errors.Add($"{where}: Ingredient {r.Ingredient} is out of range for AddToCup.Items");
-                if (seen.Contains(StationId.LatteArt) && !seen.Contains(StationId.Steam))
-                    errors.Add($"{where}: LatteArt needs Steam (it reads the milk texture)");
 
                 if (seen.Contains(StationId.PourMilk) || seen.Contains(StationId.LatteArt))
                 {
@@ -392,15 +391,46 @@ namespace DataValidator
                         errors.Add($"{where}: LatteArt and PourMilk cannot be in one recipe");
                 }
 
-                for (var k = 0; k < r.Steps.Count; k++)
+                errors.AddRange(StepOrderErrors(where, r.Steps));
+            }
+        }
+
+        /// <summary>
+        /// Every step has its prerequisites (StationRules.Prerequisites) and the writers of the values it reads
+        /// (DrinkValues.ReadBy) in the recipe, before it. A missing one is an error too: the runtime only orders the steps
+        /// that are there, so a step without its source would read a value nobody wrote (Audit 2026-12-15, validator).
+        /// </summary>
+        public static List<string> StepOrderErrors(string where, IReadOnlyList<StationId> steps)
+        {
+            var errors = new List<string>();
+            for (var k = 0; k < steps.Count; k++)
+            {
+                var step = steps[k];
+                var needs = new List<(StationId need, string why)>();
+                foreach (var pre in StationRules.Prerequisites(step)) needs.Add((pre, "prerequisite"));
+                foreach (var (key, writer) in DrinkValues.ReadBy(step))
                 {
-                    foreach (var pre in StationRules.Prerequisites(r.Steps[k]))
-                    {
-                        var at = r.Steps.IndexOf(pre);
-                        if (at > k) errors.Add($"{where}: step {r.Steps[k]} comes before its prerequisite {pre}");
-                    }
+                    var i = needs.FindIndex(n => n.need == writer);
+                    if (i >= 0) needs[i] = (writer, $"{needs[i].why}, writes {key}");
+                    else needs.Add((writer, $"writes {key}"));
+                }
+
+                foreach (var (need, why) in needs)
+                {
+                    var at = IndexOf(steps, need);
+                    if (at < 0) errors.Add($"{where}: step {step} needs {need} ({why}), it is not in the recipe");
+                    else if (at > k) errors.Add($"{where}: step {step} comes before its prerequisite {need} ({why})");
                 }
             }
+
+            return errors;
+        }
+
+        private static int IndexOf(IReadOnlyList<StationId> steps, StationId id)
+        {
+            for (var i = 0; i < steps.Count; i++)
+                if (steps[i] == id) return i;
+            return -1;
         }
 
         private static void ValidateHype(RunDescription run, List<string> errors)

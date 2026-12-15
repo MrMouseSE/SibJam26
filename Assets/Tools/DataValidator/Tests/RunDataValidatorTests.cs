@@ -1,4 +1,7 @@
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using HypeScripts;
 using NUnit.Framework;
 using RunScripts;
@@ -74,6 +77,88 @@ namespace DataValidator.Tests
             recipe.Steps.Add(StationId.Serve);
             _run.Menu.Add(recipe);
             Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("Tamp") && e.Contains("Grind")));
+        }
+
+        private static readonly StationId[] Coffee = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract };
+        private static readonly StationId[] Milk = { StationId.TakeMilk, StationId.Steam };
+
+        private static List<StationId> Steps(params IEnumerable<StationId>[] parts) =>
+            parts.SelectMany(p => p).Append(StationId.Serve).ToList();
+
+        private static IEnumerable<StationId> Without(IEnumerable<StationId> steps, StationId removed) => steps.Where(s => s != removed);
+
+        /// <summary>Audit 2026-12-15: the order check let a missing source through (IndexOf = -1).</summary>
+        [TestCase(StationId.Grind, StationId.TakeCoffee)]   // grind without coffee: GrindTarget nobody wrote
+        [TestCase(StationId.Tamp, StationId.Grind)]         // tamp without grinding
+        [TestCase(StationId.Extract, StationId.Tamp)]       // the shot without the tamp accuracy
+        public void CoffeeStepWithoutItsSource_IsError(StationId step, StationId missing)
+        {
+            var errors = RunDataValidator.StepOrderErrors("Menu[0] «Тест»", Steps(Without(Coffee, missing)));
+            Assert.IsTrue(errors.Any(e => e.StartsWith("Menu[0] «Тест»: step " + step + " needs " + missing)
+                                          && e.Contains("not in the recipe")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void ExtractWithoutGrindAccuracy_IsError_EvenWithTheTampThere()
+        {
+            var errors = RunDataValidator.StepOrderErrors("Menu[0] «Тест»",
+                Steps(new[] { StationId.TakeCoffee, StationId.Tamp, StationId.Extract }));
+            Assert.IsTrue(errors.Any(e => e.Contains("step Extract needs Grind") && e.Contains("GrindAccuracy")), string.Join("\n", errors));
+        }
+
+        [TestCase(StationId.Steam, StationId.TakeMilk)]
+        [TestCase(StationId.PourMilk, StationId.Steam)]
+        [TestCase(StationId.LatteArt, StationId.Steam)]
+        public void MilkStepWithoutItsSource_IsError(StationId pour, StationId missing)
+        {
+            var steps = Steps(Coffee, Without(Milk, missing), new[] { pour == StationId.Steam ? StationId.PourMilk : pour });
+            var step = pour == StationId.Steam ? StationId.Steam : pour;
+            var errors = RunDataValidator.StepOrderErrors("Menu[0] «Тест»", steps);
+            Assert.IsTrue(errors.Any(e => e.Contains($"step {step} needs {missing}")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void AddToCupWithoutTheShot_IsError()
+        {
+            var errors = RunDataValidator.StepOrderErrors("Menu[0] «Тест»", Steps(new[] { StationId.AddToCup }));
+            Assert.IsTrue(errors.Any(e => e.Contains("step AddToCup needs Extract")), string.Join("\n", errors));
+        }
+
+        [Test]
+        public void FullRecipes_WaterAndIndependentBranchesInAnyOrder_AreValid()
+        {
+            CollectionAssert.IsEmpty(RunDataValidator.StepOrderErrors("espresso", Steps(Coffee)));
+            CollectionAssert.IsEmpty(RunDataValidator.StepOrderErrors("milk first", Steps(Milk, Coffee, new[] { StationId.PourMilk })));
+            CollectionAssert.IsEmpty(RunDataValidator.StepOrderErrors("glace", Steps(Coffee, new[] { StationId.AddToCup })));
+            CollectionAssert.IsEmpty(RunDataValidator.StepOrderErrors("mocha",
+                Steps(Coffee, new[] { StationId.AddToCup }, Milk, new[] { StationId.PourMilk })));
+            CollectionAssert.IsEmpty(RunDataValidator.StepOrderErrors("Water", new[] { StationId.Water, StationId.Serve }));
+        }
+
+        /// <summary>DrinkValues.ReadBy lists every Values[DrinkValues.X] a station reads: the validator checks the same sources.</summary>
+        [Test]
+        public void DrinkValuesReadBy_CoversEveryReadInTheStations()
+        {
+            var scripts = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "Scripts");
+            var stations = Directory.GetFiles(scripts, "*Station.cs", SearchOption.AllDirectories)
+                .Where(f => !Path.GetFileName(f).StartsWith("Auto") && !Path.GetFileName(f).StartsWith("Stub")).ToList();
+            Assert.IsNotEmpty(stations);
+            var reads = 0;
+            foreach (var file in stations)
+            {
+                var text = File.ReadAllText(file);
+                var id = Regex.Match(text, @"StationId Id => StationId\.(\w+)");
+                if (!id.Success) continue;
+                var station = (StationId)System.Enum.Parse(typeof(StationId), id.Groups[1].Value);
+                foreach (Match read in Regex.Matches(text, @"drink\.Values\[DrinkValues\.(\w+)\]"))
+                {
+                    reads++;
+                    Assert.IsTrue(DrinkValues.ReadBy(station).Any(r => r.Key == read.Groups[1].Value),
+                        $"{Path.GetFileName(file)} reads {read.Groups[1].Value}: add it to DrinkValues.ReadBy({station})");
+                }
+            }
+
+            Assert.Greater(reads, 0, "no reads found: the pattern is stale");
         }
 
         [Test]

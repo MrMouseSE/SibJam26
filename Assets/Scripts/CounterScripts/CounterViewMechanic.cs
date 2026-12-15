@@ -71,8 +71,7 @@ namespace CounterScripts
                 if (!has) continue;
                 var g = queue[i];
                 slot.Body.sprite = _sprites[g.Sprite];
-                slot.Label.text = (g.Card != null ? $"★ {g.Card.Name} · ур. {g.Card.Level}\n" : "") +
-                                  $"терпение {g.Patience}\nждёт {g.Expectation:0}";
+                slot.Label.text = GuestInfo.Of(g).Label(_run.Additives, _run.Pantry); // the same info the bots choose by
             }
         }
 

@@ -29,7 +29,11 @@ using UnityEngine;
 namespace BalanceSimulator
 {
     /// <summary>How the bot picks the next guest from the line.</summary>
-    public enum BotStrategy { Fifo, Fast, Greedy }
+    /// <summary>
+    /// The bots choose by what the player sees in the line (GuestInfo): a regular's order, a stranger's patience.
+    /// GreedyOracle sees the hidden orders too — the old Greedy, kept only for comparison in the report.
+    /// </summary>
+    public enum BotStrategy { Fifo, Fast, Greedy, GreedyOracle }
 
     /// <summary>Deterministic seed sequence from a start seed.</summary>
     public class SimSeedSource : ISeedSource
@@ -242,7 +246,8 @@ namespace BalanceSimulator
                     continue;
                 }
 
-                var guest = Choose(bot, day.Queue, run.StubStationQuality);
+                var guest = day.Queue[Choose(bot, day.Queue.Select(g => bot == BotStrategy.GreedyOracle ? GuestInfo.Oracle(g) : GuestInfo.Of(g)).ToList(),
+                    run.StubStationQuality)];
                 queue.TakeToCounter(day, guest);
                 var drink = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
                 PassTick(1, hype, queue, clock, place, stats);
@@ -356,7 +361,7 @@ namespace BalanceSimulator
                     {
                         // the bot serves perfectly (center, spoon); only Greedy treats the guest with a compliment when it is short
                         var compliment = Compliment.None;
-                        if (bot == BotStrategy.Greedy)
+                        if (bot is BotStrategy.Greedy or BotStrategy.GreedyOracle)
                         {
                             var quality = ServeMechanic.Quality(drink)
                                           + PresentationMechanic.Evaluate(run.Serve, 1f, true, Compliment.None).Lines.Sum(l => l.Plus);
@@ -450,36 +455,37 @@ namespace BalanceSimulator
         }
 
         /// <summary>
-        /// Regulars first (a player sees the star and the known order), then the bot's strategy.
-        /// Greedy estimates a drink by the stub quality per step: a rough guess, not the score of the real mini-games.
+        /// The index of the guest the bot takes, from what is seen of the line (GuestInfo). Regulars first (the star and
+        /// the order on the card). Fast takes the shortest known order, Greedy the dearest by the stub quality per step (a
+        /// rough guess, not the score of the real mini-games); with no order known both take the least patient guest, ties
+        /// in line order. Fifo takes the first.
         /// </summary>
-        private static Guest Choose(BotStrategy bot, List<Guest> line, float stubQuality)
+        public static int Choose(BotStrategy bot, IReadOnlyList<GuestInfo> line, float stubQuality)
         {
-            var regulars = line.Where(g => g.Card != null).ToList();
-            if (regulars.Count > 0) line = regulars;
-            switch (bot)
+            var candidates = Enumerable.Range(0, line.Count).ToList();
+            if (candidates.Any(i => line[i].Card != null)) candidates = candidates.Where(i => line[i].Card != null).ToList();
+            if (bot == BotStrategy.Fifo) return candidates[0];
+            var known = candidates.Where(i => line[i].Order != null).ToList();
+            if (known.Count == 0) return Best(candidates, i => -line[i].Patience); // nothing known: the most urgent
+            return bot switch
             {
-                case BotStrategy.Fifo:
-                    return line[0];
-                case BotStrategy.Fast:
-                    return Best(line, g => -g.Order.Steps.Count);
-                case BotStrategy.Greedy:
-                    return Best(line, g => g.Order.BasePrice + g.Order.Steps.Count * stubQuality);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(bot), bot, null);
-            }
+                BotStrategy.Fast => Best(known, i => -line[i].Order.Steps.Count),
+                BotStrategy.Greedy or BotStrategy.GreedyOracle => Best(known, i => line[i].Order.BasePrice + line[i].Order.Steps.Count * stubQuality),
+                _ => throw new ArgumentOutOfRangeException(nameof(bot), bot, null)
+            };
         }
 
-        private static Guest Best(List<Guest> line, Func<Guest, float> score)
+        /// <summary>The first index with the highest score (ties: line order).</summary>
+        private static int Best(List<int> indices, Func<int, float> score)
         {
-            var best = line[0];
+            var best = indices[0];
             var bestScore = score(best);
-            for (var i = 1; i < line.Count; i++)
+            foreach (var i in indices)
             {
-                var s = score(line[i]);
+                var s = score(i);
                 if (s > bestScore)
                 {
-                    best = line[i];
+                    best = i;
                     bestScore = s;
                 }
             }
@@ -497,6 +503,9 @@ namespace BalanceSimulator
             sb.AppendLine();
             sb.AppendLine($"Runs per bot: {runsPerBot}, start seed: {startSeed}. Stub quality {run.StubStationQuality}, bot spread {BotSpread}, dose spread {DoseSpread} g, tilt spread {TiltSpread}, temp spread {TempSpread} °C, foam spread {FoamSpread}, latte coverage spread {CoverageSpread}, latte distance spread {DistanceSpread}, " +
                           $"{run.TicksPerShift} ticks per shift, {run.DaysPerWeek} days per week.");
+            sb.AppendLine("Bots choose by what the player sees in the line (GuestInfo: patience, expectation, a regular's order; " +
+                          "a stranger's order is hidden — Fast and Greedy then take the least patient). " +
+                          "GreedyOracle sees the hidden orders: the old Greedy, for comparison only.");
 
             foreach (BotStrategy bot in Enum.GetValues(typeof(BotStrategy)))
             {

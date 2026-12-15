@@ -25,6 +25,9 @@ namespace Tests.EditMode
             _description = ScriptableObject.CreateInstance<RunDescription>();
             _description.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
             _description.Places.Add(new PlaceInfo { Name = "B", BuyoutPrice = 200 });
+            _description.Menu.Add(new StationScripts.DrinkRecipe { Name = "Эспрессо", Starter = true });
+            _description.Menu.Add(new StationScripts.DrinkRecipe { Name = "Латте" });
+            _description.Guests.Add(new QueueScripts.GuestTypeInfo { Name = "Тест", Patience = 10, Sprites = { "A" } });
         }
 
         [TearDown]
@@ -415,6 +418,80 @@ namespace Tests.EditMode
 
             Assert.IsTrue(store.TryLoad(out var loaded));
             Assert.AreEqual(499, loaded.Seed);
+        }
+
+        // Follow-up audit 2026-12-15 § 21: these saves passed SaveProblem, loaded and crashed at the first guest (an empty
+        // recipe list, a card ordering at index -1) or left the player without a road after the buyout.
+        [TestCase("recipes", "нет открытых рецептов")]
+        [TestCase("starter", "стартовый рецепт")]
+        [TestCase("road", "нет дороги дальше")]
+        [TestCase("skip", "не на следующий этап")]
+        [TestCase("stamps", "штампов -1")]
+        [TestCase("level", "уровень 7")]
+        public void ABrokenSaveThatParses_LoadsTheCopy_AndTheGuestIsServed(string broken, string note)
+        {
+            var good = RunWithACard();
+            var store = new RunSaveStore(_path);
+            store.Save(good);
+            store.Save(good); // the copy (.bak) is good
+            File.WriteAllText(_path, JsonUtility.ToJson(Break(good.Clone(), broken), true));
+
+            var mechanic = NewMechanic();
+            StringAssert.Contains(note, mechanic.LoadNote);
+            StringAssert.Contains("последняя исправная копия", mechanic.LoadNote);
+            Assert.IsTrue(File.Exists(store.BrokenPath));
+
+            var random = new SeededRandom(3);
+            Assert.AreEqual("Эспрессо", RecipeScripts.RecipeMechanic.Order(_description, mechanic.Run, mechanic.Run.PlaceIndex, random).Name);
+            Assert.AreEqual("Эспрессо", RegularsScripts.RegularsMechanic.NextOrder(_description, mechanic.Run, mechanic.Run.Cards[0], random).Name);
+            Assert.AreEqual(1, MapScripts.MapMechanic.Next(new RunState { Map = mechanic.Run.Map, Path = { 0 } }).Count, "a road after the buyout");
+        }
+
+        [Test]
+        public void ABrokenSaveThatParses_WithoutACopy_StartsANewRun()
+        {
+            var store = new RunSaveStore(_path);
+            store.Save(Break(RunWithACard(), "recipes")); // the first save: no copy
+
+            var mechanic = NewMechanic();
+            StringAssert.Contains("Начинается новый забег", mechanic.LoadNote);
+            CollectionAssert.AreEqual(new[] { 0 }, mechanic.Run.Recipes, "the starters of a new run");
+            Assert.AreEqual(0, mechanic.Run.Cards.Count);
+        }
+
+        [Test]
+        public void ANewRun_AndACardAtEveryLevel_PassTheCheck()
+        {
+            var run = RunWithACard();
+            Assert.IsNull(Problem(run));
+            run.Cards[0].Stamps = 1; // full: the player is choosing
+            Assert.IsNull(Problem(run));
+            run.Cards[0].Level = _description.Regulars.MaxLevel; // the last level orders anything open
+            run.Cards[0].Orders.Clear();
+            run.Cards[0].Stamps = 0;
+            Assert.IsNull(Problem(run));
+        }
+
+        private RunState RunWithACard()
+        {
+            var run = RunMechanic.NewRun(_description, 1);
+            run.Cards.Add(new GuestCardState { Type = 0, Sprite = "A", Name = "Аня", Level = 1, Orders = { 0 } });
+            return run;
+        }
+
+        private static RunState Break(RunState s, string how)
+        {
+            switch (how)
+            {
+                case "recipes": s.Recipes.Clear(); break;
+                case "starter": s.Recipes[0] = 1; break;
+                case "road": s.Map[0].Next.Clear(); break;
+                case "skip": s.Map[0].Next[0] = 0; break;
+                case "stamps": s.Cards[0].Stamps = -1; break;
+                case "level": s.Cards[0].Level = 7; break;
+                default: throw new ArgumentOutOfRangeException(nameof(how), how, null);
+            }
+            return s;
         }
     }
 }

@@ -42,7 +42,9 @@ namespace RunScripts
         /// <summary>
         /// What is wrong with a saved run for this description, null if nothing: the format, the map and its roads, a
         /// connected path from the first cafe, the current cafe, the buyout count (a week in play, waiting for the road, or
-        /// the won run — Audit 2026-12-15 § 8), recipe and card indices.
+        /// the won run — Audit 2026-12-15 § 8), recipe and card indices. Follow-up audit § 21: every road leads exactly one
+        /// step on and every cafe before the final has one (the final is reachable from anywhere), the starter recipes are
+        /// open, a card's level, orders and stamps fit its level — else the run loads and crashes at the first guest.
         /// </summary>
         public static string SaveProblem(RunDescription d, RunState s)
         {
@@ -55,6 +57,15 @@ namespace RunScripts
                 if (node.Next == null || node.Next.Any(n => n < 0 || n >= s.Map.Count)) return $"узел {i}: дорога вне карты";
             }
 
+            var steps = MapMechanic.Steps(s.Map);
+            for (var i = 0; i < s.Map.Count; i++)
+            {
+                var node = s.Map[i];
+                if (node.Step < 0) return $"узел {i}: этап {node.Step}";
+                if (node.Next.Any(n => s.Map[n].Step != node.Step + 1)) return $"узел {i}: дорога не на следующий этап";
+                if (node.Step < steps - 1 && node.Next.Count == 0) return $"узел {i}: нет дороги дальше";
+            }
+
             if (s.Path == null || s.Path.Count == 0) return "пустой путь";
             if (s.Path.Any(n => n < 0 || n >= s.Map.Count)) return "путь вне карты";
             if (s.Map[s.Path[0]].Step != 0) return "путь начинается не с первой кофейни";
@@ -62,15 +73,25 @@ namespace RunScripts
                 if (!s.Map[s.Path[i - 1]].Next.Contains(s.Path[i])) return $"путь разорван после {i}-й кофейни";
             if (s.PlaceIndex != s.Map[MapMechanic.Current(s)].Place) return "текущая кофейня не на конце пути";
 
-            var steps = MapMechanic.Steps(s.Map);
             if (s.BoughtOut != s.Path.Count - 1 && s.BoughtOut != s.Path.Count) return $"выкуплено {s.BoughtOut} при пути {s.Path.Count}";
             if (s.BoughtOut > steps || (s.BoughtOut == s.Path.Count && s.BoughtOut < steps && MapMechanic.Next(s).Count == 0))
                 return "выкуп дальше конца карты";
             if (s.Recipes == null || s.Recipes.Any(r => r < 0 || r >= d.Menu.Count)) return "рецепт вне меню";
+            if (s.Recipes.Count == 0) return "нет открытых рецептов";
+            for (var r = 0; r < d.Menu.Count; r++)
+                if (d.Menu[r].Starter && !s.Recipes.Contains(r)) return $"не открыт стартовый рецепт «{d.Menu[r].Name}»";
             if (s.Cards == null) return "нет картотеки";
             foreach (var card in s.Cards)
                 if (card.Type < 0 || card.Type >= d.Guests.Count || card.Orders.Any(o => o < 0 || o >= d.Menu.Count))
                     return $"карта «{card.Name}» вне данных";
+            foreach (var card in s.Cards)
+            {
+                var max = d.Regulars.MaxLevel;
+                if (card.Level < 1 || card.Level > max) return $"карта «{card.Name}»: уровень {card.Level} из {max}";
+                if (card.Level < max && card.Orders.Count == 0) return $"карта «{card.Name}»: нет заказов";
+                if (card.Level == max && card.Orders.Count > 0) return $"карта «{card.Name}»: заказы на последнем уровне";
+                if (card.Stamps < 0 || card.Stamps > card.Orders.Count) return $"карта «{card.Name}»: штампов {card.Stamps} из {card.Orders.Count}";
+            }
             return null;
         }
 

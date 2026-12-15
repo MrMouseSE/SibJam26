@@ -41,7 +41,8 @@ namespace Tests.EditMode
         [TearDown]
         public void TearDown()
         {
-            File.Delete(_path);
+            new RunSaveStore(_path).Delete();
+            File.Delete(_path + ".broken");
             Object.DestroyImmediate(_d);
         }
 

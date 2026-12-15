@@ -10,7 +10,10 @@ namespace RunScreenScripts
         Retry,
 
         /// <summary>All the cafes are bought out: the run is won.</summary>
-        Victory
+        Victory,
+
+        /// <summary>The save did not load: what was restored or that a new run starts.</summary>
+        SaveNote
     }
 
     /// <summary>What a run screen says: a title, the text and the one button.</summary>

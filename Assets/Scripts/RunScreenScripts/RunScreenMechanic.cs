@@ -53,6 +53,9 @@ namespace RunScreenScripts
                 "Начать новый забег можно из меню.",
                 "В меню");
 
+        /// <summary>RunMechanic.LoadNote at the start of the run: the player learns the save was restored or replaced.</summary>
+        public static RunScreen SaveNote(string note) => new(RunScreenKind.SaveNote, "Сохранение", note, "Продолжить");
+
         private static string LastDay(DayReport r) =>
             $"Последний день: выручка {r.Income}, обслужено {r.Served}, довольны {r.Satisfied}.\n";
 

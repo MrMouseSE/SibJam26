@@ -26,9 +26,52 @@ namespace RunScripts
             _seeds = seeds;
         }
 
+        /// <summary>What the load had to do about a bad save (RunSaveStore.LastLoadNote): the flow shows it once; null if nothing.</summary>
+        public string LoadNote { get; private set; }
+
         public void LoadOrNew()
         {
-            Run = _store.TryLoad(out var saved) && saved.Format == RunState.CurrentFormat ? saved : NewRun(_description, _seeds.NextSeed());
+            Run = _store.TryLoad(s => SaveProblem(_description, s), out var saved) ? saved : NewRun(_description, _seeds.NextSeed());
+            LoadNote = _store.LastLoadNote;
+            if (LoadNote != null) Debug.LogWarning($"[Run] {LoadNote}");
+        }
+
+        /// <summary>The player has seen LoadNote.</summary>
+        public void ClearLoadNote() => LoadNote = null;
+
+        /// <summary>
+        /// What is wrong with a saved run for this description, null if nothing: the format, the map and its roads, a
+        /// connected path from the first cafe, the current cafe, the buyout count (a week in play, waiting for the road, or
+        /// the won run — Audit 2026-12-15 § 8), recipe and card indices.
+        /// </summary>
+        public static string SaveProblem(RunDescription d, RunState s)
+        {
+            if (s.Format != RunState.CurrentFormat) return $"формат {s.Format}, игра читает {RunState.CurrentFormat}";
+            if (s.Map == null || s.Map.Count == 0) return "нет карты";
+            for (var i = 0; i < s.Map.Count; i++)
+            {
+                var node = s.Map[i];
+                if (node.Place < 0 || node.Place >= d.Places.Count) return $"узел {i}: кофейня {node.Place} вне списка";
+                if (node.Next == null || node.Next.Any(n => n < 0 || n >= s.Map.Count)) return $"узел {i}: дорога вне карты";
+            }
+
+            if (s.Path == null || s.Path.Count == 0) return "пустой путь";
+            if (s.Path.Any(n => n < 0 || n >= s.Map.Count)) return "путь вне карты";
+            if (s.Map[s.Path[0]].Step != 0) return "путь начинается не с первой кофейни";
+            for (var i = 1; i < s.Path.Count; i++)
+                if (!s.Map[s.Path[i - 1]].Next.Contains(s.Path[i])) return $"путь разорван после {i}-й кофейни";
+            if (s.PlaceIndex != s.Map[MapMechanic.Current(s)].Place) return "текущая кофейня не на конце пути";
+
+            var steps = MapMechanic.Steps(s.Map);
+            if (s.BoughtOut != s.Path.Count - 1 && s.BoughtOut != s.Path.Count) return $"выкуплено {s.BoughtOut} при пути {s.Path.Count}";
+            if (s.BoughtOut > steps || (s.BoughtOut == s.Path.Count && s.BoughtOut < steps && MapMechanic.Next(s).Count == 0))
+                return "выкуп дальше конца карты";
+            if (s.Recipes == null || s.Recipes.Any(r => r < 0 || r >= d.Menu.Count)) return "рецепт вне меню";
+            if (s.Cards == null) return "нет картотеки";
+            foreach (var card in s.Cards)
+                if (card.Type < 0 || card.Type >= d.Guests.Count || card.Orders.Any(o => o < 0 || o >= d.Menu.Count))
+                    return $"карта «{card.Name}» вне данных";
+            return null;
         }
 
         /// <summary>A new run: the starter recipes, the city map from the run seed, the first cafe.</summary>

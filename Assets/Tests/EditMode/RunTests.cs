@@ -30,7 +30,8 @@ namespace Tests.EditMode
         [TearDown]
         public void TearDown()
         {
-            if (File.Exists(_path)) File.Delete(_path);
+            new RunSaveStore(_path).Delete();
+            if (File.Exists(_path + ".broken")) File.Delete(_path + ".broken");
             UnityEngine.Object.DestroyImmediate(_description);
         }
 
@@ -222,6 +223,135 @@ namespace Tests.EditMode
             var reopened = NewMechanic();                       // closed between the last buyout and the victory screen
             Assert.IsTrue(reopened.IsRunComplete);
             Assert.IsFalse(reopened.IsChoosingNextPlace);
+        }
+
+        // Audit 2026-12-15 (damaged save), plan task 05: every case in a temporary path, never the player's run.json.
+
+        /// <summary>A valid run of this description saved twice: the main file is the second, the copy the first.</summary>
+        private (RunSaveStore store, RunState first, RunState second) TwoSaves()
+        {
+            var store = new RunSaveStore(_path);
+            var first = RunMechanic.NewRun(_description, 1);
+            var second = first.Clone();
+            second.CardsBought = 7;
+            store.Save(first);
+            store.Save(second);
+            return (store, first, second);
+        }
+
+        private string Problem(RunState s) => RunMechanic.SaveProblem(_description, s);
+
+        [Test]
+        public void Save_FirstWriteHasNoCopy_TheNextKeepsThePreviousAsTheCopy()
+        {
+            var store = new RunSaveStore(_path);
+            store.Save(RunMechanic.NewRun(_description, 1));
+            Assert.IsTrue(File.Exists(_path));
+            Assert.IsFalse(File.Exists(store.BackupPath), "the first save");
+            Assert.IsFalse(File.Exists(_path + ".tmp"));
+
+            var (_, first, _) = TwoSaves();
+            Assert.IsTrue(File.Exists(store.BackupPath));
+            Assert.AreEqual(JsonUtility.ToJson(first, true), File.ReadAllText(store.BackupPath));
+        }
+
+        [Test]
+        public void WriteCutBeforeTheReplace_TheMainFileStillLoads()
+        {
+            var (store, _, second) = TwoSaves();
+            File.WriteAllText(_path + ".tmp", "{\"Format\": 3, \"Pa");   // the process died while writing the next save
+
+            Assert.IsTrue(store.TryLoad(Problem, out var loaded));
+            Assert.AreEqual(second.CardsBought, loaded.CardsBought);
+            Assert.IsNull(store.LastLoadNote);
+            store.Save(loaded);                                         // the next save goes through
+            Assert.IsTrue(store.TryLoad(Problem, out _));
+        }
+
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase("{\"Format\": 3, \"PlaceIndex\": 0, \"Pa")]          // cut JSON
+        [TestCase("not json at all")]
+        public void BrokenMainFile_TheCopyLoads_TheFileIsKeptAndThePlayerTold(string broken)
+        {
+            var (store, first, _) = TwoSaves();
+            File.WriteAllText(_path, broken);
+
+            Assert.IsTrue(store.TryLoad(Problem, out var loaded));
+            Assert.AreEqual(first.CardsBought, loaded.CardsBought, "the last good copy");
+            Assert.IsNotNull(store.LastLoadNote);
+            Assert.AreEqual(broken, File.ReadAllText(store.BrokenPath), "kept for diagnostics");
+
+            store.Save(loaded);                                         // goes on from the copy; the copy stays good
+            Assert.IsTrue(store.TryLoad(Problem, out _));
+            Assert.IsNull(store.LastLoadNote);
+        }
+
+        [Test]
+        public void MainFileWithABadIndex_IsNotLoaded()
+        {
+            var (store, first, second) = TwoSaves();
+            second.Path.Add(second.Map.Count + 5);
+            File.WriteAllText(_path, JsonUtility.ToJson(second, true));
+
+            Assert.IsTrue(store.TryLoad(Problem, out var loaded));
+            Assert.AreEqual(first.CardsBought, loaded.CardsBought);
+            StringAssert.Contains("путь", store.LastLoadNote);
+        }
+
+        [Test]
+        public void SaveProblem_ChecksTheRunInvariants()
+        {
+            var ok = RunMechanic.NewRun(_description, 1);
+            Assert.IsNull(Problem(ok));
+
+            var s = ok.Clone(); s.Format = 2;
+            StringAssert.Contains("формат", Problem(s));
+            s = ok.Clone(); s.PlaceIndex = 1;
+            StringAssert.Contains("текущая кофейня", Problem(s));
+            s = ok.Clone(); s.BoughtOut = 3;
+            StringAssert.Contains("выкуплено", Problem(s));
+            s = ok.Clone(); s.Path.Add(0);
+            StringAssert.Contains("разорван", Problem(s));
+            s = ok.Clone(); s.Recipes.Add(99);
+            StringAssert.Contains("рецепт", Problem(s));
+            s = ok.Clone(); s.BoughtOut = 1;
+            Assert.IsNull(Problem(s), "bought out, waiting for the road");
+        }
+
+        [Test]
+        public void BothFilesBroken_ANewRun_NothingDeletedSilently()
+        {
+            var (store, _, _) = TwoSaves();
+            File.WriteAllText(_path, "{");
+            File.WriteAllText(store.BackupPath, "");
+
+            var mechanic = NewMechanic();
+            Assert.AreEqual(0, mechanic.Run.CardsBought, "a new run");
+            Assert.IsNotNull(mechanic.LoadNote);
+            Assert.AreEqual("{", File.ReadAllText(store.BrokenPath));
+        }
+
+        [Test]
+        public void IncompatibleFormat_ANewRun_TheOldFileKept()
+        {
+            var store = new RunSaveStore(_path);
+            store.Save(new RunState { Format = 2, PlaceIndex = 1 });
+
+            var mechanic = NewMechanic();
+            Assert.AreEqual(RunState.CurrentFormat, mechanic.Run.Format);
+            StringAssert.Contains("формат 2", mechanic.LoadNote);
+            Assert.IsTrue(File.Exists(store.BrokenPath));
+        }
+
+        [Test]
+        public void AfterTheVictory_TheCopyDoesNotBringTheRunBack()
+        {
+            var (store, _, _) = TwoSaves();
+            store.Delete();
+            Assert.IsFalse(store.TryLoad(Problem, out _));
+            Assert.IsNull(store.LastLoadNote);
+            Assert.AreEqual(0, NewMechanic().Run.CardsBought);
         }
 
         [Test]

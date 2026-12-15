@@ -46,6 +46,12 @@ namespace GameFlowScripts
         private async UniTask PlayRun(CancellationToken ct)
         {
             var run = _game.RunMechanic;
+            if (run.LoadNote != null)                              // the save was bad: restored from its copy or a new run
+            {
+                await ShowRunScreen(RunScreenMechanic.SaveNote(run.LoadNote), ct);
+                run.ClearLoadNote();
+            }
+
             while (!run.IsRunComplete)
             {
                 if (run.IsChoosingNextPlace)                       // after a buyout (saved), also when the game reopens

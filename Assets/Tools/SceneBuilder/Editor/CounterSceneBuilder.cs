@@ -12,6 +12,7 @@ using RunScreenScripts;
 using MapScripts;
 using ScenesOperatingScripts;
 using ShopScripts;
+using SoundsComponentsScripts;
 using StationScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
@@ -367,6 +368,7 @@ namespace SceneBuilder
             so.FindProperty("CardView").objectReferenceValue = cardView;
             so.FindProperty("RunScreenView").objectReferenceValue = runScreenView;
             so.FindProperty("MapView").objectReferenceValue = mapView;
+            so.FindProperty("CounterSound").objectReferenceValue = BuildCounterSound(ct);
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var rootHolder = logicRoot.GetComponent<SceneRootHolder>();
@@ -374,6 +376,25 @@ namespace SceneBuilder
             EditorUtility.SetDirty(rootHolder);
 
             return removed;
+        }
+
+        /// <summary>
+        /// The counter's action sounds (audit 2026-12-15 § 4): placeholder clips from the jam until the real ones come
+        /// (Docs/MissingAssets.md); swap a clip here and rebuild.
+        /// </summary>
+        public const string PortafilterLockClip = "Assets/Content/Sounds/BoilMachine/button on.ogg";
+        public const string GrindDoneClip = "Assets/Content/Sounds/BoilMachine/button off.ogg";
+        public const string MilkPourClip = "Assets/Content/Sounds/ElementContainerSounds/Hoverlmilk.ogg";
+
+        private static CounterSoundContainer BuildCounterSound(Transform ct)
+        {
+            var go = new GameObject("CounterSound");
+            go.transform.SetParent(ct, false);
+            var c = go.AddComponent<CounterSoundContainer>();
+            c.PortafilterLock = AssetDatabase.LoadAssetAtPath<AudioClip>(PortafilterLockClip);
+            c.GrindDone = AssetDatabase.LoadAssetAtPath<AudioClip>(GrindDoneClip);
+            c.MilkPour = AssetDatabase.LoadAssetAtPath<AudioClip>(MilkPourClip);
+            return c;
         }
 
         /// <summary>Focus mode: the black backdrop and one close-up frame per full-screen mini-game.</summary>

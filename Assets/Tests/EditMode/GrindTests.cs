@@ -134,7 +134,8 @@ namespace Tests.EditMode
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
             var drag = PortafilterTests.NewDrag();
-            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus(), () => 0f);
+            var sounds = new CounterSoundTests.RecordingSounds();
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus(), () => 0f, sounds);
             var drink = NewDrink();
 
             var pf = NewPortafilter(drag);
@@ -147,8 +148,10 @@ namespace Tests.EditMode
             clock.Tick(0.016f); // phase 1 done
             pointer.Clicked = null;
             for (var i = 0; i < 6; i++) clock.Tick(0.5f); // 3 s * 6 g/s = 18 g
+            CollectionAssert.IsEmpty(sounds.Played, "the grinder still runs");
             pointer.Held = false;
             clock.Tick(0.016f);
+            Assert.AreEqual(1, sounds.Count(CounterSound.GrindDone), "the grinder stops once");
             Assert.AreEqual(UniTaskStatus.Pending, task.Status);
             Assert.IsTrue(view.Calls.Contains("Release"));
             drag.Component.Grabbed = pf; // the player takes the portafilter off: the step ends
@@ -160,6 +163,7 @@ namespace Tests.EditMode
             Assert.IsTrue(result.Values.ContainsKey(DrinkValues.GrindAccuracy));
             Assert.AreEqual("Open", view.Calls[0]);
             Assert.AreEqual("Close", view.Calls[view.Calls.Count - 1]);
+            CollectionAssert.AreEqual(new[] { CounterSound.GrindDone }, sounds.Played, "one sound for the whole step");
         }
 
         [Test]
@@ -171,7 +175,8 @@ namespace Tests.EditMode
             var view = new FakeGrindView();
             var place = new PlaceState(0, 1, 100) { GrinderSetting = 0.5f };
             var drag = PortafilterTests.NewDrag();
-            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus(), () => 0f);
+            var sounds = new CounterSoundTests.RecordingSounds();
+            var station = new GrindStation(pointer, drag, clock, settings, () => place, view, new FocusTests.NoFocus(), () => 0f, sounds);
 
             var pf = NewPortafilter(drag);
             var task = station.Use(NewDrink(), CancellationToken.None);

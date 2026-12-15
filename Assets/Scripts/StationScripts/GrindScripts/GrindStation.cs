@@ -22,12 +22,14 @@ namespace StationScripts.GrindScripts
         private readonly Func<PlaceState> _place;
         private readonly IGrindView _view;
         private readonly IFocus _focus;
+        private readonly ICounterSounds _sounds;
 
         public StationId Id => StationId.Grind;
 
         public GrindStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, GrindSettings settings,
-            Func<PlaceState> place, IGrindView view, IFocus focus, Func<float> ease)
+            Func<PlaceState> place, IGrindView view, IFocus focus, Func<float> ease, ICounterSounds sounds)
         {
+            _sounds = sounds;
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
@@ -85,6 +87,7 @@ namespace StationScripts.GrindScripts
             }
 
             dose = Mathf.Min(dose, _settings.MaxDose);
+            _sounds.Play(CounterSound.GrindDone); // the button let go (or the dose full): the grinder stops once
             var result = GrindMechanic.Evaluate(_settings, target, setting, dose);
             _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
 

@@ -22,12 +22,14 @@ namespace StationScripts.ExtractScripts
         private readonly Func<IRandom> _random;
         private readonly IExtractView _view;
         private readonly IFocus _focus;
+        private readonly ICounterSounds _sounds;
 
         public StationId Id => StationId.Extract;
 
         public ExtractStation(PointerComponent pointer, DragMechanic drag, FrameClock clock, ExtractSettings settings,
-            Func<IRandom> random, IExtractView view, IFocus focus, Func<float> ease)
+            Func<IRandom> random, IExtractView view, IFocus focus, Func<float> ease, ICounterSounds sounds)
         {
+            _sounds = sounds;
             _pointer = pointer;
             _drag = drag;
             _clock = clock;
@@ -47,6 +49,7 @@ namespace StationScripts.ExtractScripts
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
             _view.Open(_settings, ExtractMechanic.Zones(_settings, windowShare)); // the same bounds Evaluate judges by
             _view.PlacePortafilter(portafilter);
+            _sounds.Play(CounterSound.PortafilterLock); // the drop was accepted: the portafilter locks in once
             await _focus.Enter(Id, ct);
             var speed = Mathf.Lerp(_settings.FillSpeedMin, _settings.FillSpeedMax, _random().Value());
 

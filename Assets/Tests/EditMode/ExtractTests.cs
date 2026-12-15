@@ -43,6 +43,7 @@ namespace Tests.EditMode
 
         private readonly List<UnityEngine.Object> _created = new();
         private DragMechanic _placeDrag;
+        private CounterSoundTests.RecordingSounds _sounds;
 
         [TearDown]
         public void TearDown()
@@ -65,7 +66,7 @@ namespace Tests.EditMode
             pf.Kind = DragItemKind.Portafilter;
             pf.Renderer = pfGo.AddComponent<UnityEngine.SpriteRenderer>();
             _placeDrag.Component.Claimed = pf; // claimed by ClickCounterInput before the station starts
-            var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus(), () => ease);
+            var station = new ExtractStation(pointer, _placeDrag, clock, settings, () => new ZeroRandom(), view, new FocusTests.NoFocus(), () => ease, _sounds = new CounterSoundTests.RecordingSounds());
             return (station, pointer, clock, view, settings);
         }
 
@@ -172,6 +173,7 @@ namespace Tests.EditMode
             CollectionAssert.Contains(view.Calls, "FillCup");
             CollectionAssert.Contains(view.Calls, "ReleaseCup");
             Assert.AreEqual("Close", view.Calls[view.Calls.Count - 1]);
+            CollectionAssert.AreEqual(new[] { CounterSound.PortafilterLock }, _sounds.Played, "the portafilter locks in once");
         }
 
         [Test]

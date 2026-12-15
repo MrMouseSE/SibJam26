@@ -14,6 +14,7 @@ using PointerScripts;
 using RegularsScripts;
 using RunScripts;
 using ShopScripts;
+using SoundsComponentsScripts;
 using StationScripts;
 using StationScripts.AddToCupScripts;
 using StationScripts.ExtractScripts;
@@ -68,6 +69,7 @@ namespace GameStartupScripts
         public readonly CardViewComponent CardView = new();
         public readonly RunScreenViewComponent RunScreenView = new();
         public readonly MapViewComponent MapView = new();
+        public readonly CounterSoundComponent CounterSound = new();
 
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
@@ -89,6 +91,7 @@ namespace GameStartupScripts
         public readonly CardViewMechanic CardViewMechanic;
         public readonly RunScreenViewMechanic RunScreenViewMechanic;
         public readonly MapViewMechanic MapViewMechanic;
+        public readonly CounterSoundMechanic CounterSoundMechanic;
 
         // ── Run and stations ──────────────────────────────────────────────────────────
         public readonly RunMechanic RunMechanic;
@@ -133,6 +136,7 @@ namespace GameStartupScripts
             CardViewMechanic = new CardViewMechanic(CardView, run);
             RunScreenViewMechanic = new RunScreenViewMechanic(RunScreenView);
             MapViewMechanic = new MapViewMechanic(MapView, run);
+            CounterSoundMechanic = new CounterSoundMechanic(CounterSound);
 
             // Run and stations
             RunMechanic = new RunMechanic(run, saveStore, seeds);
@@ -142,9 +146,9 @@ namespace GameStartupScripts
             Stations[StationId.TakeCoffee] = new TakeCoffeeStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic,
                 () => RunMechanic.Place);
             Stations[StationId.TakeMilk] = new TakeMilkStation(Clock, DragMechanic, run.Pantry, PantryViewMechanic,
-                () => RunMechanic.Place);
+                () => RunMechanic.Place, CounterSoundMechanic);
             Stations[StationId.Grind] = new GrindStation(Pointer, DragMechanic, Clock, run.Grind,
-                () => RunMechanic.Place, GrindViewMechanic, FocusMechanic, () => Ease(StationId.Grind));
+                () => RunMechanic.Place, GrindViewMechanic, FocusMechanic, () => Ease(StationId.Grind), CounterSoundMechanic);
             Stations[StationId.Tamp] = new TampStation(Pointer, DragMechanic, Clock, run.Tamp,
                 () => RunMechanic.Place.Random, TampViewMechanic, FocusMechanic, () => Ease(StationId.Tamp));
             Stations[StationId.Steam] = new SteamStation(Pointer, Clock, run.Steam,
@@ -154,7 +158,7 @@ namespace GameStartupScripts
             Stations[StationId.AddToCup] = new AddToCupStation(Pointer, DragMechanic, Clock, run, LatteArtViewMechanic,
                 FocusMechanic, () => RunMechanic.Run, () => RunMechanic.Place);
             Stations[StationId.Extract] = new ExtractStation(Pointer, DragMechanic, Clock, run.Extract,
-                () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic, () => Ease(StationId.Extract));
+                () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic, () => Ease(StationId.Extract), CounterSoundMechanic);
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,
                 run.Additives, ServeViewMechanic, FocusMechanic);
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);

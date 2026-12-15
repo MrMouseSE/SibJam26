@@ -5,6 +5,7 @@ using MapScripts;
 using RegularsScripts;
 using RunScreenScripts;
 using ShopScripts;
+using SoundsComponentsScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
 using StationScripts.LatteArtScripts;
@@ -32,6 +33,7 @@ namespace ScenesOperatingScripts
         public CardViewContainer CardView;
         public RunScreenViewContainer RunScreenView;
         public MapViewContainer MapView;
+        public CounterSoundContainer CounterSound;
 
         public override void InitializeSceneSystems(GameContext context)
         {
@@ -50,6 +52,7 @@ namespace ScenesOperatingScripts
             context.CardViewMechanic.SetContainer(CardView);
             context.RunScreenViewMechanic.SetContainer(RunScreenView);
             context.MapViewMechanic.SetContainer(MapView);
+            context.CounterSoundMechanic.SetContainer(CounterSound);
             context.DragMechanic.Register(context.ServeViewMechanic.Items);
             context.DragMechanic.Register(context.LatteArtViewMechanic.Items);
             context.DragMechanic.Register(new[] { EspressoTools.Portafilter, EspressoTools.Tamper, EspressoTools.Pitcher });

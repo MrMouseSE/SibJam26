@@ -11,6 +11,7 @@ using RunScreenScripts;
 using ShopScripts;
 using StationScripts;
 using StationScripts.PantryScripts;
+using TutorialScripts;
 
 namespace GameFlowScripts
 {
@@ -242,6 +243,7 @@ namespace GameFlowScripts
                 day.Refused++;
                 _game.CounterViewMechanic.ShowRefused(drink);
                 ShowHud();
+                if (guest.Lesson != null) await LessonGoal(guest, drink, ct);
                 _game.Queue.LeaveCounter(day);
                 return;
             }
@@ -251,6 +253,8 @@ namespace GameFlowScripts
             var card = RegularsMechanic.Stamp(_game.Run, guest, drink, satisfied); // a regular's order from the card: a stamp
             if (satisfied) day.Satisfied++;
             if (!drink.IsAsOrdered) day.WaterServed++;
+            if (guest.Lesson != null) // the lesson's request, apart from the taste
+                drink.Receipt.Lines.Add(ReceiptLine.Add(TutorialMechanic.Goal(guest.Lesson, drink, _game.Run.Pantry).Line, 0f));
             run.AddToWallet(drink.Receipt.Total);
             _game.CounterViewMechanic.ShowReceipt(drink.Receipt, satisfied);
             ShowHud();
@@ -259,7 +263,22 @@ namespace GameFlowScripts
             if (card == CardEvent.Full) await CardFull(guest.Card, ct);
             else if (satisfied && RegularsMechanic.CanGiveCard(run.Run, guest)) await OfferCard(guest, ct);
             if (RegularsMechanic.CanInvite(_game.Run, run.Run, day, guest, satisfied)) await Invite(guest, ct);
+            if (guest.Lesson != null) await LessonGoal(guest, drink, ct);
             _game.Queue.LeaveCounter(day);
+        }
+
+        /// <summary>The tutorial: a lesson whose goal was missed may be tried again (the player chooses), else the next one.</summary>
+        private async UniTask LessonGoal(Guest guest, DrinkInProgress drink, CancellationToken ct)
+        {
+            var tutorial = _game.Run.Tutorial;
+            var day = _game.ActionClock.Day;
+            var goal = TutorialMechanic.Goal(guest.Lesson, drink, _game.Run.Pantry);
+            if (goal.Done || !TutorialMechanic.CanRepeat(tutorial, day)) return;
+            Stages.Stage(GameStates.Lesson);
+            _game.CardViewMechanic.AskRepeat(goal.Line);
+            var repeat = await _game.CardInput.Answer(CardQuestion.RepeatLesson, ct);
+            _game.CardViewMechanic.Close();
+            if (repeat) TutorialMechanic.Repeat(tutorial, day, guest.Lesson, _game.Run.Pantry, _game.RunMechanic.Place.Stock);
         }
 
         /// <summary>A satisfied regular and invitations left this shift: the player may invite them for tomorrow (costs ticks).</summary>

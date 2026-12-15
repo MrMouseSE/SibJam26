@@ -10,6 +10,9 @@ namespace RegularsScripts
         Full,
 
         /// <summary>A satisfied regular: invite them for tomorrow (costs a tick, limited per shift)?</summary>
-        Invite
+        Invite,
+
+        /// <summary>The tutorial: the lesson's goal was missed — try the same lesson again (yes) or go on (no)?</summary>
+        RepeatLesson
     }
 }

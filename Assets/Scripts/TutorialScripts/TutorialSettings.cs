@@ -16,6 +16,9 @@ namespace TutorialScripts
         /// <summary>A lesson guest never leaves the line and expects nothing: the lesson is the steps, not the score.</summary>
         public int Patience = 999;
 
+        /// <summary>How many times a shift a lesson with its goal missed may be tried again (the player chooses).</summary>
+        public int Repeats = 3;
+
         public List<TutorialLesson> Lessons = new()
         {
             new() { Recipe = "Эспрессо", Detailed = true, Intro = "Обучение: рожок носят мышью от станции к станции." },

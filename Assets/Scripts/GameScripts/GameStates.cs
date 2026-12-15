@@ -20,6 +20,9 @@ namespace GameScripts
         Refused,
 
         /// <summary>After a buyout: the player picks the next cafe on the city map.</summary>
-        ChooseNextPlace
+        ChooseNextPlace,
+
+        /// <summary>The tutorial: a lesson's goal was missed, the player chooses to repeat it or go on.</summary>
+        Lesson
     }
 }

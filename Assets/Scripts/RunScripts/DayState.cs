@@ -30,6 +30,9 @@ namespace RunScripts
         /// <summary>The tutorial guests still to come today (TutorialScripts); empty on a normal day.</summary>
         public readonly List<TutorialScripts.TutorialLesson> Lessons = new();
 
+        /// <summary>Lessons tried again this shift (TutorialMechanic.Repeat).</summary>
+        public int LessonRepeats;
+
         /// <summary>Invitations for tomorrow given this shift (RegularsSettings.InvitesPerShift).</summary>
         public int InvitesUsed;
 

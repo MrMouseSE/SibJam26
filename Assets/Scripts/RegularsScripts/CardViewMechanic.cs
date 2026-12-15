@@ -53,6 +53,12 @@ namespace RegularsScripts
                 "Пригласить (ход)", "Не сейчас", _component.Container.InviteArt);
         }
 
+        /// <summary>The tutorial: the lesson's goal missed (the panel of the cards, follow-up audit § 23).</summary>
+        public void AskRepeat(string goal)
+        {
+            Show("Обучение", $"{goal}.\nПовторить этот урок или продолжить?", "Повторить", "Дальше", _component.Container.InviteArt);
+        }
+
         private void Show(string title, string text, string yes, string no, Sprite art)
         {
             var c = _component.Container;

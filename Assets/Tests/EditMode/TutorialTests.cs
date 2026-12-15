@@ -141,5 +141,60 @@ namespace Tests.EditMode
             Assert.AreEqual("пакет «овсяное» → в питчер", TutorialMechanic.HowTo(StationId.TakeMilk, drink, Pantry));
             Assert.AreEqual("чашку с шотом → на графин", TutorialMechanic.HowTo(StationId.AddHotWater, drink, Pantry));
         }
+
+        // Follow-up audit 2026-12-15 § 23: the oat-milk lesson ended the same with the cow's milk — the guest was pleased,
+        // 102 coins against 116; nothing said the request was missed, and a refusal or water ended the lesson too.
+        [Test]
+        public void TheMilkLesson_TheWrongCarton_MissesTheGoal_TheRightOneMeetsIt()
+        {
+            var s = On();
+            var guest = TutorialMechanic.Guest(s, s.Lessons[2], Menu(), Type, Pantry);
+
+            var cow = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
+            cow.Apply(StationId.TakeMilk, PantryMechanic.TakeMilk(Pantry.Milks[0], 0));
+            var missed = TutorialMechanic.Goal(guest.Lesson, cow, Pantry);
+            Assert.IsFalse(missed.Done);
+            Assert.AreEqual("Вкусно, но я просил овсяное молоко", missed.Line);
+
+            var oat = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
+            oat.Apply(StationId.TakeMilk, PantryMechanic.TakeMilk(Pantry.Milks[1], 1));
+            Assert.AreEqual((true, "Овсяное молоко ✓"), TutorialMechanic.Goal(guest.Lesson, oat, Pantry));
+
+            var refused = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
+            refused.Apply(StationId.Refuse, new StationResult());
+            Assert.IsFalse(TutorialMechanic.Goal(guest.Lesson, refused, Pantry).Done);
+
+            var espresso = new DrinkInProgress(Menu()[0]);
+            Assert.AreEqual((true, "«Эспрессо» ✓"), TutorialMechanic.Goal(s.Lessons[0], espresso, Pantry));
+        }
+
+        [Test]
+        public void AMissedLesson_ComesAgainFirst_WithItsCarton_WhileRepeatsLast()
+        {
+            var s = On();
+            s.Repeats = 2;
+            var day = new DayState(40);
+            day.Lessons.Add(s.Lessons[3]);
+            var stock = new PantryStock();
+            foreach (var _ in Pantry.Milks) stock.Milks.Add(0);
+
+            TutorialMechanic.Repeat(s, day, s.Lessons[2], Pantry, stock);
+            Assert.AreSame(s.Lessons[2], day.Lessons[0], "the same lesson next");
+            Assert.AreEqual(1, stock.Milks[1], "a portion of oat milk to learn with");
+            Assert.AreEqual(0, stock.Milks[0]);
+
+            TutorialMechanic.Repeat(s, day, s.Lessons[2], Pantry, stock);
+            Assert.IsFalse(TutorialMechanic.CanRepeat(s, day));
+            Assert.Throws<System.InvalidOperationException>(() => TutorialMechanic.Repeat(s, day, s.Lessons[2], Pantry, stock));
+        }
+
+        [Test]
+        public void EveryLesson_HasAFaceOfItsOwn()
+        {
+            var s = On();
+            var faces = new GuestTypeInfo { Name = "Студент", Sprites = { "a", "b", "c" } };
+            var sprites = s.Lessons.Select(l => TutorialMechanic.Guest(s, l, Menu(), faces, Pantry).Sprite).ToList();
+            CollectionAssert.AreEqual(new[] { "a", "b", "c", "a" }, sprites);
+        }
     }
 }

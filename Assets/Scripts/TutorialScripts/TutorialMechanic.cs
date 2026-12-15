@@ -32,12 +32,47 @@ namespace TutorialScripts
             return guest;
         }
 
+        /// <summary>The lesson's guest: a face of its own per lesson (the lessons are told apart), never impatient.</summary>
         public static Guest Guest(TutorialSettings s, TutorialLesson lesson, IReadOnlyList<DrinkRecipe> menu, GuestTypeInfo type, PantrySettings pantry) =>
-            new(type, menu.First(m => m.Name == lesson.Recipe), type.Sprites[0], s.Patience, 0f)
+            new(type, menu.First(m => m.Name == lesson.Recipe), type.Sprites[s.Lessons.IndexOf(lesson) % type.Sprites.Count], s.Patience, 0f)
             {
                 Lesson = lesson,
                 Milk = string.IsNullOrEmpty(lesson.Milk) ? PantryMechanic.AnyMilk : pantry.Milks.FindIndex(m => m.Name == lesson.Milk)
             };
+
+        /// <summary>
+        /// The lesson's goal, apart from the taste (follow-up audit 2026-12-15 § 23): the order itself was made (not
+        /// refused, not water) and, when the lesson asks for a carton, that carton was poured. Done and the line for the
+        /// receipt or the panel: «Овсяное молоко ✓» / «Вкусно, но я просил овсяное молоко».
+        /// </summary>
+        public static (bool Done, string Line) Goal(TutorialLesson lesson, DrinkInProgress drink, PantrySettings pantry)
+        {
+            if (drink.IsRefused) return (false, $"Гостю отказали: «{lesson.Recipe}» не сделан");
+            if (!drink.IsAsOrdered) return (false, $"Вместо «{lesson.Recipe}» — вода");
+            if (drink.OrderedMilk == PantryMechanic.AnyMilk) return (true, $"«{lesson.Recipe}» ✓");
+            var asked = pantry.Milks[drink.OrderedMilk].Name;
+            var right = drink.Values.TryGetValue(DrinkValues.Milk, out var poured) && (int)poured == drink.OrderedMilk;
+            return right
+                ? (true, $"{char.ToUpper(asked[0])}{asked.Substring(1)} молоко ✓")
+                : (false, $"Вкусно, но я просил {asked} молоко");
+        }
+
+        /// <summary>A missed goal can be tried again while the shift's repeats last (TutorialSettings.Repeats).</summary>
+        public static bool CanRepeat(TutorialSettings s, DayState day) => day.LessonRepeats < s.Repeats;
+
+        /// <summary>
+        /// The same lesson comes next, with a portion of its carton in the fridge (an empty fridge must not block the
+        /// skill being learned).
+        /// </summary>
+        public static void Repeat(TutorialSettings s, DayState day, TutorialLesson lesson, PantrySettings pantry, PantryStock stock)
+        {
+            if (!CanRepeat(s, day)) throw new System.InvalidOperationException("No lesson repeats left this shift");
+            day.LessonRepeats++;
+            day.Lessons.Insert(0, lesson);
+            if (string.IsNullOrEmpty(lesson.Milk)) return;
+            var milk = pantry.Milks.FindIndex(m => m.Name == lesson.Milk);
+            stock.Milks[milk] = System.Math.Max(stock.Milks[milk], 1);
+        }
 
         /// <summary>The lesson's lines on top of the ticket: the intro, and for a detailed lesson the next step as item → target.</summary>
         public static string Hint(TutorialLesson lesson, DrinkInProgress drink, PantrySettings pantry)

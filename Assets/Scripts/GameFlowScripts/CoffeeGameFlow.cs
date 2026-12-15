@@ -48,6 +48,13 @@ namespace GameFlowScripts
             var run = _game.RunMechanic;
             while (!run.IsRunComplete)
             {
+                if (run.IsChoosingNextPlace)                       // after a buyout (saved), also when the game reopens
+                {
+                    Stages.Stage(GameStates.ChooseNextPlace);
+                    _game.CounterViewMechanic.ShowPlace(run.Run.PlaceIndex);   // the bought-out cafe behind the map
+                    await ChooseNextPlace(ct);
+                }
+
                 Stages.Stage(GameStates.StartWeek);
                 run.StartWeek();                                   // saves the run, new week seed, new cafe state
                 _game.CounterViewMechanic.ShowPlace(run.Run.PlaceIndex);
@@ -74,12 +81,8 @@ namespace GameFlowScripts
                 {
                     Stages.Stage(GameStates.NextPlace);
                     if (!run.IsRunComplete)                        // the last buyout is the victory screen
-                    {
                         await ShowRunScreen(RunScreenMechanic.BoughtOut(_game.Run, run.Run, run.Place, report), ct);
-                        Stages.Stage(GameStates.ChooseNextPlace);
-                        await ChooseNextPlace(ct);
-                    }
-                }
+                }                                                  // the map opens at the top of the loop
                 else
                 {
                     Stages.Stage(GameStates.RetryWeek);

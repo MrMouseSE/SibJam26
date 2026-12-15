@@ -142,6 +142,88 @@ namespace Tests.EditMode
             CollectionAssert.AreEqual(new[] { 0, next }, mechanic.Run.Path);
         }
 
+        /// <summary>Audit 2026-12-15 § 8: closing the game on the buyout screen or the map replayed the won week.</summary>
+        [Test]
+        public void ClosedAfterTheBuyout_ReopensOnTheMap_TheWonWeekCountedOnce()
+        {
+            var mechanic = NewMechanic();
+            mechanic.StartWeek();
+            mechanic.Run.CardsBought++;                         // progress of the week
+            mechanic.AddToWallet(150f);
+            Assert.IsTrue(mechanic.EndDay());
+
+            var onTheMap = NewMechanic();                       // closed on the buyout screen
+            Assert.IsTrue(onTheMap.IsChoosingNextPlace);
+            Assert.AreEqual(1, onTheMap.Run.BoughtOut);
+            Assert.AreEqual(1, onTheMap.Run.TotalDays);
+            Assert.AreEqual(1, onTheMap.Run.CardsBought);
+            CollectionAssert.AreEqual(new[] { 0 }, onTheMap.Run.Path);
+
+            var again = NewMechanic();                          // closed on the map: still the map, nothing doubled
+            Assert.IsTrue(again.IsChoosingNextPlace);
+            Assert.AreEqual(1, again.Run.BoughtOut);
+
+            var next = MapScripts.MapMechanic.Next(again.Run)[0];
+            again.Choose(next);
+            again.StartWeek();                                  // the new week is saved before the first action
+            var newWeek = NewMechanic();
+            Assert.IsFalse(newWeek.IsChoosingNextPlace);
+            CollectionAssert.AreEqual(new[] { 0, next }, newWeek.Run.Path);
+            Assert.AreEqual(1, newWeek.Run.BoughtOut);
+            Assert.AreEqual(1, newWeek.Run.TotalDays);
+
+            newWeek.StartWeek();                                // closed mid-week: back to its start
+            newWeek.AddToWallet(10f);
+            Assert.IsFalse(newWeek.EndDay());
+            var midWeek = NewMechanic();
+            CollectionAssert.AreEqual(new[] { 0, next }, midWeek.Run.Path);
+            Assert.AreEqual(1, midWeek.Run.TotalDays);
+            Assert.IsFalse(midWeek.IsChoosingNextPlace);
+        }
+
+        [Test]
+        public void Choose_OnlyAfterABuyout_AndOnlyARoadForward()
+        {
+            var mechanic = NewMechanic();
+            mechanic.StartWeek();
+            Assert.Throws<InvalidOperationException>(() => mechanic.Choose(1), "the week is not won");
+
+            mechanic.AddToWallet(150f);
+            mechanic.EndDay();
+            Assert.Throws<ArgumentOutOfRangeException>(() => mechanic.Choose(0), "the current cafe is not a road forward");
+            mechanic.Choose(MapScripts.MapMechanic.Next(mechanic.Run)[0]);
+            Assert.IsFalse(mechanic.IsChoosingNextPlace);
+        }
+
+        [Test]
+        public void FailedWeek_RolledBack_IsNotAChoice()
+        {
+            var mechanic = NewMechanic();
+            mechanic.StartWeek();
+            mechanic.AddToWallet(50f);
+            mechanic.EndDay();
+            mechanic.RollbackWeek();
+            Assert.IsFalse(mechanic.IsChoosingNextPlace);
+            Assert.IsFalse(NewMechanic().IsChoosingNextPlace, "the save is the week start");
+        }
+
+        [Test]
+        public void LastBuyout_IsTheVictory_NotAChoice()
+        {
+            var mechanic = NewMechanic();
+            mechanic.StartWeek();
+            mechanic.AddToWallet(150f);
+            mechanic.EndDay();
+            mechanic.Choose(MapScripts.MapMechanic.Next(mechanic.Run)[0]);   // the final cafe of a two-cafe map
+            mechanic.StartWeek();
+            mechanic.AddToWallet(250f);
+            Assert.IsTrue(mechanic.EndDay());
+
+            var reopened = NewMechanic();                       // closed between the last buyout and the victory screen
+            Assert.IsTrue(reopened.IsRunComplete);
+            Assert.IsFalse(reopened.IsChoosingNextPlace);
+        }
+
         [Test]
         public void EndDay_WalletShort_StaysAndCountsDay()
         {

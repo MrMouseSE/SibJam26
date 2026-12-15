@@ -1,3 +1,4 @@
+using System.Linq;
 using DifficultyScripts;
 using MapScripts;
 using RecipeScripts;
@@ -43,9 +44,18 @@ namespace RunScripts
         /// <summary>The final cafe of the path is bought out.</summary>
         public bool IsRunComplete => Run.BoughtOut >= MapMechanic.Steps(Run.Map);
 
+        /// <summary>
+        /// The current cafe is bought out and saved, the next one is not picked yet: BoughtOut == Path.Count (a week in
+        /// play has BoughtOut == Path.Count - 1). A save in this state opens the map, the won week is not replayed.
+        /// </summary>
+        public bool IsChoosingNextPlace => Run.BoughtOut == Run.Path.Count && !IsRunComplete;
+
         /// <summary>After a buyout: the player picked the next cafe on the map (one of MapMechanic.Next).</summary>
         public void Choose(int node)
         {
+            if (!IsChoosingNextPlace) throw new System.InvalidOperationException("No cafe to choose: the current one is not bought out");
+            if (!MapMechanic.Next(Run).Contains(node))
+                throw new System.ArgumentOutOfRangeException(nameof(node), node, "Not a road forward from the current cafe");
             Run.Path.Add(node);
             Run.PlaceIndex = Run.Map[node].Place;
         }
@@ -77,6 +87,7 @@ namespace RunScripts
             Run.TotalDays++;
             if (Place.Wallet < Place.BuyoutPrice) return false;
             Run.BoughtOut++;                 // the next cafe is picked on the map (Choose)
+            _store.Save(Run);                // the won week is kept even if the game is closed before the map
             return true;
         }
 

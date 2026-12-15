@@ -88,9 +88,10 @@ namespace StationScripts.ServeScripts
             saucer.Home = TrayPoint;
         }
 
-        public void PlaceCup(DragItem cup)
+        public void PlaceCup(DragItem cup, Vector3 at)
         {
             var saucer = _component.Container.Saucer;
+            cup.transform.position = new Vector3(at.x, at.y, cup.transform.position.z);
             cup.transform.SetParent(saucer.transform, true);
             cup.Renderer.sortingOrder = saucer.HomeOrder + CupOrder;
         }

@@ -24,8 +24,8 @@ namespace StationScripts.ServeScripts
         /// <summary>Remember its original Home once, then Home = TrayPoint (the caller releases it).</summary>
         void PlaceSaucer(DragItem saucer);
 
-        /// <summary>Parent to the saucer keeping the world position, above the saucer.</summary>
-        void PlaceCup(DragItem cup);
+        /// <summary>The cup stands where it was released (the scored point, xy), parented to the saucer, above it.</summary>
+        void PlaceCup(DragItem cup, Vector3 at);
 
         /// <summary>Parent to the saucer at the spoon offset, above the cup.</summary>
         void PlaceSpoon(DragItem spoon);

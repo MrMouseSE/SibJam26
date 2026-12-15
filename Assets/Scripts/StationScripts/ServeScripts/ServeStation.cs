@@ -80,9 +80,9 @@ namespace StationScripts.ServeScripts
                         continue;
                     }
 
-                    var offset = item.transform.position - _view.TrayPoint;
-                    var distance = new Vector2(offset.x, offset.y).magnitude;
-                    if (distance > _view.SaucerReach)
+                    // the release point, not the sprite: a fast hand must not land the cup off-center
+                    var point = drop.Point;
+                    if (!PresentationMechanic.OnSaucer(point, _view.TrayPoint, _view.SaucerReach, out var landed))
                     {
                         _view.ShowHint("Мимо блюдца");
                         continue;
@@ -90,8 +90,8 @@ namespace StationScripts.ServeScripts
 
                     _drag.Claim();
                     _view.ShowHint(hint);
-                    accuracy = PresentationMechanic.Accuracy(distance, _view.SaucerReach);
-                    _view.PlaceCup(item);
+                    accuracy = landed;
+                    _view.PlaceCup(item, point);
                     cupOn = true;
                 }
                 else if (item.Kind == DragItemKind.Spoon && control == ControlId.ServeTray && cupOn && !spoon)

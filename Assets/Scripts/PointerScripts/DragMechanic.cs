@@ -92,7 +92,7 @@ namespace PointerScripts
                 var item = c.Grabbed;
                 var before = item.transform.position;
                 var target = PointerWorld(ray, item) + c.GrabOffset;
-                item.transform.position = Vector3.Lerp(before, target, 1f - Mathf.Exp(-25f * dt));
+                item.transform.position = Follow(before, target, dt);
                 var speed = dt > 0f ? (item.transform.position.x - before.x) / dt : 0f;
                 c.Tilt = Mathf.Lerp(c.Tilt, Mathf.Clamp(-speed * 3f, -15f, 15f), 1f - Mathf.Exp(-12f * dt));
                 item.transform.rotation = Quaternion.Euler(0f, 0f, c.Tilt);
@@ -107,7 +107,7 @@ namespace PointerScripts
                     .Select(h => h.collider.GetComponent<ClickTarget>())
                     .FirstOrDefault(t => t != null);
                 var onItem = hits.Select(h => h.collider.GetComponent<DragItem>()).FirstOrDefault(i => i != null && i != item);
-                c.Drop = new ItemDrop { Item = item, Target = target, OnItem = onItem };
+                c.Drop = new ItemDrop { Item = item, Target = target, OnItem = onItem, Point = PointerWorld(ray, item) + c.GrabOffset };
                 c.Grabbed = null;
                 c.Tilt = 0f;
                 item.Renderer.sortingOrder = c.GrabbedOrder;
@@ -131,6 +131,13 @@ namespace PointerScripts
 
             c.WasHeld = _pointer.Held;
         }
+
+        /// <summary>
+        /// One frame of the carried item catching up with the cursor: view motion only. A fast hand leaves the sprite
+        /// behind by about speed / 25, so scoring reads ItemDrop.Point, not the sprite (audit 2026-12-15 § 4).
+        /// </summary>
+        public static Vector3 Follow(Vector3 item, Vector3 target, float dt) =>
+            Vector3.Lerp(item, target, 1f - Mathf.Exp(-25f * dt));
 
         private static Vector3 PointerWorld(Ray ray, DragItem item)
         {

@@ -8,6 +8,17 @@ namespace StationScripts.ServeScripts
         /// <summary>1 in the center of the saucer, 0 at the reach.</summary>
         public static float Accuracy(float distance, float reach) => 1f - Mathf.Clamp01(distance / reach);
 
+        /// <summary>
+        /// The cup released at point (ItemDrop.Point, not the lagging sprite): on the saucer when within reach of its
+        /// center on the tray plane; accuracy 1 in the center.
+        /// </summary>
+        public static bool OnSaucer(Vector3 point, Vector3 tray, float reach, out float accuracy)
+        {
+            var distance = new Vector2(point.x - tray.x, point.y - tray.y).magnitude;
+            accuracy = Accuracy(distance, reach);
+            return distance <= reach;
+        }
+
         public static float Plus(ServeSettings s, Compliment c) => c switch
         {
             Compliment.Cookie => s.CookiePlus,

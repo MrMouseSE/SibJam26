@@ -35,7 +35,7 @@ namespace Tests.EditMode
             _d.Guests.Add(new GuestTypeInfo { Name = "Тест", Patience = 10, Sprites = { "A", "B", "C" } });
             _d.Regulars.Names.Add(new RegularName { Sprite = "A", Name = "Аня" });
             _path = Path.Combine(Application.temporaryCachePath, "recipe_test_run.json");
-            File.Delete(_path);
+            new RunSaveStore(_path).Delete(); // with the copy (.bak): a leftover copy would load the last test's run
         }
 
         [TearDown]
@@ -151,6 +151,7 @@ namespace Tests.EditMode
             StringAssert.Contains("«Пляж» — новый рецепт «Гляссе»", choices);
             StringAssert.Contains("«Каток» — новый рецепт «Мокко»", choices);
 
+            mech.Run.BoughtOut = mech.Run.Path.Count;   // the first cafe is bought out: the map opens (task 03)
             mech.Choose(mech.Run.Map.FindIndex(n => n.Place == 1));
             mech.StartWeek();   // the beach opens the glace
             StringAssert.Contains("«Второй пляж» — без нового рецепта", MapScripts.MapMechanic.Choices(_d, mech.Run));

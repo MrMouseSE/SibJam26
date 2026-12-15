@@ -195,7 +195,8 @@ namespace Tests.EditMode
             var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
             var description = ScriptableObject.CreateInstance<RunDescription>();
             description.Places.Add(new PlaceInfo { Name = "A", BuyoutPrice = 100 });
-            var mechanic = new RunMechanic(description, new RunSaveStore(path), new FixedSeeds());
+            var store = new RunSaveStore(path);
+            var mechanic = new RunMechanic(description, store, new FixedSeeds());
             mechanic.LoadOrNew();
 
             mechanic.StartWeek();
@@ -209,7 +210,7 @@ namespace Tests.EditMode
 
             CollectionAssert.AreEqual(start, mechanic.Place.Stock.Jars);
             Assert.AreEqual(description.Serve.StartCookies, mechanic.Place.Stock.Cookies);
-            if (File.Exists(path)) File.Delete(path);
+            store.Delete(); // with the copy (.bak)
             UnityEngine.Object.DestroyImmediate(description);
         }
 

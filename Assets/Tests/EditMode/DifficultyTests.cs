@@ -93,6 +93,7 @@ namespace Tests.EditMode
             Lever(DifficultyLever.BuyoutPrice, 500f, 1900f);
             Lever(DifficultyLever.Patience, 1.2f, 0.8f);
             var store = new RunSaveStore(System.IO.Path.Combine(Application.temporaryCachePath, "difficulty_test_run.json"));
+            store.Delete(); // a leftover copy (.bak) of an earlier run would load instead of a new run
             var mech = new RunMechanic(_run, store, new FixedSeeds());
             mech.LoadOrNew();
             mech.Run.PlaceIndex = 19;
@@ -122,6 +123,7 @@ namespace Tests.EditMode
         public void Queue_GuestFlow_MultipliesArrivals()
         {
             _run.Hype.Bands[0].ArrivalsPerTick = 1f;
+            _run.Guests[0].Sprites.Add("B"); // two people: one person is never in the cafe twice (audit 2026-12-15 § 6)
             var queue = new QueueMechanic(_run, new HypeMechanic(_run.Hype), () => new RunState { Recipes = { 0 } });
             var place = new PlaceState(0, 1, 100) { Difficulty = new PlaceDifficulty { GuestFlow = 2f } };
             var day = new DayState(40);

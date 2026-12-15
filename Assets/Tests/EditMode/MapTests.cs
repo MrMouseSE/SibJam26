@@ -85,7 +85,9 @@ namespace Tests.EditMode
             var d = ScriptableObject.CreateInstance<RunDescription>();
             for (var i = 0; i < 5; i++) d.Places.Add(new PlaceInfo { Name = "К" + i, BuyoutPrice = 10, Act = 1 });
             var path = Path.Combine(Application.temporaryCachePath, "map_test_run.json");
-            var mech = new RunMechanic(d, new RunSaveStore(path), new Seeds());
+            var store = new RunSaveStore(path);
+            store.Delete(); // the main file, its copy (.bak) and a cut write: a leftover copy would load a finished run
+            var mech = new RunMechanic(d, store, new Seeds());
             mech.LoadOrNew();
             var steps = MapMechanic.Steps(mech.Run.Map);
             Assert.AreEqual(4, steps, "3 cafes in the middle take ceil(3/2) = 2 steps at most: 1 + 2 + 1");
@@ -101,7 +103,7 @@ namespace Tests.EditMode
             Assert.IsTrue(mech.IsRunComplete);
             Assert.AreEqual(4, mech.Run.PlaceIndex, "the final cafe");
             Assert.AreEqual(steps, mech.Run.Path.Select(n => mech.Run.Map[n].Step).Distinct().Count(), "one cafe a step");
-            File.Delete(path);
+            store.Delete();
             Object.DestroyImmediate(d);
         }
 

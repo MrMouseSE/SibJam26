@@ -104,6 +104,7 @@ namespace CounterScripts
             var ticket = new StringBuilder(drink.IsAsOrdered
                 ? AdditiveMechanic.OrderName(_run.Additives, drink.Recipe, drink.OrderedAdditive)
                 : $"{drink.Recipe.Name} вместо «{AdditiveMechanic.OrderName(_run.Additives, drink.Order, drink.OrderedAdditive)}»");
+            if (guest.Lesson != null) ticket.Insert(0, TutorialScripts.TutorialMechanic.Hint(guest.Lesson, drink, _run.Pantry) + "\n\n"); // the tutorial
             if (PantryMechanic.MilkTicket(_run.Pantry, drink, stock) is { } milk) ticket.Append('\n').Append(milk); // the carton asked for
             foreach (var step in drink.Recipe.Steps)
             {

@@ -46,6 +46,9 @@ namespace RunScripts
         public LatteArtSettings LatteArt = new();
         public PourMilkSettings PourMilk = new();
         public PantrySettings Pantry = new();
+
+        /// <summary>The tutorial shift, a playtest scenario (off by default).</summary>
+        public TutorialScripts.TutorialSettings Tutorial = new();
         public ServeSettings Serve = new();
         public ShopSettings Shop = new();
         public RegularsSettings Regulars = new();

@@ -6,6 +6,7 @@ using RegularsScripts;
 using RunScripts;
 using StationScripts.AdditiveScripts;
 using StationScripts.PantryScripts;
+using TutorialScripts;
 
 namespace QueueScripts
 {
@@ -28,14 +29,25 @@ namespace QueueScripts
         {
             RegularsMechanic.PlanDay(_run, _state(), day, place.Random);
             JoinRegulars(day, place);
+            if (TutorialMechanic.IsTutorialDay(_run.Tutorial, _state(), place)) // a playtest scenario: lesson guests first
+            {
+                day.Lessons.AddRange(_run.Tutorial.Lessons);
+                NextLesson(day);
+                return;
+            }
+
             for (var i = 0; i < _run.Queue.GuestsAtOpen; i++) Arrive(day, place);
         }
+
+        private void NextLesson(DayState day) =>
+            TutorialMechanic.NextGuest(_run.Tutorial, day, _run.Menu, _run.Guests[0], _run.Pantry);
 
         /// <summary>One tick for the line; returns the guests who left this tick.</summary>
         public List<Guest> Tick(DayState day, PlaceState place)
         {
             foreach (var guest in day.Queue)
             {
+                if (guest.Lesson != null) continue; // a lesson guest waits as long as the lesson takes
                 guest.Patience--;
                 if (guest.Card == null) guest.Expectation += _run.Queue.ExpectationPerTick; // a regular does not grow impatient
             }
@@ -50,6 +62,13 @@ namespace QueueScripts
             {
                 day.Queue.Remove(guest);
                 _hype.OnGuestLeft(place);
+            }
+
+            if (TutorialMechanic.InLesson(day)) // the tutorial: the next lesson guest, no strangers, no random drawn
+            {
+                NextLesson(day);
+                _hype.OnTick(place, day.Queue.Count);
+                return left;
             }
 
             var rate = _hype.Band(place.Hype).ArrivalsPerTick * place.Difficulty.GuestFlow;

@@ -22,6 +22,9 @@ namespace QueueScripts
         /// <summary>The milk asked for (index in PantrySettings.Milks), PantryMechanic.AnyMilk for no preference.</summary>
         public int Milk = StationScripts.PantryScripts.PantryMechanic.AnyMilk;
 
+        /// <summary>The tutorial lesson this guest plays; null for everyone else.</summary>
+        public TutorialScripts.TutorialLesson Lesson;
+
         public Guest(GuestTypeInfo type, DrinkRecipe order, string sprite, int patience, float expectation,
             GuestCardState card = null)
         {

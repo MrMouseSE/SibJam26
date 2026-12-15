@@ -24,6 +24,9 @@ namespace RunScripts
         /// <summary>The guest last taken to the counter (until the next one is taken).</summary>
         public Guest AtCounter;
 
+        /// <summary>The tutorial guests still to come today (TutorialScripts); empty on a normal day.</summary>
+        public readonly List<TutorialScripts.TutorialLesson> Lessons = new();
+
         /// <summary>Invitations for tomorrow given this shift (RegularsSettings.InvitesPerShift).</summary>
         public int InvitesUsed;
 

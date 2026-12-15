@@ -170,6 +170,34 @@ namespace DataValidator.Tests
             Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("PeakStart < PeakEnd")));
         }
 
+        [Test]
+        public void Tutorial_TheDefaultScript_IsValid_ABrokenLessonIsNamed()
+        {
+            var menu = new List<DrinkRecipe>
+            {
+                new() { Name = "Эспрессо", Starter = true, Steps = { StationId.TakeCoffee, StationId.Serve } },
+                new() { Name = "Американо", Starter = true, Steps = { StationId.TakeCoffee, StationId.AddHotWater, StationId.Serve } },
+                new() { Name = "Капучино", Starter = true, Steps = { StationId.TakeCoffee, StationId.TakeMilk, StationId.Serve } },
+                new() { Name = "Ристретто", Steps = { StationId.TakeCoffee, StationId.Serve } },
+            };
+            var pantry = new StationScripts.PantryScripts.PantrySettings();
+            var guests = new List<QueueScripts.GuestTypeInfo> { new() { Name = "Студент", Sprites = { "s" } } };
+            var t = new TutorialScripts.TutorialSettings { Enabled = true };
+            CollectionAssert.IsEmpty(RunDataValidator.TutorialErrors(t, menu, pantry, guests).ToList());
+
+            t.Lessons.Add(new TutorialScripts.TutorialLesson { Recipe = "Ристретто" });
+            t.Lessons.Add(new TutorialScripts.TutorialLesson { Recipe = "Эспрессо", Milk = "овсяное" });
+            t.Lessons.Add(new TutorialScripts.TutorialLesson { Recipe = "Капучино", Milk = "козье" });
+            t.Lessons.Add(new TutorialScripts.TutorialLesson { Recipe = "Раф" });
+            var errors = RunDataValidator.TutorialErrors(t, menu, pantry, guests).ToList();
+
+            Assert.AreEqual(4, errors.Count, string.Join("\n", errors));
+            StringAssert.Contains("not a starter", errors[0]);
+            StringAssert.Contains("asks for milk, the recipe has none", errors[1]);
+            StringAssert.Contains("no milk «козье»", errors[2]);
+            StringAssert.Contains("no such recipe", errors[3]);
+        }
+
         [TestCase(-0.2f, 0f, true)]   // the ristretto
         [TestCase(0.1f, 0f, true)]    // the lungo
         [TestCase(0f, 22f, true)]     // the doppio

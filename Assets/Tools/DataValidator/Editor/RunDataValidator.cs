@@ -37,6 +37,7 @@ namespace DataValidator
             ValidateRecipes(run, errors);
             ValidateMap(run, errors);
             ValidateHype(run, errors);
+            errors.AddRange(TutorialErrors(run.Tutorial, run.Menu, run.Pantry, run.Guests));
 
             var q = run.Queue;
             if (q.MaxLength < 1) errors.Add("Queue.MaxLength must be >= 1");
@@ -370,6 +371,31 @@ namespace DataValidator
             if (r.Dose < 0f) yield return $"{where}: Dose must be >= 0 (0 — the grinder's TargetDose)";
             else if (r.Dose > 0f && (r.Dose - g.DosePerfect < e.EmptyShotDose || r.Dose + g.DosePerfect > g.MaxDose))
                 yield return $"{where}: Dose {r.Dose} g needs EmptyShotDose <= Dose ± DosePerfect <= MaxDose";
+        }
+
+        /// <summary>
+        /// The tutorial shift (plan task 16): every lesson orders a starter of the menu (open on the first day), its milk
+        /// is a carton of the fridge and goes into a milk drink; the lesson guest is the first guest type, with a sprite.
+        /// Checked even while the scenario is off, so switching it on never breaks Play Mode.
+        /// </summary>
+        public static IEnumerable<string> TutorialErrors(TutorialScripts.TutorialSettings t, List<DrinkRecipe> menu,
+            StationScripts.PantryScripts.PantrySettings pantry, List<QueueScripts.GuestTypeInfo> guests)
+        {
+            if (t.Patience < 1) yield return "Tutorial.Patience must be >= 1";
+            if (t.Enabled && t.Lessons.Count == 0) yield return "Tutorial is enabled, but has no lessons";
+            if (t.Lessons.Count > 0 && (guests.Count == 0 || guests[0].Sprites.Count == 0))
+                yield return "Tutorial: the lesson guest is Guests[0], it needs a sprite";
+            for (var i = 0; i < t.Lessons.Count; i++)
+            {
+                var l = t.Lessons[i];
+                var where = $"Tutorial.Lessons[{i}] «{l.Recipe}»";
+                var recipe = menu.FirstOrDefault(m => m.Name == l.Recipe);
+                if (recipe == null) yield return $"{where}: no such recipe in Menu";
+                else if (!recipe.Starter) yield return $"{where}: not a starter — closed on the first day";
+                if (string.IsNullOrEmpty(l.Milk)) continue;
+                if (pantry.Milks.All(m => m.Name != l.Milk)) yield return $"{where}: no milk «{l.Milk}» in Pantry.Milks";
+                if (recipe != null && !recipe.Steps.Contains(StationId.TakeMilk)) yield return $"{where}: asks for milk, the recipe has none";
+            }
         }
 
         private static void ValidateMenu(RunDescription run, List<string> errors)

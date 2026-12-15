@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using HypeScripts;
 using RegularsScripts;
 using RunScripts;
@@ -28,14 +30,34 @@ namespace QueueScripts
         }
 
         /// <summary>
+        /// The lines the serve adds before the guest judges, already known while the drink is made: a regular's perk plus
+        /// and the milk asked for (right, or the penalty once the carton is poured). Settle adds exactly these.
+        /// </summary>
+        public static List<ReceiptLine> KnownLines(RunDescription run, Guest guest, DrinkInProgress drink)
+        {
+            var lines = new List<ReceiptLine>();
+            var perk = guest.Card != null ? RegularsMechanic.Perk(run, guest.Card) : null;
+            if (perk != null && perk.Plus != 0f) lines.Add(ReceiptLine.Add($"{guest.Card.Name}: {perk.Text}", perk.Plus));
+            if (PantryMechanic.MilkLine(run.Pantry, drink) is { } milk) lines.Add(milk); // the asked milk, or why not
+            return lines;
+        }
+
+        /// <summary>
+        /// The quality the guest will judge, spending nothing and leaving the receipt alone (follow-up audit 2026-12-15
+        /// § 24): the receipt so far, the known lines, and the lines of a serve being planned (the saucer, the additive, a
+        /// compliment). The ticket shows it, the bot decides with it; Settle judges the same number.
+        /// </summary>
+        public static float Forecast(RunDescription run, Guest guest, DrinkInProgress drink, IEnumerable<ReceiptLine> planned = null) =>
+            Quality(drink) + KnownLines(run, guest, drink).Sum(l => l.Plus) + (planned?.Sum(l => l.Plus) ?? 0f);
+
+        /// <summary>
         /// Perk, tip and hype lines on the receipt, hype change. Returns true if the guest is satisfied.
         /// A regular's perk plus counts to the quality; its multiplier and hype apply when satisfied.
         /// </summary>
         public bool Settle(Guest guest, DrinkInProgress drink, PlaceState place)
         {
             var perk = guest.Card != null ? RegularsMechanic.Perk(_run, guest.Card) : null;
-            if (perk != null && perk.Plus != 0f) drink.Receipt.Lines.Add(ReceiptLine.Add($"{guest.Card.Name}: {perk.Text}", perk.Plus));
-            if (PantryMechanic.MilkLine(_run.Pantry, drink) is { } milk) drink.Receipt.Lines.Add(milk); // the asked milk, or why not
+            drink.Receipt.Lines.AddRange(KnownLines(_run, guest, drink)); // once: the forecast only reads them
             var quality = Quality(drink);
             var band = _hype.Band(place.Hype);
             // not what was ordered, or a defect left in the cup: never satisfied (no tip, stamp, card or hype gain)

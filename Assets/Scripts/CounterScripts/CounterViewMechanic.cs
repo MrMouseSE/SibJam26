@@ -122,7 +122,8 @@ namespace CounterScripts
                 ticket.Append("\n\nБрак: ").Append(string.Join(", ", drink.Defects.Select(DrinkDefects.Text)))
                     .Append(" — выбросьте и переделайте");
 
-            ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");
+            // the forecast: with the regular's plus and the milk penalty already known (follow-up audit § 24)
+            ticket.Append("\n\n").Append($"Качество {ServeMechanic.Forecast(_run, guest, drink):0} / ожидание {guest.Expectation:0}");
             if (guest.Card != null) ticket.Append("\n★ ").Append(RegularsMechanic.Describe(guest.Card));
             View.Ticket.text = ticket.ToString();
         }

@@ -266,5 +266,28 @@ namespace Tests.EditMode
             Assert.AreEqual(1, clock.Day.GuestsLeft);
             Assert.AreEqual(2, clock.Day.TicksLeft);
         }
+
+        // Follow-up audit 2026-12-15 § 24: the ticket showed the receipt so far; the milk penalty known since the carton was
+        // poured and a regular's plus entered only at the serve — the forecast and the judgement differed.
+        [Test]
+        public void TheForecast_IsWhatTheGuestJudges_TheMilkPenaltyOnce()
+        {
+            var latte = new DrinkRecipe { Name = "Латте", BasePrice = 10, Steps = { StationId.TakeMilk, StationId.Serve } };
+            var guest = new Guest(_run.Guests[0], latte, "A", 3, 0f) { Milk = 1 };
+            var drink = new DrinkInProgress(latte, guest.Additive, guest.Milk);
+            var step = new StationResult();
+            step.Lines.Add(ReceiptLine.Add("Кофе", 18f));
+            drink.Apply(StationId.Serve, step);
+            drink.Apply(StationId.TakeMilk, StationScripts.PantryScripts.PantryMechanic.TakeMilk(_run.Pantry.Milks[0], 0)); // not the oat
+
+            var forecast = ServeMechanic.Forecast(_run, guest, drink);
+            Assert.AreEqual(ServeMechanic.Quality(drink) - _run.Pantry.WrongMilkPenalty, forecast, 1e-4f, "the penalty is known before the serve");
+            Assert.AreEqual(forecast, ServeMechanic.Forecast(_run, guest, drink), 1e-4f, "the forecast spends nothing");
+
+            guest.Expectation = forecast + 0.5f; // just short: the guest judges the forecast, not more
+            Assert.IsFalse(_serving.Settle(guest, drink, NewPlace()));
+            Assert.AreEqual(1, drink.Receipt.Lines.Count(l => l.Plus == -_run.Pantry.WrongMilkPenalty), "the penalty once");
+            Assert.AreEqual(forecast, ServeMechanic.Quality(drink), 1e-4f);
+        }
     }
 }

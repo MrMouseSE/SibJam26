@@ -430,25 +430,17 @@ namespace BalanceSimulator
                     else if (step == StationId.Serve)
                     {
                         // the bot serves perfectly (center, spoon); only Greedy treats the guest with a compliment when it is short
-                        var compliment = Compliment.None;
                         var accuracy = SaucerSpread > 0f ? PresentationMechanic.Accuracy(botRandom.Value() * SaucerSpread, 1f) : 1f; // the control draws nothing
-                        if (bot is BotStrategy.Greedy or BotStrategy.GreedyOracle)
-                        {
-                            var quality = ServeMechanic.Quality(drink)
-                                          + PresentationMechanic.Evaluate(run.Serve, accuracy, true, Compliment.None).Lines.Sum(l => l.Plus);
-                            if (quality < guest.Expectation)
-                            {
-                                if (stock.Cookies > 0 && quality + run.Serve.CookiePlus >= guest.Expectation) compliment = Compliment.Cookie;
-                                else if (stock.Chocolates > 0 && quality + run.Serve.ChocolatePlus >= guest.Expectation) compliment = Compliment.Chocolate;
-                            }
-                        }
+                        // every bot adds the additive the guest asked for while there is some (AutoServeStation.BotAdditive)
+                        var added = AutoServeStation.BotAdditive(stock, drink);
+                        var compliment = bot is BotStrategy.Greedy or BotStrategy.GreedyOracle
+                            ? BotCompliment(run, guest, drink, accuracy, added, stock)
+                            : Compliment.None;
 
                         if (compliment == Compliment.Cookie) PantryMechanic.Consume(stock, DragItemKind.Cookie, 0);
                         else if (compliment == Compliment.Chocolate) PantryMechanic.Consume(stock, DragItemKind.Chocolate, 0);
                         stepResult = PresentationMechanic.Evaluate(run.Serve, accuracy, true, compliment);
 
-                        // every bot adds the additive the guest asked for while there is some (AutoServeStation.BotAdditive)
-                        var added = AutoServeStation.BotAdditive(stock, drink);
                         if (added != AdditiveMechanic.None)
                         {
                             PantryMechanic.Consume(stock, DragItemKind.Additive, added);
@@ -517,6 +509,24 @@ namespace BalanceSimulator
 
             stats.SentHome += queue.Close(day); // like CoffeeGameFlow.Shift: closing time, the rest of the line goes home
             stats.EndStreak(); // a stretch of the top band ends with the shift
+        }
+
+        /// <summary>
+        /// Greedy's compliment (follow-up audit 2026-12-15 § 24): the forecast of the whole serve — the saucer, the additive
+        /// about to be added, a regular's plus, the milk penalty — against the expectation; the cheapest compliment that
+        /// closes the gap, none when the guest is satisfied without one or can never be (water, a defect).
+        /// </summary>
+        public static Compliment BotCompliment(RunDescription run, Guest guest, DrinkInProgress drink, float accuracy, int additive,
+            PantryStock stock)
+        {
+            if (!drink.IsAsOrdered || drink.HasDefect) return Compliment.None; // a cookie does not fix a defect
+            var planned = PresentationMechanic.Evaluate(run.Serve, accuracy, true, Compliment.None);
+            AdditiveMechanic.AddTo(planned, run.Additives, drink, additive);
+            var quality = ServeMechanic.Forecast(run, guest, drink, planned.Lines);
+            if (quality >= guest.Expectation) return Compliment.None;
+            if (stock.Cookies > 0 && quality + run.Serve.CookiePlus >= guest.Expectation) return Compliment.Cookie;
+            if (stock.Chocolates > 0 && quality + run.Serve.ChocolatePlus >= guest.Expectation) return Compliment.Chocolate;
+            return Compliment.None;
         }
 
         private static void PassTick(int ticks, HypeMechanic hype, QueueMechanic queue, ActionClock clock,

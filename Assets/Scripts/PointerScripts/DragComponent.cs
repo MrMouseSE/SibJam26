@@ -25,5 +25,12 @@ namespace PointerScripts
         /// <summary>Sorting order of the grabbed item at the moment of the grab (close-ups lift renderers).</summary>
         public int GrabbedOrder;
         public float Tilt;
+
+        /// <summary>
+        /// What the running station waits for: an item of this kind on this slot (null: nothing). Diagnostics only
+        /// (FlowNotes.Watch); set by PortafilterMechanic.TryPlace and the serve station, cleared by the flow after a step.
+        /// </summary>
+        public DragItemKind? ExpectedKind;
+        public ControlId ExpectedSlot;
     }
 }

@@ -15,6 +15,18 @@ namespace GameFlowScripts
         private readonly Queue<string> _history = new Queue<string>();
         private bool _hasStage;
 
+        /// <summary>Diagnostic lines of the current stage (station, what it waits for, stock, last refusal).</summary>
+        public readonly FlowNotes Notes;
+
+        public StageTracker(FlowNotes notes)
+        {
+            Notes = notes;
+        }
+
+        public StageTracker() : this(new FlowNotes(m => Debug.Log(m)))
+        {
+        }
+
         public GameStates CurrentStage { get; private set; }
         public float StageStartTime { get; private set; }
         public IReadOnlyCollection<string> History => _history;
@@ -34,6 +46,7 @@ namespace GameFlowScripts
                 Debug.Log($"[Flow] {stage}");
             }
 
+            Notes.Clear(); // a new stage: nothing of the previous one stays
             _hasStage = true;
             CurrentStage = stage;
             StageStartTime = now;
@@ -42,7 +55,9 @@ namespace GameFlowScripts
         /// <summary>Crash report context: current stage, time in it and recent stages.</summary>
         public string Describe()
         {
-            return $"Stage: {CurrentStage} ({Time.realtimeSinceStartup - StageStartTime:F1}s). Recent stages: {string.Join("; ", _history)}";
+            var notes = string.Join("; ", Notes.Lines());
+            return $"Stage: {CurrentStage} ({Time.realtimeSinceStartup - StageStartTime:F1}s)" +
+                   (notes.Length == 0 ? "" : $" [{notes}]") + $". Recent stages: {string.Join("; ", _history)}";
         }
     }
 }

@@ -46,6 +46,7 @@ namespace StateDebugger
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             EditorGUILayout.LabelField("Stage", $"{flow.Stages.CurrentStage} ({Time.realtimeSinceStartup - flow.Stages.StageStartTime:F1}s)");
+            foreach (var note in flow.Stages.Notes.Lines()) EditorGUILayout.LabelField("   " + note);
             EditorGUILayout.LabelField("History");
             foreach (var h in flow.Stages.History.Reverse().Take(15)) EditorGUILayout.LabelField("   " + h);
 

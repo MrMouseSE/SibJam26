@@ -71,6 +71,9 @@ namespace GameStartupScripts
         public readonly MapViewComponent MapView = new();
         public readonly CounterSoundComponent CounterSound = new();
 
+        /// <summary>Diagnostics of the current stage: written by the flow, the counter feedback and the runner (Watch).</summary>
+        public readonly FlowNotes Notes = new(m => UnityEngine.Debug.Log(m));
+
         // ── Mechanics ─────────────────────────────────────────────────────────────────
         public readonly GameCameraMechanic CameraMechanic;
         public readonly StartGameMechanic StartGameMechanic;
@@ -166,7 +169,8 @@ namespace GameStartupScripts
                 Stations[id] = new TrashStation(id, Clock, DragMechanic, EspressoToolsMechanic, FocusMechanic, run.TrashTicks);
             Stations[StationId.Refuse] = new RefuseStation(Clock, FocusMechanic, run.RefuseTicks);
             OrderStation = new ClickOrderStation(Pointer, Clock);
-            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic, CounterViewMechanic,
+            Counter = new ClickCounterInput(Pointer, Clock, DragMechanic, Stations, FocusMechanic,
+                new NotedCounterFeedback(CounterViewMechanic, Notes),
                 () => RunMechanic.Place.Stock, run.AddToCup);
             ShopInput = new ClickShopInput(Pointer, Clock, run);
             CardInput = new ClickCardInput(Pointer, Clock);

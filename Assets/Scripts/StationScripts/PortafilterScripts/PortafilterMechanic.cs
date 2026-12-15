@@ -18,9 +18,11 @@ namespace StationScripts.PortafilterScripts
             {
                 item = drop.Item;
                 drag.Claim();
+                drag.Expect(null);
                 return true;
             }
 
+            drag.Expect(kind, slot); // the diagnostics see what the station waits for
             item = null;
             return false;
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using PointerScripts;
 using StationScripts.AddToCupScripts;
 using StationScripts.AdditiveScripts;
@@ -117,6 +118,21 @@ namespace StationScripts.PantryScripts
             if (!HasFor(stock, drink, StationId.TakeMilk, stock.Milks)) missing.Add("молоко");
             if (!HasCupIngredient(stock, drink)) missing.Add(cupIngredients.Items[drink.Recipe.Ingredient].Name);
             return missing;
+        }
+
+        /// <summary>
+        /// Diagnostics: the portions left of what the order still needs («кофе 12, молоко 0, мороженое 3»); null when it
+        /// needs nothing more from the stock.
+        /// </summary>
+        public static string StockLine(PantryStock stock, DrinkInProgress drink, AddToCupSettings cupIngredients)
+        {
+            var parts = new List<string>();
+            bool Needs(StationId step) => drink.Recipe.Steps.Contains(step) && !drink.Done.Contains(step);
+            if (Needs(StationId.TakeCoffee)) parts.Add($"кофе {stock.Jars.Sum()}");
+            if (Needs(StationId.TakeMilk)) parts.Add($"молоко {stock.Milks.Sum()}");
+            if (Needs(StationId.AddToCup))
+                parts.Add($"{cupIngredients.Items[drink.Recipe.Ingredient].Name} {stock.CupIngredients[drink.Recipe.Ingredient]}");
+            return parts.Count == 0 ? null : string.Join(", ", parts);
         }
 
         private static bool HasFor(PantryStock stock, DrinkInProgress drink, StationId step, IReadOnlyList<int> portions) =>

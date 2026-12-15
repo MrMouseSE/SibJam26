@@ -60,6 +60,7 @@ namespace GameStartupScripts
                 _context.DragMechanic.Tick();
                 _context.ShopViewMechanic.Tick(deltaTime); // interface: the tooltip of the hovered shop lot
                 _context.Clock.Tick(deltaTime);
+                _context.Notes.Watch(_context.Drag); // diagnostics: what the station waits for, logged once per change
             }
             catch (Exception exception)
             {

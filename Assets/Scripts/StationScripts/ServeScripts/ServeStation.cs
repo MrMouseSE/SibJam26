@@ -59,6 +59,8 @@ namespace StationScripts.ServeScripts
             var handedOver = false;
             while (!handedOver)
             {
+                _drag.Expect(!saucerOn ? DragItemKind.Saucer : !cupOn ? DragItemKind.Cup : DragItemKind.Saucer,
+                    cupOn ? ControlId.ServeGuest : ControlId.ServeTray); // diagnostics: what the panel waits for
                 await _clock.NextFrame(ct);
                 var drop = _drag.Component.Drop;
                 if (drop == null || drop.Target == null || drop.Target.Kind != ClickTargetKind.Control) continue;
@@ -132,6 +134,7 @@ namespace StationScripts.ServeScripts
                 }
             }
 
+            _drag.Expect(null);
             if (compliment == Compliment.Cookie) PantryMechanic.Consume(stock, DragItemKind.Cookie, 0);
             else if (compliment == Compliment.Chocolate) PantryMechanic.Consume(stock, DragItemKind.Chocolate, 0);
             if (added != AdditiveMechanic.None) PantryMechanic.Consume(stock, DragItemKind.Additive, added);

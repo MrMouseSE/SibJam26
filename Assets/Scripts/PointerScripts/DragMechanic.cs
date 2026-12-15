@@ -41,6 +41,13 @@ namespace PointerScripts
         /// <summary>Neither animated by a station nor out of stock.</summary>
         public static bool CanGrab(DragItem item) => !item.Locked && !item.Empty;
 
+        /// <summary>What the running station waits for (diagnostics only); null — nothing.</summary>
+        public void Expect(DragItemKind? kind, ControlId slot = default)
+        {
+            Component.ExpectedKind = kind;
+            Component.ExpectedSlot = slot;
+        }
+
         /// <summary>The game accepted the drop: the item is locked for a station animation.</summary>
         public void Claim()
         {

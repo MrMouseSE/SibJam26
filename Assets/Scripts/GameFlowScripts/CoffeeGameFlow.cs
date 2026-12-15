@@ -10,6 +10,7 @@ using RegularsScripts;
 using RunScreenScripts;
 using ShopScripts;
 using StationScripts;
+using StationScripts.PantryScripts;
 
 namespace GameFlowScripts
 {
@@ -22,11 +23,12 @@ namespace GameFlowScripts
     {
         private readonly GameContext _game;
 
-        public readonly StageTracker Stages = new StageTracker();
+        public readonly StageTracker Stages;
 
         public CoffeeGameFlow(GameContext game)
         {
             _game = game;
+            Stages = new StageTracker(game.Notes);
         }
 
         public async UniTask Run(CancellationToken ct)
@@ -192,6 +194,10 @@ namespace GameFlowScripts
                 _game.Hype.Band(run.Place.Hype));
         }
 
+        /// <summary>Diagnostics: what the order still needs from the stock (written once per change).</summary>
+        private void NoteStock(DrinkInProgress drink) =>
+            _game.Notes.Set(FlowNote.Stock, PantryMechanic.StockLine(_game.RunMechanic.Place.Stock, drink, _game.Run.AddToCup));
+
         /// <summary>Choose a guest, then the player's actions at the counter until the drink is served; every action costs ticks.</summary>
         private async UniTask ServeGuest(CancellationToken ct)
         {
@@ -210,16 +216,21 @@ namespace GameFlowScripts
             _game.PantryViewMechanic.ShowDrink(drink);
 
             Stages.Stage(GameStates.Prepare);
+            NoteStock(drink);
             while (!drink.IsFinished)
             {
                 var station = await _game.Counter.NextAction(drink, ct);   // the player clicks a tool, drops an item, throws one away or refuses
+                _game.Notes.Set(FlowNote.Station, StationTitles.Title(station.Id));
                 var result = await station.Use(drink, ct);                   // the mini-game; coffee and milk spend the stock
+                _game.Notes.Set(FlowNote.Station, null);
+                _game.DragMechanic.Expect(null);                             // the step is over: it waits for nothing
                 EquipmentMechanic.AddTo(result, _game.Run.Equipment, run.Place, station.Id); // the cafe's equipment adds to its step
                 PassTicks(result.Ticks);
                 drink.Apply(station.Id, result);                             // water instead: the cup is poured out; the bin undoes steps
                 _game.CounterViewMechanic.ShowDrink(drink, guest, run.Place.Stock);
                 _game.PantryViewMechanic.ShowDrink(drink);
                 _game.PantryViewMechanic.ShowStock(run.Place.Stock);
+                NoteStock(drink);
             }
 
             if (drink.IsRefused)

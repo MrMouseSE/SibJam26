@@ -123,6 +123,25 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void Missing_NamesWhatTheDrinkStillNeeds_ForTheTicket()
+        {
+            var cup = new AddToCupSettings { Items = { new CupIngredientDescription { Name = "мороженое" } } };
+            var glace = new DrinkRecipe
+            {
+                Name = "Гляссе", Steps = { StationId.TakeCoffee, StationId.Grind, StationId.Extract, StationId.AddToCup, StationId.Serve }
+            };
+            var stock = NewStock(jar: 1, milk: 0);
+            stock.CupIngredients.Add(0);
+
+            CollectionAssert.AreEqual(new[] { "мороженое" }, PantryMechanic.Missing(stock, new DrinkInProgress(glace), cup),
+                "no milk in the glace: only the ice cream is missing");
+            CollectionAssert.AreEqual(new[] { "молоко" }, PantryMechanic.Missing(stock, new DrinkInProgress(Latte()), cup));
+
+            stock.CupIngredients[0] = 1;
+            CollectionAssert.IsEmpty(PantryMechanic.Missing(stock, new DrinkInProgress(glace), cup));
+        }
+
+        [Test]
         public void Water_AtHandMidDrink_PoursTheCupOut()
         {
             var drink = new DrinkInProgress(Latte());

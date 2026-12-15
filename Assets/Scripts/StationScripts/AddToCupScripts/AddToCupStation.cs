@@ -44,7 +44,9 @@ namespace StationScripts.AddToCupScripts
             _place = place;
         }
 
-        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
+        /// <summary>The step is due and the recipe's ingredient has a portion: an empty one never takes the cup (Audit 2026-12-15 § 1).</summary>
+        public bool CanUse(DrinkInProgress drink) =>
+            StationRules.CanDo(drink, Id) && PantryMechanic.HasCupIngredient(_place().Stock, drink);
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {

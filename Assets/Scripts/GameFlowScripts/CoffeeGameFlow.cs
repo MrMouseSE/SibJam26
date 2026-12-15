@@ -197,7 +197,7 @@ namespace GameFlowScripts
             _game.EspressoToolsMechanic.ResetForDrink(guest.Order); // every drink starts with the tools in place
             _game.CounterViewMechanic.ShowGuestAtCounter(guest);
             PassTicks(1);
-            _game.CounterViewMechanic.ShowDrink(drink, guest);
+            _game.CounterViewMechanic.ShowDrink(drink, guest, run.Place.Stock);
             _game.PantryViewMechanic.ShowDrink(drink);
 
             Stages.Stage(GameStates.Prepare);
@@ -208,7 +208,7 @@ namespace GameFlowScripts
                 EquipmentMechanic.AddTo(result, _game.Run.Equipment, run.Place, station.Id); // the cafe's equipment adds to its step
                 PassTicks(result.Ticks);
                 drink.Apply(station.Id, result);                             // water instead: the cup is poured out; the bin undoes steps
-                _game.CounterViewMechanic.ShowDrink(drink, guest);
+                _game.CounterViewMechanic.ShowDrink(drink, guest, run.Place.Stock);
                 _game.PantryViewMechanic.ShowDrink(drink);
                 _game.PantryViewMechanic.ShowStock(run.Place.Stock);
             }

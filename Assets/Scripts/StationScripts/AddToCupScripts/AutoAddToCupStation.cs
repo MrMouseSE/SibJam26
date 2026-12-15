@@ -24,7 +24,8 @@ namespace StationScripts.AddToCupScripts
             _place = place;
         }
 
-        public bool CanUse(DrinkInProgress drink) => StationRules.CanDo(drink, Id);
+        public bool CanUse(DrinkInProgress drink) =>
+            StationRules.CanDo(drink, Id) && PantryMechanic.HasCupIngredient(_place().Stock, drink);
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {

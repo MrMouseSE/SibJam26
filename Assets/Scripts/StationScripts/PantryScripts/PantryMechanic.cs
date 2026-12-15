@@ -99,8 +99,25 @@ namespace StationScripts.PantryScripts
         /// </summary>
         public static bool CanFinish(PantryStock stock, DrinkInProgress drink) =>
             HasFor(stock, drink, StationId.TakeCoffee, stock.Jars) && HasFor(stock, drink, StationId.TakeMilk, stock.Milks)
-            && (!drink.Recipe.Steps.Contains(StationId.AddToCup) || drink.Done.Contains(StationId.AddToCup)
-                || stock.CupIngredients[drink.Recipe.Ingredient] > 0);
+            && HasCupIngredient(stock, drink);
+
+        /// <summary>
+        /// The recipe's own cup ingredient has a portion for its AddToCup step (true when the step is done or not in the
+        /// recipe). The one check for the manual input (AddToCupStation.CanUse, before the cup is claimed) and CanFinish.
+        /// </summary>
+        public static bool HasCupIngredient(PantryStock stock, DrinkInProgress drink) =>
+            !drink.Recipe.Steps.Contains(StationId.AddToCup) || drink.Done.Contains(StationId.AddToCup)
+            || stock.CupIngredients[drink.Recipe.Ingredient] > 0;
+
+        /// <summary>What the drink still needs and the stock has run out of, for the ticket: «кофе», «молоко», the ingredient.</summary>
+        public static List<string> Missing(PantryStock stock, DrinkInProgress drink, AddToCupSettings cupIngredients)
+        {
+            var missing = new List<string>();
+            if (!HasFor(stock, drink, StationId.TakeCoffee, stock.Jars)) missing.Add("кофе");
+            if (!HasFor(stock, drink, StationId.TakeMilk, stock.Milks)) missing.Add("молоко");
+            if (!HasCupIngredient(stock, drink)) missing.Add(cupIngredients.Items[drink.Recipe.Ingredient].Name);
+            return missing;
+        }
 
         private static bool HasFor(PantryStock stock, DrinkInProgress drink, StationId step, IReadOnlyList<int> portions) =>
             !drink.Recipe.Steps.Contains(step) || drink.Done.Contains(step) || PickAvailable(portions, 0) >= 0;

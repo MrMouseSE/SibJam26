@@ -307,6 +307,18 @@
 холодильнике держал бы смену вечно. Заложено до бага: станция «Вода» доступна всегда до подачи, гость с водой
 разочарован, но обслужен.
 
+Аудит 2026-12-15, § 1: «Добавить в чашку» при нулевом запасе ингредиента рецепта. `AddToCupStation.CanUse` проверял
+только порядок шагов, `ClickCounterInput` захватывал чашку, станция ждала скрытый в крупном плане предмет, а вода и
+отказ обрабатываются только после возврата из `Use` — смена висела. Автоигра и симулятор заранее проверяют
+`CanFinish` и наливают воду, поэтому их проход тупик не ловил. Исправлено: одна проверка конкретной порции
+`PantryMechanic.HasCupIngredient` — в `CanUse` (до `DragMechanic.Claim`) и в `CanFinish`; талон называет, что
+закончилось (`PantryMechanic.Missing`). Тесты: `ClickCounter_CupOnEmptyIngredient_CupStaysFree_WaterAndRefuseStillWork`,
+`OnePortion_TheStepSpendsExactlyOne`, `HasCupIngredient_OnlyTheRecipesOwnPortionCounts` (`AddToCupTests.cs`),
+`Missing_NamesWhatTheDrinkStillNeeds_ForTheTicket` (`StockTests.cs`).
+
+**Урок для чек-листа.** Условие входа в станцию (`CanUse`) должно включать все ресурсы, без которых станция не
+выйдет из своего цикла ожидания; проверка «можно ли закончить напиток» у бота не заменяет её для ручного ввода.
+
 ## 14. Занятость без освобождения
 
 **Что искать**

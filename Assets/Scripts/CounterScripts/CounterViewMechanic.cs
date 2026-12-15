@@ -7,6 +7,7 @@ using RegularsScripts;
 using RunScripts;
 using StationScripts;
 using StationScripts.AdditiveScripts;
+using StationScripts.PantryScripts;
 using UnityEngine;
 
 namespace CounterScripts
@@ -89,7 +90,8 @@ namespace CounterScripts
             View.CustomerPrompt.SetActive(false);
         }
 
-        public void ShowDrink(DrinkInProgress drink, Guest guest)
+        /// <summary>The ticket of the drink; what the stock has run out of is named, the station that needs it stays dim.</summary>
+        public void ShowDrink(DrinkInProgress drink, Guest guest, PantryStock stock)
         {
             View.Receipt.text = string.Empty;
             var ticket = new StringBuilder(drink.IsAsOrdered
@@ -100,6 +102,10 @@ namespace CounterScripts
                 ticket.Append('\n').Append(drink.Done.Contains(step) ? "✓ " : "• ").Append(StationTitles.Title(step));
             }
 
+            var missing = PantryMechanic.Missing(stock, drink, _run.AddToCup);
+            if (missing.Count > 0)
+                ticket.Append("\n\nЗакончилось: ").Append(string.Join(", ", missing)).Append(" — налейте воду или откажите");
+
             ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");
             if (guest.Card != null) ticket.Append("\n★ ").Append(RegularsMechanic.Describe(guest.Card));
             View.Ticket.text = ticket.ToString();
@@ -108,7 +114,9 @@ namespace CounterScripts
                 var id = station.Station;
                 if (id == StationId.LatteArt) id = CarryRules.LatteSpotStep(drink); // the latte art spot is also the pour and the add-to-cup spot
                 if (drink.Done.Contains(id)) station.Body.color = new Color(0.55f, 0.55f, 0.55f, 1f);
-                else if (drink.Recipe.Steps.Contains(id) || AlwaysAtHand(id)) station.Body.color = Color.white;
+                else if (AlwaysAtHand(id) || (drink.Recipe.Steps.Contains(id)
+                             && (id != StationId.AddToCup || PantryMechanic.HasCupIngredient(stock, drink))))
+                    station.Body.color = Color.white;
                 else station.Body.color = new Color(1f, 1f, 1f, 0.35f);
             }
         }

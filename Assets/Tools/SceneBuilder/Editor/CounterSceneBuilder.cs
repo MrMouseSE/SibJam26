@@ -334,6 +334,21 @@ namespace SceneBuilder
             var focusView = BuildFocus(ct, extractView, grindView, tampView, tools, extractGeo, tampGeo, steamView, steamGeo,
                 latteArtView, latteGeo, serveView, customerGo.transform);
 
+            // The general plan (Audit 2026-12-15 § 2): everything the player works with stays on screen at any aspect;
+            // FocusMechanic.FitOverview pulls the camera back from camPos when the window is narrower than 16:9.
+            var overview = new List<Bounds>();
+            foreach (var station in stations) overview.AddRange(station.GetComponents<BoxCollider>().Select(WorldBox));
+            foreach (var item in pantryItems) overview.AddRange(item.GetComponents<BoxCollider>().Select(WorldBox));
+            foreach (var item in new[] { tools.Portafilter, tools.Tamper, tools.Cup, tools.Pitcher })
+                overview.AddRange(item.GetComponents<BoxCollider>().Select(WorldBox));
+            foreach (var slot in slots) overview.AddRange(slot.GetComponents<BoxCollider>().Select(WorldBox));
+            overview.Add(new Bounds(ct.TransformPoint(new Vector3(-9.6f, 2.0f, -0.1f)), new Vector3(5f, 5.6f, 0f)));  // ticket
+            overview.Add(new Bounds(ct.TransformPoint(new Vector3(-8.6f, 6.3f, -0.1f)), new Vector3(7.4f, 2.4f, 0f)));  // HUD
+            focusView.Overview = overview.ToArray();
+            focusView.OverviewHome = camPos;
+            focusView.CameraHolder = holder;
+            EditorUtility.SetDirty(focusView);
+
             var gsc = interactiveRoot.GetComponent<GameSystemContainer>();
             var so = new SerializedObject(gsc);
             so.FindProperty("CounterView").objectReferenceValue = view;
@@ -1973,6 +1988,18 @@ namespace SceneBuilder
             var target = go.AddComponent<ClickTarget>();
             target.Kind = ClickTargetKind.Control;
             target.Control = control;
+        }
+
+        /// <summary>World bounds of a box collider from its own transform (no physics sync needed in edit mode).</summary>
+        private static Bounds WorldBox(BoxCollider box)
+        {
+            var t = box.transform;
+            var half = box.size / 2f;
+            var bounds = new Bounds(t.TransformPoint(box.center), Vector3.zero);
+            for (var i = 0; i < 8; i++)
+                bounds.Encapsulate(t.TransformPoint(box.center + new Vector3(
+                    (i & 1) == 0 ? -half.x : half.x, (i & 2) == 0 ? -half.y : half.y, (i & 4) == 0 ? -half.z : half.z)));
+            return bounds;
         }
 
         private static SpriteRenderer Rect(string name, Transform parent, Vector3 pos, Vector2 size, Color color, int order)

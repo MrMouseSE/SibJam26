@@ -29,12 +29,72 @@ namespace FocusScripts
             SetAlpha(0f);
         }
 
+        /// <summary>
+        /// Every frame, before the camera copies its root (runner list): the general plan follows the window aspect, and in
+        /// a close-up the frame and the way back follow it too (Audit 2026-12-15 § 2). Nothing while a glide owns the
+        /// camera (it is fitted after) or while another scene's camera is current.
+        /// </summary>
+        public void Tick()
+        {
+            var c = _component.Container;
+            if (c == null || _camera.CurrentCameraHolder != c.CameraHolder || _component.IsGliding) return;
+            var cam = _camera.CurrentCamera.CameraObject;
+            if (cam.aspect == _component.Aspect) return;
+            _component.Aspect = cam.aspect;
+            var overview = Overview(cam);
+            var root = _camera.CurrentCameraHolder.CameraRoot;
+            if (!_component.IsFocused)
+            {
+                root.position = overview;
+                return;
+            }
+
+            _component.Home = overview;
+            var frame = _component.Frame;
+            root.position = Fit(frame.transform.position, frame.Size, cam.fieldOfView, cam.aspect, c.Fill);
+        }
+
+        private Vector3 Overview(Camera cam)
+        {
+            var c = _component.Container;
+            return FitOverview(c.Overview, c.OverviewHome, cam.fieldOfView, cam.aspect, c.OverviewMargin);
+        }
+
+        /// <summary>
+        /// The general plan at this aspect: home, pulled back along z until every corner of every box is on screen with
+        /// the margin; never closer than home. A box nearer to the camera needs more room (perspective), so each corner
+        /// is checked at its own depth.
+        /// </summary>
+        public static Vector3 FitOverview(System.Collections.Generic.IReadOnlyList<Bounds> boxes, Vector3 home,
+            float fovDegrees, float aspect, float margin)
+        {
+            if (boxes == null || boxes.Count == 0)
+                throw new System.InvalidOperationException("FocusContainer.Overview is empty: rebuild GameScene (SibJam26/Build Counter Scene)");
+            var t = Mathf.Tan(fovDegrees * Mathf.Deg2Rad * 0.5f);
+            var keep = 1f - 2f * margin;
+            var z = home.z;
+            foreach (var box in boxes)
+            {
+                var min = box.min;
+                var max = box.max;
+                for (var i = 0; i < 8; i++)
+                {
+                    var p = new Vector3((i & 1) == 0 ? min.x : max.x, (i & 2) == 0 ? min.y : max.y, (i & 4) == 0 ? min.z : max.z);
+                    var need = Mathf.Max(Mathf.Abs(p.x - home.x) / (t * aspect), Mathf.Abs(p.y - home.y) / t) / keep;
+                    z = Mathf.Min(z, p.z - need);
+                }
+            }
+
+            return new Vector3(home.x, home.y, z);
+        }
+
         /// <summary>Glide in to the close-up of the station (it must have a frame).</summary>
         public async UniTask Enter(StationId id, CancellationToken ct)
         {
             var frame = Find(id);
             var root = _camera.CurrentCameraHolder.CameraRoot;
-            if (!_component.IsFocused) _component.Home = root.position;
+            if (!_component.IsFocused) _component.Home = Overview(_camera.CurrentCamera.CameraObject); // the way back at this aspect
+            _component.Frame = frame;
             RestoreLifted();
             foreach (var lift in frame.Lift)
             {
@@ -59,6 +119,7 @@ namespace FocusScripts
             await Glide(root.position, _component.Home, alpha, 0f, _component.Container.ExitSeconds, ct);
             RestoreLifted();
             _component.IsFocused = false;
+            _component.Frame = null;
         }
 
         public bool IsFocused => _component.IsFocused;
@@ -82,6 +143,7 @@ namespace FocusScripts
         {
             var root = _camera.CurrentCameraHolder.CameraRoot;
             var t = 0f;
+            _component.IsGliding = true;
             while (t < seconds)
             {
                 t += await _clock.NextFrame(ct);
@@ -91,6 +153,8 @@ namespace FocusScripts
             }
             root.position = to;
             SetAlpha(alphaTo);
+            _component.IsGliding = false;
+            _component.Aspect = 0f;   // a resize during the glide is fitted on the next tick
         }
 
         private FocusFrameContainer Find(StationId id) =>

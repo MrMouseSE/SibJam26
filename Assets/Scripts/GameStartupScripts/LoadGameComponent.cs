@@ -54,6 +54,7 @@ namespace GameStartupScripts
             {
                 var deltaTime = Time.deltaTime;
                 // Per-frame work, in this order; then one frame of the game flow.
+                _context.FocusMechanic.Tick(); // the general plan / close-up follows the window aspect
                 if (_context.Camera.IsCameraUpdating) _context.CameraMechanic.Tick(deltaTime);
                 _context.PointerMechanic.Tick();
                 _context.DragMechanic.Tick();

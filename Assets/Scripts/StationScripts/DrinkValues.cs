@@ -18,6 +18,9 @@ namespace StationScripts
         /// <summary>0..1, written by Tamp, read by Extract.</summary>
         public const string TampAccuracy = "TampAccuracy";
 
+        /// <summary>The carton poured into the pitcher (PantrySettings.Milks index), written by TakeMilk, read when serving.</summary>
+        public const string Milk = "Milk";
+
         /// <summary>0..1, written by Steam, read by LatteArt and PourMilk later.</summary>
         public const string MilkTexture = "MilkTexture";
 

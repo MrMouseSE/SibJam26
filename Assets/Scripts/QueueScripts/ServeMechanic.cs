@@ -2,6 +2,7 @@ using HypeScripts;
 using RegularsScripts;
 using RunScripts;
 using StationScripts;
+using StationScripts.PantryScripts;
 using UnityEngine;
 
 namespace QueueScripts
@@ -34,6 +35,7 @@ namespace QueueScripts
         {
             var perk = guest.Card != null ? RegularsMechanic.Perk(_run, guest.Card) : null;
             if (perk != null && perk.Plus != 0f) drink.Receipt.Lines.Add(ReceiptLine.Add($"{guest.Card.Name}: {perk.Text}", perk.Plus));
+            if (PantryMechanic.MilkLine(_run.Pantry, drink) is { } milk) drink.Receipt.Lines.Add(milk); // the asked milk, or why not
             var quality = Quality(drink);
             var band = _hype.Band(place.Hype);
             // not what was ordered, or a defect left in the cup: never satisfied (no tip, stamp, card or hype gain)

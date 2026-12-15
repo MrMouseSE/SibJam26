@@ -42,9 +42,9 @@ namespace StationScripts.PantryScripts
                 return PantryMechanic.TakeCoffee(_settings.Jars[jar]);
             }
 
-            var milk = PantryMechanic.PickAvailable(stock.Milks, _preferred);
+            var milk = PantryMechanic.PickAvailable(stock.Milks, PantryMechanic.PreferredMilk(drink)); // the guest's carton if any
             PantryMechanic.Consume(stock, DragItemKind.MilkCarton, milk);
-            return PantryMechanic.TakeMilk(_settings.Milks[milk]);
+            return PantryMechanic.TakeMilk(_settings.Milks[milk], milk);
         }
     }
 }

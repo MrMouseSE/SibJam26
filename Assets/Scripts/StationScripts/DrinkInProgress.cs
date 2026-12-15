@@ -36,11 +36,15 @@ namespace StationScripts
         /// <summary>Every step applied so far with its result, in order: a discard rebuilds the drink from the rest.</summary>
         private readonly List<(StationId Id, StationResult Result)> _steps = new();
 
-        public DrinkInProgress(DrinkRecipe recipe, int orderedAdditive = -1)
+        /// <summary>The milk the guest asked for (PantrySettings.Milks index), -1 — any (PantryMechanic.AnyMilk).</summary>
+        public readonly int OrderedMilk;
+
+        public DrinkInProgress(DrinkRecipe recipe, int orderedAdditive = -1, int orderedMilk = -1)
         {
             Order = recipe;
             Recipe = recipe;
             OrderedAdditive = orderedAdditive;
+            OrderedMilk = orderedMilk;
             Receipt.Base = recipe.BasePrice;
         }
 

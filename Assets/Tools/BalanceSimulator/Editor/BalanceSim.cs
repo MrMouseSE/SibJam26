@@ -244,7 +244,7 @@ namespace BalanceSimulator
 
                 var guest = Choose(bot, day.Queue, run.StubStationQuality);
                 queue.TakeToCounter(day, guest);
-                var drink = new DrinkInProgress(guest.Order, guest.Additive);
+                var drink = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
                 PassTick(1, hype, queue, clock, place, stats);
                 if (!PantryMechanic.CanFinish(stock, drink))
                 {
@@ -280,10 +280,10 @@ namespace BalanceSimulator
                     }
                     else if (step == StationId.TakeMilk)
                     {
-                        var milk = PantryMechanic.PickAvailable(stock.Milks, 0);
+                        var milk = PantryMechanic.PickAvailable(stock.Milks, PantryMechanic.PreferredMilk(drink)); // the guest's carton if any
                         PantryMechanic.Consume(stock, DragItemKind.MilkCarton, milk);
                         stats.MilkUsed++;
-                        stepResult = PantryMechanic.TakeMilk(run.Pantry.Milks[milk]);
+                        stepResult = PantryMechanic.TakeMilk(run.Pantry.Milks[milk], milk);
                     }
                     else if (step == StationId.AddHotWater)
                     {

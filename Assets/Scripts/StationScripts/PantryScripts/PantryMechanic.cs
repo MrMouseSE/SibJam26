@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using PointerScripts;
+using RunScripts;
 using StationScripts.AddToCupScripts;
 using StationScripts.AdditiveScripts;
 using StationScripts.ServeScripts;
@@ -22,12 +23,69 @@ namespace StationScripts.PantryScripts
             return result;
         }
 
-        public static StationResult TakeMilk(MilkDescription milk)
+        public static StationResult TakeMilk(MilkDescription milk, int index)
         {
             var result = new StationResult();
             result.Lines.Add(ReceiptLine.Add($"Взять молоко: {milk.Name}", milk.Plus));
             result.Tags.Add(milk.Tag);
+            result.Values[DrinkValues.Milk] = index; // which carton: the serving compares it with the guest's request
             return result;
+        }
+
+        /// <summary>No milk asked for.</summary>
+        public const int AnyMilk = -1;
+
+        /// <summary>
+        /// The milk a new guest asks for (audit 2026-12-15, plan task 15): only with a drink that takes milk, with the
+        /// chance of the type, any carton of the list; else AnyMilk. Draws nothing when it cannot ask.
+        /// </summary>
+        public static int OrderMilk(PantrySettings s, float chance, DrinkRecipe order, IRandom random)
+        {
+            if (chance <= 0f || !order.Steps.Contains(StationId.TakeMilk) || random.Value() >= chance) return AnyMilk;
+            return random.Range(0, s.Milks.Count);
+        }
+
+        /// <summary>The carton the hand should take: the one asked for, else the first one (index 0 — the cow's milk).</summary>
+        public static int PreferredMilk(DrinkInProgress drink) => drink.OrderedMilk == AnyMilk ? 0 : drink.OrderedMilk;
+
+        /// <summary>«Капучино на овсяном молоке» — the order with its milk; the plain name without a request.</summary>
+        public static string MilkRequest(PantrySettings s, DrinkInProgress drink) =>
+            drink.OrderedMilk == AnyMilk ? null : $"молоко: {s.Milks[drink.OrderedMilk].Name}";
+
+        /// <summary>
+        /// The ticket line of the milk request: which carton and how much is left; once poured — whether it is the right
+        /// one and how to fix it (the pitcher into the bin before mixing, the cup after). Null: no request.
+        /// </summary>
+        public static string MilkTicket(PantrySettings s, DrinkInProgress drink, PantryStock stock)
+        {
+            if (drink.OrderedMilk == AnyMilk || !drink.IsAsOrdered) return null;
+            var asked = s.Milks[drink.OrderedMilk].Name;
+            if (!drink.Values.TryGetValue(DrinkValues.Milk, out var poured))
+            {
+                var left = stock.Milks[drink.OrderedMilk];
+                return left > 0
+                    ? $"Молоко: {asked} (в холодильнике {left})"
+                    : $"Молоко: {asked} — закончилось: налейте другое (гость заметит), воду или откажите";
+            }
+
+            if ((int)poured == drink.OrderedMilk) return $"Молоко: {asked} ✓";
+            var mixed = drink.Done.Contains(StationId.LatteArt) || drink.Done.Contains(StationId.PourMilk);
+            return $"Молоко: просили {asked}, в {(mixed ? "чашке" : "питчере")} {s.Milks[(int)poured].Name} — " +
+                   (mixed ? "вылейте чашку и переделайте" : "вылейте питчер в мусорку");
+        }
+
+        /// <summary>
+        /// The receipt line of the guest's milk request at the serve: «как просили» or the minus with the reason. A drink
+        /// that is not the order (water) or with no request gets none.
+        /// </summary>
+        public static ReceiptLine? MilkLine(PantrySettings s, DrinkInProgress drink)
+        {
+            if (drink.OrderedMilk == AnyMilk || !drink.IsAsOrdered || !drink.Values.TryGetValue(DrinkValues.Milk, out var poured))
+                return null;
+            var asked = s.Milks[drink.OrderedMilk].Name;
+            return (int)poured == drink.OrderedMilk
+                ? ReceiptLine.Add($"Молоко {asked}, как просили", 0f)
+                : ReceiptLine.Add($"Просили {asked} молоко, налили {s.Milks[(int)poured].Name}", -s.WrongMilkPenalty);
         }
 
         /// <summary>The recipe step a dropped item performs.</summary>

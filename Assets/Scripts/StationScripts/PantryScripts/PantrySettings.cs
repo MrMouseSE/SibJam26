@@ -22,6 +22,9 @@ namespace StationScripts.PantryScripts
             new() { Name = "безлактозное", Tag = "Безлактозное молоко", Plus = 4f },
         };
 
+        /// <summary>The guest asked for one milk and got another: minus to the taste (the reason on the receipt).</summary>
+        public float WrongMilkPenalty = 6f;
+
         public float FlySeconds = 0.25f;  // to the pour point and back
         public float TiltSeconds = 0.2f;
         public float PourSeconds = 0.35f;

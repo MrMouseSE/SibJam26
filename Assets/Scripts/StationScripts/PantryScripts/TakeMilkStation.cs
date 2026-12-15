@@ -41,7 +41,7 @@ namespace StationScripts.PantryScripts
             PantryMechanic.Consume(stock, item.Kind, item.Index); // one portion poured
             _view.ShowStock(stock);
             _drag.Release(item);
-            return PantryMechanic.TakeMilk(_settings.Milks[item.Index]);
+            return PantryMechanic.TakeMilk(_settings.Milks[item.Index], item.Index);
         }
     }
 }

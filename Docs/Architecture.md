@@ -190,12 +190,14 @@ flowchart LR
   Queue -.-> RegularsMechanic
   Queue -.-> DifficultyMechanic
   Queue -.-> AdditiveMechanic
+  Queue -.-> PantryMechanic
   RunMechanic -.-> MapMechanic
   RunMechanic -.-> RecipeMechanic
   RunMechanic -.-> DifficultyMechanic
   RunMechanic -.-> PantryMechanic
   Serving --> Hype
   Serving -.-> RegularsMechanic
+  Serving -.-> PantryMechanic
   MapMechanic -.-> DifficultyMechanic
   RegularsMechanic -.-> RecipeMechanic
   ShopMechanic -.-> RegularsMechanic
@@ -272,9 +274,9 @@ flowchart LR
 | `Hype: HypeMechanic` | Механики |  | `Queue`, `Serving` |  | `HypeSettings` |  | `CoffeeGameFlow.ShowHud` |  |
 | `Notes: FlowNotes` | Механики |  |  |  | `Action<String>` |  | `CoffeeGameFlow.NoteStock`, `CoffeeGameFlow.ServeGuest`, `LoadGameComponent.Update` |  |
 | `PointerMechanic` | Механики | `Pointer`, `Camera` | `ShopViewMechanic` |  |  |  | `LoadGameComponent.Update` |  |
-| `Queue: QueueMechanic` | Механики | `Run`, `Hype` |  | `RegularsMechanic`, `DifficultyMechanic`, `AdditiveMechanic` | `RunState` |  | `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ServeGuest` |  |
+| `Queue: QueueMechanic` | Механики | `Run`, `Hype` |  | `RegularsMechanic`, `DifficultyMechanic`, `AdditiveMechanic`, `PantryMechanic` | `RunState` |  | `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ServeGuest` |  |
 | `RunMechanic` | Механики | `Run` |  | `MapMechanic`, `RecipeMechanic`, `DifficultyMechanic`, `PantryMechanic` | `RunSaveStore`, `ISeedSource` |  | `CoffeeGameFlow.Run`, `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.ChooseNextPlace`, `CoffeeGameFlow.Evening`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.PassTicks`, `CoffeeGameFlow.ShowHud`, `CoffeeGameFlow.NoteStock`, `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull`, `LoadGameComponent.Bootstrap` |  |
-| `Serving: ServeMechanic` | Механики | `Run`, `Hype` |  | `RegularsMechanic` |  |  | `CoffeeGameFlow.ServeGuest` |  |
+| `Serving: ServeMechanic` | Механики | `Run`, `Hype` |  | `RegularsMechanic`, `PantryMechanic` |  |  | `CoffeeGameFlow.ServeGuest` |  |
 | `StartGameMechanic` | Механики | `StartGame`, `Camera`, `Clock` |  |  |  |  | `CoffeeGameFlow.Run` | `MainMenuScene: SetButtonContainer(StartButtonContainer)` |
 | `AddHotWaterMechanic` | Чистая логика |  | `AddHotWaterStation` |  |  |  |  |  |
 | `AddToCupMechanic` | Чистая логика |  | `AddToCupStation` |  |  |  |  |  |
@@ -285,7 +287,7 @@ flowchart LR
 | `GrindMechanic` | Чистая логика |  | `GrindStation`, `GrindViewMechanic` |  |  |  |  |  |
 | `LatteArtMechanic` | Чистая логика |  | `LatteArtStation` |  |  |  |  |  |
 | `MapMechanic` | Чистая логика |  | `MapInput`, `MapViewMechanic`, `RunMechanic` | `DifficultyMechanic` |  |  |  |  |
-| `PantryMechanic` | Чистая логика |  | `AddToCupStation`, `ServeStation`, `TakeCoffeeStation`, `TakeMilkStation`, `CounterViewMechanic`, `PantryViewMechanic`, `RunMechanic` |  |  |  | `CoffeeGameFlow.NoteStock` |  |
+| `PantryMechanic` | Чистая логика |  | `AddToCupStation`, `ServeStation`, `TakeCoffeeStation`, `TakeMilkStation`, `CounterViewMechanic`, `PantryViewMechanic`, `Queue`, `RunMechanic`, `Serving` |  |  |  | `CoffeeGameFlow.NoteStock` |  |
 | `PortafilterMechanic` | Чистая логика |  | `AddToCupStation`, `ExtractStation`, `LatteArtStation`, `PourMilkStation`, `TampStation` |  |  |  |  |  |
 | `PourMilkMechanic` | Чистая логика |  | `LatteArtStation`, `PourMilkStation` |  |  |  |  |  |
 | `PresentationMechanic` | Чистая логика |  | `ServeStation` |  |  |  |  |  |

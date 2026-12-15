@@ -53,6 +53,7 @@ namespace DataValidator
                 if (g.Weight <= 0) errors.Add($"{where}: Weight must be > 0");
                 if (g.Patience <= 0) errors.Add($"{where}: Patience must be > 0");
                 if (g.AdditiveChance < 0f || g.AdditiveChance > 1f) errors.Add($"{where}: AdditiveChance must be in [0, 1]");
+                if (g.MilkChance < 0f || g.MilkChance > 1f) errors.Add($"{where}: MilkChance must be in [0, 1]");
                 if (g.Sprites.Count == 0) errors.Add($"{where}: Sprites is empty");
                 foreach (var s in g.Sprites)
                     if (!SpriteExists("Customers", s, "png")) errors.Add($"{where}: sprite '{s}' not found in Customers");

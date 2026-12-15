@@ -208,7 +208,7 @@ namespace GameFlowScripts
             _game.CounterViewMechanic.ShowChooseGuest();
             var guest = await _game.OrderStation.ChooseGuest(day.Queue, ct);   // the player clicks a guest in the line
             _game.Queue.TakeToCounter(day, guest);                              // the guest is frozen at the counter
-            var drink = new DrinkInProgress(guest.Order, guest.Additive);
+            var drink = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
             _game.EspressoToolsMechanic.ResetForDrink(guest.Order); // every drink starts with the tools in place
             _game.CounterViewMechanic.ShowGuestAtCounter(guest);
             PassTicks(1);

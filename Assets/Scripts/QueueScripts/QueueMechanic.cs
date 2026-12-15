@@ -5,6 +5,7 @@ using HypeScripts;
 using RegularsScripts;
 using RunScripts;
 using StationScripts.AdditiveScripts;
+using StationScripts.PantryScripts;
 
 namespace QueueScripts
 {
@@ -96,6 +97,7 @@ namespace QueueScripts
             {
                 Additive = AdditiveMechanic.Order(_run.Additives, type.AdditiveChance, place.Random)
             };
+            guest.Milk = PantryMechanic.OrderMilk(_run.Pantry, type.MilkChance, order, place.Random); // after the additive: its draws stay
             day.Queue.Add(guest);
             return guest;
         }
@@ -136,6 +138,7 @@ namespace QueueScripts
             {
                 Additive = AdditiveMechanic.Order(_run.Additives, type.AdditiveChance, place.Random)
             };
+            guest.Milk = PantryMechanic.OrderMilk(_run.Pantry, type.MilkChance, order, place.Random); // after the additive: its draws stay
             day.Queue.Add(guest);
             return guest;
         }

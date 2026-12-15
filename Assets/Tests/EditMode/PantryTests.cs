@@ -23,7 +23,7 @@ namespace Tests.EditMode
         public void TakeMilk_TagAndPlus()
         {
             var milk = new PantrySettings().Milks[1];
-            var result = PantryMechanic.TakeMilk(milk);
+            var result = PantryMechanic.TakeMilk(milk, 0);
 
             CollectionAssert.Contains(result.Tags, milk.Tag);
             Assert.AreEqual(milk.Plus, result.Lines[0].Plus, 1e-4f);

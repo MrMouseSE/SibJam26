@@ -38,5 +38,34 @@ namespace Tests.EditMode
                 EditorSceneManager.CloseScene(scene, true);
             }
         }
+
+        /// <summary>
+        /// Audit 2026-12-15 § 4: MusicObjectPrefab listed clips that no longer exist; each scene plays one live track.
+        /// Fails until SibJam26/Clean Music Prefab is run (SceneBuilder.MusicPrefabCleanup).
+        /// </summary>
+        [Test]
+        public void Music_ThePrefabAndEveryScene_PlayOnlyLiveClips()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.GameObject>(
+                "Assets/Content/Prefabs/UniversalPrefabs/MusicObjectPrefab.prefab");
+            foreach (var pair in prefab.GetComponent<MusicContainer>().MusicClips)
+                Assert.IsNotNull(pair.Sound, "the prefab lists a missing clip: run SibJam26/Clean Music Prefab");
+
+            foreach (var path in new[] { "Assets/Scenes/MainMenuScene.unity", GameScenePath })
+            {
+                var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                try
+                {
+                    var music = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MusicContainer>(true)).ToList();
+                    Assert.AreEqual(1, music.Count, path + ": one music object");
+                    Assert.AreEqual(1, music[0].MusicClips.Length, path + ": one track");
+                    Assert.IsNotNull(music[0].MusicClips[0].Sound, path + ": the track is a live clip");
+                }
+                finally
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
     }
 }

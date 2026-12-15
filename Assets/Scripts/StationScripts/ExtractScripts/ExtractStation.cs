@@ -45,7 +45,8 @@ namespace StationScripts.ExtractScripts
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
             _settings = ExtractMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
-            var windowShare = ExtractMechanic.WindowShare(_settings, drink.Values[DrinkValues.GrindAccuracy], drink.Values[DrinkValues.TampAccuracy]);
+            var windowShare = ExtractMechanic.WindowShare(_settings, drink.Values[DrinkValues.GrindAccuracy],
+                drink.Values[DrinkValues.TampAccuracy], drink.Values[DrinkValues.DoseAccuracy]);
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago
             _view.Open(_settings, ExtractMechanic.Zones(_settings, windowShare)); // the same bounds Evaluate judges by
             _view.PlacePortafilter(portafilter);
@@ -72,7 +73,7 @@ namespace StationScripts.ExtractScripts
                 _view.ShowFill(Mathf.Min(v, 1f));
             }
 
-            var result = ExtractMechanic.Evaluate(_settings, v, windowShare);
+            var result = ExtractMechanic.Shot(_settings, v, windowShare, drink.Values[DrinkValues.Dose]);
             _view.ShowResult(ExtractMechanic.ResultText(result));
             _view.FillCup(drink.Recipe.CupEspresso);
 

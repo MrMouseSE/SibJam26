@@ -113,6 +113,10 @@ namespace CounterScripts
             if (missing.Count > 0)
                 ticket.Append("\n\nЗакончилось: ").Append(string.Join(", ", missing)).Append(" — налейте воду или откажите");
 
+            if (drink.HasDefect) // seen before the serve: a defect never satisfies the guest
+                ticket.Append("\n\nБрак: ").Append(string.Join(", ", drink.Defects.Select(DrinkDefects.Text)))
+                    .Append(" — выбросьте и переделайте");
+
             ticket.Append("\n\n").Append($"Качество {ServeMechanic.Quality(drink):0} / ожидание {guest.Expectation:0}");
             if (guest.Card != null) ticket.Append("\n★ ").Append(RegularsMechanic.Describe(guest.Card));
             View.Ticket.text = ticket.ToString();

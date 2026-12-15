@@ -9,6 +9,12 @@ namespace StationScripts
         /// <summary>0..1, written by Grind, read by Extract.</summary>
         public const string GrindAccuracy = "GrindAccuracy";
 
+        /// <summary>Grams in the basket, written by Grind, read by Extract (an empty shot below ExtractSettings.EmptyShotDose).</summary>
+        public const string Dose = "Dose";
+
+        /// <summary>0..1, written by Grind, read by Extract: 1 within DosePerfect of the target dose, 0 at DoseWorst.</summary>
+        public const string DoseAccuracy = "DoseAccuracy";
+
         /// <summary>0..1, written by Tamp, read by Extract.</summary>
         public const string TampAccuracy = "TampAccuracy";
 
@@ -24,7 +30,10 @@ namespace StationScripts
         public static System.Collections.Generic.IReadOnlyList<(string Key, StationId Writer)> ReadBy(StationId step) => step switch
         {
             StationId.Grind => new[] { (GrindTarget, StationId.TakeCoffee) },
-            StationId.Extract => new[] { (GrindAccuracy, StationId.Grind), (TampAccuracy, StationId.Tamp) },
+            StationId.Extract => new[]
+            {
+                (GrindAccuracy, StationId.Grind), (DoseAccuracy, StationId.Grind), (Dose, StationId.Grind), (TampAccuracy, StationId.Tamp)
+            },
             StationId.LatteArt or StationId.PourMilk => new[] { (MilkTexture, StationId.Steam) },
             _ => None
         };

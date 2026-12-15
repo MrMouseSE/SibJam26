@@ -25,8 +25,21 @@ namespace StationScripts.ExtractScripts
         /// The quality of the previous steps: a bad grind or tamp shrinks the green zone down to MinWindowShare of its width.
         /// The game and the balance simulator both take it from here.
         /// </summary>
-        public static float WindowShare(ExtractSettings s, float grindAccuracy, float tampAccuracy) =>
-            Mathf.Lerp(s.MinWindowShare, 1f, grindAccuracy * tampAccuracy);
+        public static float WindowShare(ExtractSettings s, float grindAccuracy, float tampAccuracy, float doseAccuracy) =>
+            Mathf.Lerp(s.MinWindowShare, 1f, grindAccuracy * tampAccuracy * doseAccuracy);
+
+        /// <summary>
+        /// The shot as the game and the simulator judge it: an empty basket (below EmptyShotDose grams) is an empty shot
+        /// whatever the gauge says; otherwise Evaluate.
+        /// </summary>
+        public static StationResult Shot(ExtractSettings s, float v, float windowShare, float dose)
+        {
+            if (dose >= s.EmptyShotDose) return Evaluate(s, v, windowShare);
+            var result = new StationResult { Defect = DrinkDefect.EmptyShot };
+            result.Lines.Add(ReceiptLine.Multiply("Пролить: пустой шот", s.BurntMultiplier));
+            result.Tags.Add(BurntTag);
+            return result;
+        }
 
         /// <summary>
         /// The zone bounds of the gauge, the only place they are computed: the view draws them, Evaluate judges by them.
@@ -68,6 +81,7 @@ namespace StationScripts.ExtractScripts
                 default:
                     result.Lines.Add(ReceiptLine.Multiply("Пролить: брак", s.BurntMultiplier));
                     result.Tags.Add(BurntTag);
+                    result.Defect = DrinkDefect.BurntShot;
                     break;
             }
 

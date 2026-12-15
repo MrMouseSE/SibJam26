@@ -26,6 +26,8 @@ namespace StationScripts.GrindScripts
             var result = new StationResult();
             var error = Mathf.Abs(setting - target);
             result.Values[DrinkValues.GrindAccuracy] = Mathf.Clamp01(1f - error / s.Tolerance);
+            result.Values[DrinkValues.Dose] = dose;
+            result.Values[DrinkValues.DoseAccuracy] = DoseAccuracy(s, dose);
 
             result.Lines.Add(ReceiptLine.Add("Смолоть: доза " + dose.ToString("0.0", CultureInfo.InvariantCulture) + " г",
                 s.MaxPlus * DoseShare(s, dose)));
@@ -47,10 +49,21 @@ namespace StationScripts.GrindScripts
         {
             var text = "Доза " + dose.ToString("0.0", CultureInfo.InvariantCulture) + " г · ";
             var error = Mathf.Abs(setting - target);
-            if (error <= s.PerfectTolerance)
-                return text + "помол идеальный ×" + s.PerfectMultiplier.ToString("0.##", CultureInfo.InvariantCulture);
-            return text + (setting < target ? "слишком тонко" : "слишком грубо");
+            text += error <= s.PerfectTolerance
+                ? "помол идеальный ×" + s.PerfectMultiplier.ToString("0.##", CultureInfo.InvariantCulture)
+                : setting < target ? "слишком тонко" : "слишком грубо";
+            return CanTopUp(s, dose) ? text + "\nМало кофе — зажмите кнопку, чтобы досыпать" : text;
         }
+
+        /// <summary>
+        /// Too little coffee in the basket: the grinder adds to the same dose (the jar's portion is already spent at
+        /// TakeCoffee, a top-up spends nothing). An over-dose cannot be taken back: the bin and a new portion.
+        /// </summary>
+        public static bool CanTopUp(GrindSettings s, float dose) => DoseState(s, dose) is GrindDose.Empty or GrindDose.Under;
+
+        /// <summary>1 within DosePerfect of the target, falls to 0 at DoseWorst: narrows the extraction window like the grind.</summary>
+        public static float DoseAccuracy(GrindSettings s, float dose) =>
+            1f - Mathf.InverseLerp(s.DosePerfect, s.DoseWorst, Mathf.Abs(dose - s.TargetDose));
 
         /// <summary>Dial angle in degrees for a setting 0..1 (finest to the left, positive).</summary>
         public static float DialAngleOf(GrindSettings s, float setting) => Mathf.Lerp(s.DialAngle, -s.DialAngle, setting);

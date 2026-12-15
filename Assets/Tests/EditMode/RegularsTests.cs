@@ -164,6 +164,23 @@ namespace Tests.EditMode
         }
 
         [Test]
+        public void ADefectServedToARegular_NoStamp_NoCard_EvenWithAGreatReceipt()
+        {
+            var card = GiveCard();
+            var order = _d.Menu[card.Orders[0]];
+            var guest = new Guest(_d.Guests[0], order, "A", 10, 1f, card);
+            var drink = new DrinkInProgress(order);
+            drink.Receipt.Lines.Add(ReceiptLine.Add("оборудование", 100f));
+            drink.Apply(StationId.Steam, new StationResult { Defect = DrinkDefect.CurdledMilk });
+
+            var satisfied = new ServeMechanic(_d, _hype).Settle(guest, drink, NewPlace());
+
+            Assert.IsFalse(satisfied);
+            Assert.AreEqual(CardEvent.None, RegularsMechanic.Stamp(_d, guest, drink, satisfied));
+            Assert.AreEqual(0, card.Stamps);
+        }
+
+        [Test]
         public void Stamp_LastOrder_CardIsFull()
         {
             var card = GiveCard();

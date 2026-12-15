@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using HypeScripts;
@@ -138,6 +139,25 @@ namespace Tests.EditMode
             var tip = Mathf.Round(8f * _run.Queue.TipShare);
             Assert.AreEqual((10f + 8f + tip) * 1.5f, drink.Receipt.Total, 1e-4f);
             Assert.AreEqual(50f + _run.Hype.Satisfied, place.Hype, 1e-4f);
+        }
+
+        [TestCase(DrinkDefect.BurntShot)]
+        [TestCase(DrinkDefect.EmptyShot)]
+        [TestCase(DrinkDefect.CurdledMilk)]
+        public void Settle_ADefectLeftInTheCup_NeverSatisfies_HowEverGood(DrinkDefect defect)
+        {
+            var place = NewPlace();
+            var guest = new Guest(_run.Guests[0], _run.Menu[0], "A", 3, 4f);
+            var drink = DrinkWithQuality(80f); // expensive equipment, a great receipt
+            var step = new StationResult { Defect = defect };
+            drink.Apply(StationId.Extract, step);
+
+            var satisfied = _serving.Settle(guest, drink, place);
+
+            Assert.IsFalse(satisfied);
+            Assert.IsFalse(drink.Receipt.Lines.Any(l => l.Label == "Чаевые"), "no tip");
+            Assert.AreEqual(1, drink.Receipt.Lines.Count(l => l.Label == "Брак: " + DrinkDefects.Text(defect)), "the reason, once");
+            Assert.AreEqual(50f + _run.Hype.Disappointed, place.Hype, 1e-4f);
         }
 
         [Test]

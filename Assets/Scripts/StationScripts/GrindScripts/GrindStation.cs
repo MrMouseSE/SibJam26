@@ -77,7 +77,32 @@ namespace StationScripts.GrindScripts
             }
 
             // Phase 2: the dose grows while the button is held; MaxDose stops it
-            var dose = 0f;
+            var dose = await Pour(0f, ct);
+            _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
+
+            // the step ends when the player takes the portafilter off the grinder; too little coffee: the button
+            // again tops up the same basket (no new portion — the jar was spent at TakeCoffee)
+            _view.ReleasePortafilter();
+            while (_drag.Component.Grabbed == null || _drag.Component.Grabbed.Kind != DragItemKind.Portafilter)
+            {
+                var dt = await _clock.NextFrame(ct);
+                _view.Tick(dt);
+                var clicked = _pointer.Clicked;
+                if (clicked == null || clicked.Kind != ClickTargetKind.Control || clicked.Control != ControlId.GrindButton
+                    || !GrindMechanic.CanTopUp(_settings, dose)) continue;
+                dose = await Pour(dose, ct);
+                _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
+            }
+
+            var result = GrindMechanic.Evaluate(_settings, target, setting, dose); // the dose in the basket when taken
+
+            _view.Close();
+            return result;
+        }
+
+        /// <summary>The grinder runs while the button is held, adding to dose; MaxDose stops it. One sound when it stops.</summary>
+        private async UniTask<float> Pour(float dose, CancellationToken ct)
+        {
             while (_pointer.Held && dose < _settings.MaxDose)
             {
                 var dt = await _clock.NextFrame(ct);
@@ -86,21 +111,8 @@ namespace StationScripts.GrindScripts
                 _view.ShowDose(Mathf.Min(dose, _settings.MaxDose));
             }
 
-            dose = Mathf.Min(dose, _settings.MaxDose);
             _sounds.Play(CounterSound.GrindDone); // the button let go (or the dose full): the grinder stops once
-            var result = GrindMechanic.Evaluate(_settings, target, setting, dose);
-            _view.ShowResult(GrindMechanic.ResultText(_settings, target, setting, dose));
-
-            // the step ends when the player takes the portafilter off the grinder
-            _view.ReleasePortafilter();
-            while (_drag.Component.Grabbed == null || _drag.Component.Grabbed.Kind != DragItemKind.Portafilter)
-            {
-                var dt = await _clock.NextFrame(ct);
-                _view.Tick(dt);
-            }
-
-            _view.Close();
-            return result;
+            return Mathf.Min(dose, _settings.MaxDose);
         }
     }
 }

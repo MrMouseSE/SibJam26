@@ -36,8 +36,10 @@ namespace QueueScripts
             if (perk != null && perk.Plus != 0f) drink.Receipt.Lines.Add(ReceiptLine.Add($"{guest.Card.Name}: {perk.Text}", perk.Plus));
             var quality = Quality(drink);
             var band = _hype.Band(place.Hype);
-            var satisfied = drink.IsAsOrdered && quality >= guest.Expectation; // not what was ordered: never satisfied
+            // not what was ordered, or a defect left in the cup: never satisfied (no tip, stamp, card or hype gain)
+            var satisfied = drink.IsAsOrdered && !drink.HasDefect && quality >= guest.Expectation;
             if (!drink.IsAsOrdered) drink.Receipt.Lines.Add(ReceiptLine.Add($"Заказывали: {drink.Order.Name}", 0f));
+            foreach (var defect in drink.Defects) drink.Receipt.Lines.Add(ReceiptLine.Add($"Брак: {DrinkDefects.Text(defect)}", 0f));
             if (satisfied)
             {
                 var tip = Mathf.Round(quality * _run.Queue.TipShare);

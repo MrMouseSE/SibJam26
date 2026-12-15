@@ -60,6 +60,7 @@ namespace StationScripts.SteamScripts
             {
                 result.Lines.Add(ReceiptLine.Multiply("Молоко паром: свернулось", s.CurdledMultiplier));
                 result.Tags.Add("Свернулось");
+                result.Defect = DrinkDefect.CurdledMilk;
                 result.Values[DrinkValues.MilkTexture] = 0f;
                 return result;
             }

@@ -85,6 +85,8 @@ namespace Tests.EditMode
             });
             drink.Values[DrinkValues.GrindAccuracy] = 1f;
             drink.Values[DrinkValues.TampAccuracy] = 1f;
+            drink.Values[DrinkValues.Dose] = 18f;
+            drink.Values[DrinkValues.DoseAccuracy] = 1f;
             return drink;
         }
 
@@ -282,7 +284,7 @@ namespace Tests.EditMode
             station.Use(drink, CancellationToken.None);
 
             var eased = ExtractMechanic.Eased(settings, 0.3f);
-            var expected = ExtractMechanic.Zones(eased, ExtractMechanic.WindowShare(eased, 0.5f, 1f));
+            var expected = ExtractMechanic.Zones(eased, ExtractMechanic.WindowShare(eased, 0.5f, 1f, 1f));
             Assert.AreEqual(expected.PeakStart, view.Zones.PeakStart, 1e-6f);
             Assert.AreEqual(expected.PeakEnd, view.Zones.PeakEnd, 1e-6f);
             Assert.AreEqual(settings.WarningStart, view.Zones.WarningStart, 1e-6f);

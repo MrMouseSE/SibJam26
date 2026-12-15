@@ -44,6 +44,11 @@ namespace StationScripts
             Receipt.Base = recipe.BasePrice;
         }
 
+        /// <summary>The defects of the steps that are left (a step thrown away takes its defect with it).</summary>
+        public readonly List<DrinkDefect> Defects = new();
+
+        public bool HasDefect => Defects.Count > 0;
+
         public void Apply(StationId id, StationResult result)
         {
             if (result.SwitchTo != null)
@@ -62,6 +67,7 @@ namespace StationScripts
 
             _steps.Add((id, result));
             Done.Add(id);
+            if (result.Defect != DrinkDefect.None) Defects.Add(result.Defect);
             Receipt.Lines.AddRange(result.Lines);
             Tags.AddRange(result.Tags);
             foreach (var pair in result.Values) Values[pair.Key] = pair.Value;
@@ -71,12 +77,14 @@ namespace StationScripts
         private void Rebuild()
         {
             Done.Clear();
+            Defects.Clear();
             Receipt.Lines.Clear();
             Tags.Clear();
             Values.Clear();
             foreach (var (id, result) in _steps)
             {
                 Done.Add(id);
+                if (result.Defect != DrinkDefect.None) Defects.Add(result.Defect);
                 Receipt.Lines.AddRange(result.Lines);
                 Tags.AddRange(result.Tags);
                 foreach (var pair in result.Values) Values[pair.Key] = pair.Value;

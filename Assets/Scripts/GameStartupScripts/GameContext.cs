@@ -1,6 +1,5 @@
 using EquipmentScripts;
 using System.Collections.Generic;
-using AnimationDescriptionsScripts;
 using CameraScripts;
 using CounterScripts;
 using FocusScripts;
@@ -43,7 +42,6 @@ namespace GameStartupScripts
     public class GameContext
     {
         // ── Balance (ScriptableObject) ────────────────────────────────────────────────
-        public readonly AnimationsDescription Animations;
         public readonly RunDescription Run;
 
         // ── Infrastructure ────────────────────────────────────────────────────────────
@@ -111,10 +109,8 @@ namespace GameStartupScripts
         public readonly ServeMechanic Serving;
         public float IdleTickSeconds { get; private set; } = 0.4f;
 
-        public GameContext(AnimationsDescription animations, RunDescription run, CameraContainer camera,
-            RunSaveStore saveStore, ISeedSource seeds)
+        public GameContext(RunDescription run, CameraContainer camera, RunSaveStore saveStore, ISeedSource seeds)
         {
-            Animations = animations;
             Run = run;
 
             Camera = new GameCameraComponent(camera);

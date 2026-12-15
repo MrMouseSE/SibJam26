@@ -211,7 +211,6 @@ flowchart LR
 
 | Узел | Вид | Зависит от | От него зависят | Вызывает | Данные | Реализации | Где работает | Сцена |
 |---|---|---|---|---|---|---|---|---|
-| `Animations: AnimationsDescription` | Данные |  |  |  |  |  |  |  |
 | `Run: RunDescription` | Данные |  | `ShopInput`, `AddToCupStation`, `CardViewMechanic`, `CounterViewMechanic`, `MapViewMechanic`, `ShopViewMechanic`, `Queue`, `RunMechanic`, `Serving` |  |  |  | `CoffeeGameFlow.PlayRun`, `CoffeeGameFlow.Evening`, `CoffeeGameFlow.Shift`, `CoffeeGameFlow.NoteStock`, `CoffeeGameFlow.ServeGuest`, `CoffeeGameFlow.Invite`, `CoffeeGameFlow.OfferCard`, `CoffeeGameFlow.CardFull` |  |
 | `Camera: GameCameraComponent` | Состояние |  | `GrindViewMechanic`, `LatteArtViewMechanic`, `CameraMechanic`, `DragMechanic`, `FocusMechanic`, `PointerMechanic`, `StartGameMechanic` |  | `CameraContainer` |  | `LoadGameComponent.Update`, `LoadGameComponent.SetMenuSceneActive` |  |
 | `CardView: CardViewComponent` | Состояние |  | `CardViewMechanic` |  |  |  |  |  |
@@ -309,4 +308,4 @@ flowchart LR
 Узлы без зависимых, без вызова из потока и раннера и без подключения в сцене — кандидаты на удаление
 или на проверку, что их используют иначе (рефлексия, тесты, editor-тулы).
 
-- `Animations: AnimationsDescription` (Данные)
+Нет.

@@ -26,9 +26,9 @@
 на старте недели (подробная таблица — в истории этого файла). Из старого кода остались раннер и fail-fast,
 линейный поток, анимации (`TweenScripts`), звук, сцены и меню. Сейчас ~10 тыс. строк в `Assets/Scripts`.
 
-Остатки, которые ещё ждут решения: `AnimationsDescription` и `CameraAnimationDescription` (никто не читает,
-`AuditChecklist.md` §15) и `GameCameraMechanic.AnimateCameraMovement` (не вызывается) — удалить, когда
-редактор открыт: нужны перегенерация `Architecture.md` и прогон тестов.
+Последние остатки удалены 2026-12-15: `AnimationsDescription`, `CameraAnimationDescription`,
+`ElementsAnimationDescription` с ассетами и `GameCameraMechanic.AnimateCameraMovement` (`AuditChecklist.md` §15);
+раздел «Ни с чем не связаны» в `Architecture.md` пуст.
 
 ## 2. Рефакторинг основы
 

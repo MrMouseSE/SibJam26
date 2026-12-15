@@ -1,5 +1,4 @@
 using System.IO;
-using AnimationDescriptionsScripts;
 using GameStartupScripts;
 using NUnit.Framework;
 using RegularsScripts;
@@ -16,25 +15,22 @@ namespace Tests.EditMode
 {
     public class GameContextTests
     {
-        private AnimationsDescription _animations;
         private RunDescription _run;
 
         [SetUp]
         public void SetUp()
         {
-            // Constructors only store references to the descriptions, so empty instances are enough.
-            _animations = ScriptableObject.CreateInstance<AnimationsDescription>();
+            // Constructors only store references to the description, so an empty instance is enough.
             _run = ScriptableObject.CreateInstance<RunDescription>();
         }
 
         [TearDown]
         public void TearDown()
         {
-            Object.DestroyImmediate(_animations);
             Object.DestroyImmediate(_run);
         }
 
-        private GameContext Build() => new GameContext(_animations, _run, null,
+        private GameContext Build() => new GameContext(_run, null,
             new RunSaveStore(Path.Combine(Path.GetTempPath(), "game_context_test_run.json")), new ClockSeedSource());
 
         [Test]

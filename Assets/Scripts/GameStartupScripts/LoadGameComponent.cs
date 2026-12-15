@@ -1,6 +1,5 @@
 using System;
 using Cysharp.Threading.Tasks;
-using AnimationDescriptionsScripts;
 using CameraScripts;
 using GameFlowScripts;
 using GameScripts;
@@ -22,7 +21,6 @@ namespace GameStartupScripts
         public AudioMixer GameAudioMixer;
         public SettingsHandlerContainer SettingsHandler;
         public CameraContainer CameraContainer;
-        public AnimationsDescription AnimationsDescription;
         public RunDescription RunDescription;
         
         private AudioMixerHandler _audioMixerHandler;
@@ -78,7 +76,7 @@ namespace GameStartupScripts
         private async UniTaskVoid Bootstrap()
         {
             await SoundInstancerController.SetRefObjects(SoundObjectReference, GameAudioMixer);
-            _context = new GameContext(AnimationsDescription, RunDescription, CameraContainer, new RunSaveStore(RunSaveStore.DefaultPath), new ClockSeedSource());
+            _context = new GameContext(RunDescription, CameraContainer, new RunSaveStore(RunSaveStore.DefaultPath), new ClockSeedSource());
             _context.RunMechanic.LoadOrNew(); // the run continues from the start of the saved week
             _flow = new CoffeeGameFlow(_context);
             GameCrashHandler.ContextProvider = () => _flow.Stages.Describe();

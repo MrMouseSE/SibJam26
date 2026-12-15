@@ -8,5 +8,6 @@ namespace SoundsComponentsScripts
         public AudioClip PortafilterLock;
         public AudioClip GrindDone;
         public AudioClip MilkPour;
+        public AudioClip WaterPour;
     }
 }

@@ -44,7 +44,8 @@ namespace StationScripts.GrindScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
-            _settings = GrindMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
+            // the cafe's equipment makes the mini-game easier; the drink sets its own dose (the doppio more)
+            _settings = GrindMechanic.ForRecipe(GrindMechanic.Eased(_baseSettings, _ease()), drink.Recipe);
             var setting = _place().GrinderSetting;
             var target = drink.Values[DrinkValues.GrindTarget];
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago

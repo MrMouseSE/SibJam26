@@ -21,6 +21,15 @@ namespace StationScripts.GrindScripts
             return e;
         }
 
+        /// <summary>The drink's own dose target (DrinkRecipe.Dose; 0 keeps the settings'), on a copy.</summary>
+        public static GrindSettings ForRecipe(GrindSettings s, DrinkRecipe recipe)
+        {
+            if (recipe.Dose <= 0f) return s;
+            var r = s.Clone();
+            r.TargetDose = recipe.Dose;
+            return r;
+        }
+
         public static StationResult Evaluate(GrindSettings s, float target, float setting, float dose)
         {
             var result = new StationResult();

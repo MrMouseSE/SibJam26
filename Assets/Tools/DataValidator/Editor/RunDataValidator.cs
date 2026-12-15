@@ -4,6 +4,8 @@ using EquipmentScripts;
 using RunScripts;
 using ShopScripts;
 using StationScripts;
+using StationScripts.ExtractScripts;
+using StationScripts.GrindScripts;
 using UnityEditor;
 using UnityEngine;
 
@@ -354,6 +356,21 @@ namespace DataValidator
             }
         }
 
+        /// <summary>
+        /// The drink's own shot stays reachable at any equipment level (plan task 14): the moved green zone, fully eased
+        /// (half its width wider on each side), stays inside 0..WarningStart; the dose target is between the empty shot and
+        /// MaxDose with its perfect band.
+        /// </summary>
+        public static IEnumerable<string> ShotErrors(string where, DrinkRecipe r, GrindSettings g, ExtractSettings e)
+        {
+            var half = (e.PeakEnd - e.PeakStart) / 2f;
+            if (e.PeakStart + r.ShotShift - half <= 0f || e.PeakEnd + r.ShotShift + half >= e.WarningStart)
+                yield return $"{where}: ShotShift {r.ShotShift} moves the green zone off the gauge (0 .. WarningStart, fully eased)";
+            if (r.Dose < 0f) yield return $"{where}: Dose must be >= 0 (0 — the grinder's TargetDose)";
+            else if (r.Dose > 0f && (r.Dose - g.DosePerfect < e.EmptyShotDose || r.Dose + g.DosePerfect > g.MaxDose))
+                yield return $"{where}: Dose {r.Dose} g needs EmptyShotDose <= Dose ± DosePerfect <= MaxDose";
+        }
+
         private static void ValidateMenu(RunDescription run, List<string> errors)
         {
             if (run.Menu.Count == 0) errors.Add("Menu is empty");
@@ -363,6 +380,7 @@ namespace DataValidator
                 var where = $"Menu[{i}] «{r.Name}»";
                 if (string.IsNullOrEmpty(r.Name)) errors.Add($"Menu[{i}]: Name is empty");
                 if (r.BasePrice < 0) errors.Add($"{where}: BasePrice must be >= 0");
+                errors.AddRange(ShotErrors(where, r, run.Grind, run.Extract));
                 if (r.Steps.Count == 0)
                 {
                     errors.Add($"{where}: Steps is empty");

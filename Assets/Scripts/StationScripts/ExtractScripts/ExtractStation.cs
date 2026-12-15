@@ -44,7 +44,8 @@ namespace StationScripts.ExtractScripts
 
         public async UniTask<StationResult> Use(DrinkInProgress drink, CancellationToken ct)
         {
-            _settings = ExtractMechanic.Eased(_baseSettings, _ease()); // the cafe's equipment makes the mini-game easier
+            // the drink's shot (ristretto short, lungo long), then the cafe's equipment makes the mini-game easier
+            _settings = ExtractMechanic.Eased(ExtractMechanic.ForRecipe(_baseSettings, drink.Recipe), _ease());
             var windowShare = ExtractMechanic.WindowShare(_settings, drink.Values[DrinkValues.GrindAccuracy],
                 drink.Values[DrinkValues.TampAccuracy], drink.Values[DrinkValues.DoseAccuracy]);
             var portafilter = _drag.Component.Claimed; // claimed by ClickCounterInput a moment ago

@@ -30,6 +30,15 @@ namespace StationScripts
         /// <summary>AddToCup: the ingredient put into the cup, an index in AddToCupSettings.Items.</summary>
         public int Ingredient;
 
+        /// <summary>
+        /// Where the green zone of the extraction gauge sits for this drink, relative to the espresso (0): the ristretto
+        /// is shorter (negative), the lungo longer (positive). ExtractMechanic.ForRecipe; the validator keeps it reachable.
+        /// </summary>
+        public float ShotShift;
+
+        /// <summary>Grams the grinder aims at for this drink; 0 — GrindSettings.TargetDose (the doppio doses more).</summary>
+        public float Dose;
+
         /// <summary>PourMilk: the green band of the cup fill share (x min, y max), 1 = the rim.</summary>
         public Vector2 PourTarget;
     }

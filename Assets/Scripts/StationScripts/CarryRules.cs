@@ -19,6 +19,7 @@ namespace StationScripts
             if (item == DragItemKind.Portafilter && target == StationId.Extract) return StationId.Extract;
             if (item == DragItemKind.Cup && target == StationId.LatteArt) return StationId.LatteArt;
             if (item == DragItemKind.Cup && target == StationId.Serve) return StationId.Serve;
+            if (item == DragItemKind.Cup && target == StationId.Water) return StationId.AddHotWater; // a click is the emergency water
             if (target == StationId.Trash) return TrashScripts.TrashMechanic.StepFor(item);
             return null;
         }

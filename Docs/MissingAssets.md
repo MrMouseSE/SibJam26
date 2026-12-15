@@ -100,7 +100,7 @@
 | Ассет | Статус |
 |---|---|
 | Щелчок темпера, пролив, пар, звон блюдца, колокольчик двери | частично (звуки джема) |
-| Звуки действий стойки (2026-12-15, `CounterSoundContainer` в `GameScene`, клипы — константы `CounterSceneBuilder.*Clip`): рожок встал в группу — `BoilMachine/button on.ogg`, кофемолка остановилась — `BoilMachine/button off.ogg`, молоко льётся в питчер — `ElementContainerSounds/Hoverlmilk.ogg` | **временно** (звуки джема): нужны щелчок байонета рожка, стоп кофемолки, налив молока (≈0,8 с, как `ItemMotion.Pour`); замена — путь в билдере и пересборка |
+| Звуки действий стойки (2026-12-15, `CounterSoundContainer` в `GameScene`, клипы — константы `CounterSceneBuilder.*Clip`): рожок встал в группу — `BoilMachine/button on.ogg`, кофемолка остановилась — `BoilMachine/button off.ogg`, молоко льётся в питчер — `ElementContainerSounds/Hoverlmilk.ogg`, графин доливает американо — `BoilMachine/manometr work.ogg` | **временно** (звуки джема): нужны щелчок байонета рожка, стоп кофемолки, налив молока (≈0,8 с, как `ItemMotion.Pour`); замена — путь в билдере и пересборка |
 | Реакции гостей (довольный / недовольный), печать чека и штампа | нет |
 | Музыка помещений (по актам Levels.md) | частично (2 трека джема) |
 

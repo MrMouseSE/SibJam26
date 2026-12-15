@@ -385,6 +385,7 @@ namespace SceneBuilder
         public const string PortafilterLockClip = "Assets/Content/Sounds/BoilMachine/button on.ogg";
         public const string GrindDoneClip = "Assets/Content/Sounds/BoilMachine/button off.ogg";
         public const string MilkPourClip = "Assets/Content/Sounds/ElementContainerSounds/Hoverlmilk.ogg";
+        public const string WaterPourClip = "Assets/Content/Sounds/BoilMachine/manometr work.ogg";
 
         private static CounterSoundContainer BuildCounterSound(Transform ct)
         {
@@ -394,6 +395,7 @@ namespace SceneBuilder
             c.PortafilterLock = AssetDatabase.LoadAssetAtPath<AudioClip>(PortafilterLockClip);
             c.GrindDone = AssetDatabase.LoadAssetAtPath<AudioClip>(GrindDoneClip);
             c.MilkPour = AssetDatabase.LoadAssetAtPath<AudioClip>(MilkPourClip);
+            c.WaterPour = AssetDatabase.LoadAssetAtPath<AudioClip>(WaterPourClip);
             return c;
         }
 

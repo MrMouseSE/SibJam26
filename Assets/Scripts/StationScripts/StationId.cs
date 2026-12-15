@@ -34,6 +34,9 @@ namespace StationScripts
         Refuse,
 
         /// <summary>Put the recipe's ingredient into the cup (ice cream for the glace): the cup on the latte art spot.</summary>
-        AddToCup
+        AddToCup,
+
+        /// <summary>The cup with the shot onto the carafe: hot water tops it up (the americano); the shot and the order stay.</summary>
+        AddHotWater
     }
 }

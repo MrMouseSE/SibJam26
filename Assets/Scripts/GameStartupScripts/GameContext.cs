@@ -19,6 +19,7 @@ using StationScripts;
 using StationScripts.AddToCupScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.HotWaterScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PourMilkScripts;
 using StationScripts.PortafilterScripts;
@@ -164,6 +165,7 @@ namespace GameStartupScripts
                 () => RunMechanic.Place.Random, ExtractViewMechanic, FocusMechanic, () => Ease(StationId.Extract), CounterSoundMechanic);
             Stations[StationId.Serve] = new ServeStation(Clock, DragMechanic, () => RunMechanic.Place, run.Serve,
                 run.Additives, ServeViewMechanic, FocusMechanic);
+            Stations[StationId.AddHotWater] = new AddHotWaterStation(Clock, DragMechanic, CounterSoundMechanic);
             Stations[StationId.Water] = new WaterStation(Clock, run.Water);
             foreach (var id in new[] { StationId.TrashGrounds, StationId.TrashCup, StationId.TrashMilk })
                 Stations[id] = new TrashStation(id, Clock, DragMechanic, EspressoToolsMechanic, FocusMechanic, run.TrashTicks);
@@ -197,6 +199,7 @@ namespace GameStartupScripts
             Stations[StationId.PourMilk] = new StubStation(StationId.PourMilk, Clock, Run.StubStationQuality);
             Stations[StationId.AddToCup] = new AutoAddToCupStation(Clock, Run.AddToCup, () => RunMechanic.Place);
             Stations[StationId.Extract] = new StubStation(StationId.Extract, Clock, Run.StubStationQuality);
+            Stations[StationId.AddHotWater] = new StubStation(StationId.AddHotWater, Clock, 0f);
             Stations[StationId.Serve] = new AutoServeStation(Clock, Run.Additives, () => RunMechanic.Place, Run.StubStationQuality);
             Counter = new AutoCounterInput(Stations, () => RunMechanic.Place.Stock);
             OrderStation = new StubOrderStation(Clock);

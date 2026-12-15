@@ -138,7 +138,16 @@ namespace CounterScripts
             }
 
             View.Pitcher.color = carried == PointerScripts.DragItemKind.MilkCarton && accepted.Contains(StationId.Steam) ? Target : Color.white;
+
+            // the carafe does two things: say which before the gesture (audit 2026-12-15, plan task 14)
+            var topUp = carried == PointerScripts.DragItemKind.Cup && accepted.Contains(StationId.Water);
+            if (topUp) Prompt(TopUpHint);
+            if (topUp || _topUpHint) View.CustomerPrompt.SetActive(topUp);
+            _topUpHint = topUp;
         }
+
+        public const string TopUpHint = "Чашку на графин — долить горячую воду к шоту.\nКлик по графину — вода вместо заказа.";
+        private bool _topUpHint;
 
         /// <summary>Why the last action did nothing, over the counter; null hides it.</summary>
         public void ShowRefusal(string reason)

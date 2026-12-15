@@ -12,7 +12,8 @@ namespace StationScripts.TrashScripts
     public static class TrashMechanic
     {
         private static readonly StationId[] Grounds = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp };
-        private static readonly StationId[] Shot = { StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract, StationId.AddToCup };
+        private static readonly StationId[] Shot =
+            { StationId.TakeCoffee, StationId.Grind, StationId.Tamp, StationId.Extract, StationId.AddToCup, StationId.AddHotWater };
         private static readonly StationId[] Milk = { StationId.TakeMilk, StationId.Steam };
         private static readonly StationId[] MilkInCup = { StationId.TakeMilk, StationId.Steam, StationId.LatteArt, StationId.PourMilk };
 

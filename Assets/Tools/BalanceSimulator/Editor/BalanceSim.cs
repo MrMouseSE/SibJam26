@@ -14,6 +14,7 @@ using StationScripts;
 using StationScripts.AddToCupScripts;
 using StationScripts.ExtractScripts;
 using StationScripts.GrindScripts;
+using StationScripts.HotWaterScripts;
 using StationScripts.LatteArtScripts;
 using StationScripts.PourMilkScripts;
 using StationScripts.PantryScripts;
@@ -264,9 +265,10 @@ namespace BalanceSimulator
                     if (step == StationId.Grind)
                     {
                         // the bot sets the dial once, on the target; the dose is off by up to DoseSpread grams
-                        var dose = run.Grind.TargetDose + (botRandom.Value() * 2f - 1f) * DoseSpread;
+                        var g = GrindMechanic.ForRecipe(GrindMechanic.Eased(run.Grind, ease), drink.Recipe);
+                        var dose = g.TargetDose + (botRandom.Value() * 2f - 1f) * DoseSpread;
                         var target = drink.Values[DrinkValues.GrindTarget];
-                        stepResult = GrindMechanic.Evaluate(GrindMechanic.Eased(run.Grind, ease), target, target, dose);
+                        stepResult = GrindMechanic.Evaluate(g, target, target, dose);
                     }
                     else if (step == StationId.TakeCoffee)
                     {
@@ -282,6 +284,10 @@ namespace BalanceSimulator
                         PantryMechanic.Consume(stock, DragItemKind.MilkCarton, milk);
                         stats.MilkUsed++;
                         stepResult = PantryMechanic.TakeMilk(run.Pantry.Milks[milk]);
+                    }
+                    else if (step == StationId.AddHotWater)
+                    {
+                        stepResult = AddHotWaterMechanic.Pour(); // draws nothing, like the station
                     }
                     else if (step == StationId.Tamp)
                     {
@@ -339,7 +345,7 @@ namespace BalanceSimulator
                     {
                         // the game's ExtractStation picks the fill speed from the week random: keep the sequence aligned
                         place.Random.Value();
-                        var e = ExtractMechanic.Eased(run.Extract, ease);
+                        var e = ExtractMechanic.Eased(ExtractMechanic.ForRecipe(run.Extract, drink.Recipe), ease);
                         var peakCenter = (e.PeakStart + e.PeakEnd) / 2f;
                         var v = peakCenter + (botRandom.Value() * 2f - 1f) * BotSpread;
                         var windowShare = ExtractMechanic.WindowShare(e, drink.Values[DrinkValues.GrindAccuracy],

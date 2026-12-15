@@ -192,6 +192,11 @@
 Тесты: `DoseAndDefectTests.cs`, `Settle_ADefectLeftInTheCup_NeverSatisfies_HowEverGood`. **Как проверить:** правило игры
 не должно читать подпись чека или тег-строку; у каждого «плохого» исхода мини-игры — поле в результате и потребитель.
 
+Аудит 2026-12-15, план, задача 14: параметр рецепта, который двигает мини-игру (`DrinkRecipe.ShotShift` — зона пролива,
+`Dose` — цель помола), может унести цель за пределы достижимого при каком-то уровне оборудования. Валидатор
+`RunDataValidator.ShotErrors` проверяет каждый рецепт при полном облегчении: зона в пределах 0…`WarningStart`, доза
+с допуском — между пустым шотом и `MaxDose`. Тесты: `ShotErrors_EveryDrinksShotReachable`, `EveryShot_ReachableAtAnyEquipmentLevel`.
+
 ## 8. Персистентность
 
 **Что искать**

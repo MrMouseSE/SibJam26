@@ -21,6 +21,15 @@ namespace StationScripts.ExtractScripts
             return e;
         }
 
+        /// <summary>The drink's own shot: the green zone moved by DrinkRecipe.ShotShift (ristretto earlier, lungo later), on a copy.</summary>
+        public static ExtractSettings ForRecipe(ExtractSettings s, DrinkRecipe recipe)
+        {
+            var r = s.Clone();
+            r.PeakStart += recipe.ShotShift;
+            r.PeakEnd += recipe.ShotShift;
+            return r;
+        }
+
         /// <summary>
         /// The quality of the previous steps: a bad grind or tamp shrinks the green zone down to MinWindowShare of its width.
         /// The game and the balance simulator both take it from here.

@@ -24,6 +24,7 @@ namespace StationScripts
             StationId.TrashMilk => "Вылить молоко",
             StationId.Refuse => "Отказать",
             StationId.AddToCup => "Добавить в чашку",
+            StationId.AddHotWater => "Долить воду",
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null)
         };
 
@@ -39,6 +40,7 @@ namespace StationScripts
             StationId.LatteArt => "нарисуйте латте-арт",
             StationId.PourMilk => "влейте молоко в чашку",
             StationId.AddToCup => "добавьте ингредиент в чашку",
+            StationId.AddHotWater => "долейте горячую воду к шоту",
             _ => Title(id).ToLowerInvariant()
         };
     }

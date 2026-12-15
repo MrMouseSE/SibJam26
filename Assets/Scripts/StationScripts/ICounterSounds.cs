@@ -5,7 +5,8 @@ namespace StationScripts
     {
         PortafilterLock, // the portafilter locks into the machine group
         GrindDone,       // the grinder stops: the dose is in the basket
-        MilkPour         // a carton pours into the pitcher
+        MilkPour,        // a carton pours into the pitcher
+        WaterPour        // the carafe tops up the americano
     }
 
     /// <summary>

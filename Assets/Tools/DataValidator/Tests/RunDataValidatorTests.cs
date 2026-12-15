@@ -170,6 +170,20 @@ namespace DataValidator.Tests
             Assert.IsTrue(RunDataValidator.Validate(_run).Any(e => e.Contains("PeakStart < PeakEnd")));
         }
 
+        [TestCase(-0.2f, 0f, true)]   // the ristretto
+        [TestCase(0.1f, 0f, true)]    // the lungo
+        [TestCase(0f, 22f, true)]     // the doppio
+        [TestCase(0.2f, 0f, false)]   // fully eased past the warning
+        [TestCase(-0.6f, 0f, false)]  // before the start of the gauge
+        [TestCase(0f, 26f, false)]    // the grinder stops inside its band
+        [TestCase(0f, 9.5f, false)]   // an empty shot inside its band
+        public void ShotErrors_EveryDrinksShotReachable(float shift, float dose, bool valid)
+        {
+            var errors = RunDataValidator.ShotErrors("Menu[0] «x»", new DrinkRecipe { ShotShift = shift, Dose = dose },
+                new StationScripts.GrindScripts.GrindSettings(), new StationScripts.ExtractScripts.ExtractSettings()).ToList();
+            Assert.AreEqual(valid, errors.Count == 0, string.Join("\n", errors));
+        }
+
         [Test]
         public void ExtractWarningInsideTheEasedGreen_IsError()
         {

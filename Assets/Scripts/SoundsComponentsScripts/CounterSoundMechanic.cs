@@ -29,7 +29,8 @@ namespace SoundsComponentsScripts
         {
             CounterSound.PortafilterLock => c.PortafilterLock,
             CounterSound.GrindDone => c.GrindDone,
-            _ => c.MilkPour
+            CounterSound.MilkPour => c.MilkPour,
+            _ => c.WaterPour
         };
     }
 }

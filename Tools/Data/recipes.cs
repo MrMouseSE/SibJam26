@@ -69,6 +69,22 @@ foreach (var (name, price, steps, like, ingredient) in new (string, int, List<St
     Find(name).Ingredient = ingredient;
 }
 
+// Five black drinks, five ways to make them (audit 2026-12-15, plan task 14): the espresso is the reference; the
+// ristretto is a short shot (the green zone earlier on the gauge), the lungo a long one (later), the doppio a bigger
+// dose (22 g — the same jar portion: one basket fill), the americano a shot topped up with hot water on the carafe
+// (AddHotWater, before the serve). The validator keeps every shot reachable (RunDataValidator.ShotErrors).
+foreach (var m in run.Menu)
+{
+    m.ShotShift = 0f;
+    m.Dose = 0f;
+}
+Find("Ристретто").ShotShift = -0.2f;
+Find("Лунго").ShotShift = 0.1f;
+Find("Доппио").Dose = 22f;
+var americano = Find("Американо");
+americano.Steps = new List<StationId>(espressoSteps);
+americano.Steps.Insert(americano.Steps.IndexOf(StationId.Serve), StationId.AddHotWater);
+
 foreach (var m in run.Menu) m.Starter = m.Name is "Эспрессо" or "Американо" or "Капучино";
 foreach (var m in run.Menu.Where(m => m.Name is "Эспрессо" or "Американо" or "Капучино" or "Макиато" or "Латте")) m.Weight = 1f;
 run.SignatureRecipeWeight = 3f;

@@ -80,7 +80,45 @@ namespace BalanceSimulator
         public int RegularVisits; // regulars coming to the shift (planned in the morning)
         public int Invites;
         public readonly Dictionary<string, int> TicksPerBand = new();
+
+        // ---- plan task 18: the cost of mistakes
+        public int DaysPlayed;          // every shift here, the failed weeks too (DaysInSuccessfulWeek counts only the buyout week)
+        public readonly Dictionary<Shortage, int> WaterBy = new(); // why the water: one entry per water, the combination of shortages
+        public int DefectsServed;       // a defect left in the cup (a player would redo it; the bot cannot)
+        public int UpsOfWeekStartCards; // level-ups of the cards that existed when the week started
+        public int UpsOfNewCards;       // level-ups of the cards given out in the same week
+        public int UpsLostOnRollback;   // level-ups undone by a failed week
+        public int CardsLostOnRollback; // cards given out in a failed week, undone with it
+        public readonly List<int> TopHypeStreaks = new(); // lengths (ticks) of uninterrupted stretches in the top hype band
+
+        internal HashSet<GuestCardState> WeekCards = new();
+        internal int WeekUps, WeekGiven, Streak;
+
+        /// <summary>A water drink: counted once, its reason the combination of what ran out.</summary>
+        public void RecordWater(Shortage shortage)
+        {
+            Water++;
+            WaterBy[shortage] = WaterBy.GetValueOrDefault(shortage) + 1;
+        }
+
+        /// <summary>One tick in a hype band: stretches of the top band are measured.</summary>
+        public void HypeTick(bool top)
+        {
+            if (top) Streak++;
+            else EndStreak();
+        }
+
+        /// <summary>The stretch ends (another band, or the end of the shift).</summary>
+        public void EndStreak()
+        {
+            if (Streak > 0) TopHypeStreaks.Add(Streak);
+            Streak = 0;
+        }
     }
+
+    /// <summary>What a water drink ran out of (several at once are one water).</summary>
+    [Flags]
+    public enum Shortage { None = 0, Coffee = 1, Milk = 2, Ingredient = 4 }
 
     /// <summary>Result of one simulated run.</summary>
     public class SimRunResult
@@ -91,6 +129,12 @@ namespace BalanceSimulator
         public int TotalDays;
         public int TotalIncome;
         public readonly List<int> FinalLevels = new();  // levels of the regulars at the end of the run
+
+        /// <summary>Every shift of the run, the failed weeks too.</summary>
+        public int DaysPlayed => Places.Sum(p => p.DaysPlayed);
+
+        /// <summary>The income of the run per day played (failed weeks included: one rule for every comparison).</summary>
+        public float IncomePerPlayedDay => DaysPlayed == 0 ? 0f : (float)TotalIncome / DaysPlayed;
     }
 
     /// <summary>Plays the game model with bots, without the scene.</summary>
@@ -114,6 +158,19 @@ namespace BalanceSimulator
 
         /// <summary>How far the bots drift from the latte path: mean distance up to DistanceSpread, in cup units.</summary>
         public static float DistanceSpread = 0.12f;
+
+        /// <summary>
+        /// How far the bots set the grinder dial from the jar's target (dial units, 0..1). 0 — the control: the dial right on
+        /// the target, as before. Novice values are assumptions until the playtest (plan task 20) measures them.
+        /// </summary>
+        public static float GrindSpread;
+
+        /// <summary>How far from the saucer's centre the bots release the cup, in shares of the reach. 0 — the control.</summary>
+        public static float SaucerSpread;
+
+        /// <summary>An assumed novice (no playtest measurements yet): the dial off by up to 0.12, the cup up to half the reach.</summary>
+        public const float NoviceGrindSpread = 0.12f;
+        public const float NoviceSaucerSpread = 0.5f;
 
         /// <summary>The bots invite every satisfied regular while the shift allows (the lever on); false — no invitations.</summary>
         public static bool BotInvites = true;
@@ -169,6 +226,7 @@ namespace BalanceSimulator
             var clock = new ActionClock();
             var result = new SimRunResult();
             var botRandom = new SeededRandom(seed * 7919 + 13); // the bot's hands, not the game's random
+            var roadRandom = new SeededRandom(seed * 104729 + 7); // the road on the map: hands that miss more do not change the route
 
             // Mirrors CoffeeGameFlow.Run: keep in step.
             while (!runMech.IsRunComplete)
@@ -193,12 +251,16 @@ namespace BalanceSimulator
                 var level1 = runMech.Run.Cards.Where(c => c.Level == 1).ToList();
                 var level2 = runMech.Run.Cards.Where(c => c.Level == 2).ToList();
                 stats.WeeksPlayed++;
+                stats.WeekCards = new HashSet<GuestCardState>(runMech.Run.Cards);
+                stats.WeekUps = 0;
+                stats.WeekGiven = 0;
                 var boughtOut = false;
                 while (!boughtOut && !runMech.IsWeekOver)
                 {
                     var walletBefore = runMech.Place.Wallet;
                     Shift(run, bot, runMech, hype, queue, serving, clock, stats, botRandom);
                     stats.IncomePerDay.Add(runMech.Place.Wallet - walletBefore);
+                    stats.DaysPlayed++;
                     boughtOut = runMech.EndDay();
                     if (ShopMechanic.IsOpenTonight(boughtOut, runMech.IsWeekOver))
                         Evening(run, runMech.Run, runMech.Place, stats);
@@ -212,9 +274,14 @@ namespace BalanceSimulator
                 {
                     stats.DaysInSuccessfulWeek = runMech.Place.Day;
                     if (!runMech.IsRunComplete)   // CoffeeGameFlow.ChooseNextPlace: the bot takes any road forward
-                        runMech.Choose(MapScripts.MapMechanic.BotChoice(runMech.Run, botRandom));
+                        runMech.Choose(MapScripts.MapMechanic.BotChoice(runMech.Run, roadRandom));
                 }
-                else runMech.RollbackWeek();
+                else
+                {
+                    stats.UpsLostOnRollback += stats.WeekUps; // the save of the week start comes back: the progress is gone
+                    stats.CardsLostOnRollback += stats.WeekGiven;
+                    runMech.RollbackWeek();
+                }
             }
 
             result.Completed = runMech.IsRunComplete;
@@ -255,9 +322,10 @@ namespace BalanceSimulator
                 {
                     // like AutoCounterInput: an ingredient has run out, water instead of the order
                     var water = WaterMechanic.Pour(run.Water);
+                    var shortage = ShortageOf(stock, drink);
                     drink.Apply(StationId.Water, water);
                     PassTick(water.Ticks, hype, queue, clock, place, stats);
-                    stats.Water++;
+                    stats.RecordWater(shortage);
                 }
 
                 foreach (var step in drink.Recipe.Steps)
@@ -273,7 +341,8 @@ namespace BalanceSimulator
                         var g = GrindMechanic.ForRecipe(GrindMechanic.Eased(run.Grind, ease), drink.Recipe);
                         var dose = g.TargetDose + (botRandom.Value() * 2f - 1f) * DoseSpread;
                         var target = drink.Values[DrinkValues.GrindTarget];
-                        stepResult = GrindMechanic.Evaluate(g, target, target, dose);
+                        var setting = GrindSpread > 0f ? Mathf.Clamp01(target + (botRandom.Value() * 2f - 1f) * GrindSpread) : target; // the control draws nothing
+                        stepResult = GrindMechanic.Evaluate(g, target, setting, dose);
                     }
                     else if (step == StationId.TakeCoffee)
                     {
@@ -361,10 +430,11 @@ namespace BalanceSimulator
                     {
                         // the bot serves perfectly (center, spoon); only Greedy treats the guest with a compliment when it is short
                         var compliment = Compliment.None;
+                        var accuracy = SaucerSpread > 0f ? PresentationMechanic.Accuracy(botRandom.Value() * SaucerSpread, 1f) : 1f; // the control draws nothing
                         if (bot is BotStrategy.Greedy or BotStrategy.GreedyOracle)
                         {
                             var quality = ServeMechanic.Quality(drink)
-                                          + PresentationMechanic.Evaluate(run.Serve, 1f, true, Compliment.None).Lines.Sum(l => l.Plus);
+                                          + PresentationMechanic.Evaluate(run.Serve, accuracy, true, Compliment.None).Lines.Sum(l => l.Plus);
                             if (quality < guest.Expectation)
                             {
                                 if (stock.Cookies > 0 && quality + run.Serve.CookiePlus >= guest.Expectation) compliment = Compliment.Cookie;
@@ -374,7 +444,7 @@ namespace BalanceSimulator
 
                         if (compliment == Compliment.Cookie) PantryMechanic.Consume(stock, DragItemKind.Cookie, 0);
                         else if (compliment == Compliment.Chocolate) PantryMechanic.Consume(stock, DragItemKind.Chocolate, 0);
-                        stepResult = PresentationMechanic.Evaluate(run.Serve, 1f, true, compliment);
+                        stepResult = PresentationMechanic.Evaluate(run.Serve, accuracy, true, compliment);
 
                         // every bot adds the additive the guest asked for while there is some (AutoServeStation.BotAdditive)
                         var added = AutoServeStation.BotAdditive(stock, drink);
@@ -409,6 +479,7 @@ namespace BalanceSimulator
                 day.CustomersServed++;
                 stats.Served++;
                 if (guest.Card != null) stats.RegularsServed++;
+                if (drink.HasDefect) stats.DefectsServed++;
                 if (satisfied)
                 {
                     day.Satisfied++;
@@ -418,13 +489,17 @@ namespace BalanceSimulator
                 // like CoffeeGameFlow.CardFull / OfferCard with AutoCardInput: always raise, hand out every card
                 if (card == CardEvent.Full)
                 {
+                    if (stats.WeekCards.Contains(guest.Card)) stats.UpsOfWeekStartCards++;
+                    else stats.UpsOfNewCards++;
                     RegularsMechanic.Raise(run, runMech.Run, guest.Card, place.Random);
                     stats.LevelUps++;
+                    stats.WeekUps++;
                 }
                 else if (satisfied && RegularsMechanic.CanGiveCard(runMech.Run, guest))
                 {
                     RegularsMechanic.GiveCard(run, runMech.Run, guest, place.Random);
                     stats.CardsGiven++;
+                    stats.WeekGiven++;
                     PassTick(run.Regulars.GiveCardTicks, hype, queue, clock, place, stats);
                 }
 
@@ -438,6 +513,8 @@ namespace BalanceSimulator
 
                 queue.LeaveCounter(day);
             }
+
+            stats.EndStreak(); // a stretch of the top band ends with the shift
         }
 
         private static void PassTick(int ticks, HypeMechanic hype, QueueMechanic queue, ActionClock clock,
@@ -447,6 +524,7 @@ namespace BalanceSimulator
             {
                 var band = hype.Band(place.Hype).Name;
                 stats.TicksPerBand[band] = stats.TicksPerBand.GetValueOrDefault(band) + 1;
+                stats.HypeTick(hype.Band(place.Hype) == hype.Band(float.MaxValue));
                 clock.Spend(1);
                 var left = queue.Tick(clock.Day, place);
                 clock.Day.GuestsLeft += left.Count;
@@ -491,6 +569,92 @@ namespace BalanceSimulator
             }
 
             return best;
+        }
+
+        /// <summary>What a water drink ran out of: every missing ingredient of the order at once.</summary>
+        public static Shortage ShortageOf(PantryStock stock, DrinkInProgress drink) =>
+            (PantryMechanic.HasCoffee(stock, drink) ? Shortage.None : Shortage.Coffee)
+            | (PantryMechanic.HasMilk(stock, drink) ? Shortage.None : Shortage.Milk)
+            | (PantryMechanic.HasCupIngredient(stock, drink) ? Shortage.None : Shortage.Ingredient);
+
+        /// <summary>The p-th percentile (0..1) by linear interpolation between the closest ranks; 0 for no values.</summary>
+        public static float Percentile(IEnumerable<float> values, float p)
+        {
+            var sorted = values.OrderBy(v => v).ToList();
+            if (sorted.Count == 0) return 0f;
+            var rank = p * (sorted.Count - 1);
+            var low = (int)Math.Floor(rank);
+            var high = Math.Min(low + 1, sorted.Count - 1);
+            return sorted[low] + (sorted[high] - sorted[low]) * (rank - low);
+        }
+
+        /// <summary>The numbers of plan task 18 over the runs of one strategy.</summary>
+        public class BotSummary
+        {
+            public int Runs;
+            public float RetryLimitPercent;   // runs stopped by the retry limit
+            public float DaysPlayed;          // per run, failed weeks included
+            public float DaysCounted;         // per run, the buyout weeks only
+            public float IncomeMean, IncomeMedian, IncomeP10, IncomeP90; // income per played day, by run
+            public int Served, Satisfied, Left, DefectsServed, Water;
+            public readonly Dictionary<Shortage, int> WaterBy = new();
+            public int L1Weeks, UpsOfWeekStartCards, UpsOfNewCards, UpsLostOnRollback, CardsGiven, CardsLostOnRollback;
+            public readonly List<int> Streaks = new();
+        }
+
+        public static BotSummary Summarize(IReadOnlyList<SimRunResult> results)
+        {
+            var all = results.SelectMany(r => r.Places).ToList();
+            var income = results.Select(r => r.IncomePerPlayedDay).ToList();
+            var s = new BotSummary
+            {
+                Runs = results.Count,
+                RetryLimitPercent = results.Count == 0 ? 0f : 100f * results.Count(r => r.Stuck) / results.Count,
+                DaysPlayed = results.Count == 0 ? 0f : (float)results.Average(r => r.DaysPlayed),
+                DaysCounted = results.Count == 0 ? 0f : (float)results.Average(r => r.Places.Sum(p => p.DaysInSuccessfulWeek)),
+                IncomeMean = income.Count == 0 ? 0f : income.Average(),
+                IncomeMedian = Percentile(income, 0.5f),
+                IncomeP10 = Percentile(income, 0.1f),
+                IncomeP90 = Percentile(income, 0.9f),
+                Served = all.Sum(p => p.Served),
+                Satisfied = all.Sum(p => p.Satisfied),
+                Left = all.Sum(p => p.Left),
+                DefectsServed = all.Sum(p => p.DefectsServed),
+                Water = all.Sum(p => p.Water),
+                L1Weeks = all.Sum(p => p.L1Weeks),
+                UpsOfWeekStartCards = all.Sum(p => p.UpsOfWeekStartCards),
+                UpsOfNewCards = all.Sum(p => p.UpsOfNewCards),
+                UpsLostOnRollback = all.Sum(p => p.UpsLostOnRollback),
+                CardsGiven = all.Sum(p => p.CardsGiven),
+                CardsLostOnRollback = all.Sum(p => p.CardsLostOnRollback),
+            };
+            foreach (var (shortage, n) in all.SelectMany(p => p.WaterBy)) s.WaterBy[shortage] = s.WaterBy.GetValueOrDefault(shortage) + n;
+            s.Streaks.AddRange(all.SelectMany(p => p.TopHypeStreaks));
+            return s;
+        }
+
+        /// <summary>«кофе+молоко» for a combination of shortages.</summary>
+        public static string ShortageName(Shortage s) => string.Join("+", new[]
+        {
+            s.HasFlag(Shortage.Coffee) ? "кофе" : null, s.HasFlag(Shortage.Milk) ? "молоко" : null,
+            s.HasFlag(Shortage.Ingredient) ? "ингредиент" : null
+        }.Where(n => n != null));
+
+        public static string SummaryText(BotSummary s)
+        {
+            var streaks = s.Streaks.Select(x => (float)x).ToList();
+            var water = s.WaterBy.Count == 0 ? "none" : string.Join(", ", s.WaterBy.OrderBy(p => (int)p.Key).Select(p => $"{ShortageName(p.Key)} {p.Value}"));
+            return $"Summary of {s.Runs} runs: days played {s.DaysPlayed:F1} per run (counted, buyout weeks only: {s.DaysCounted:F1}); " +
+                   $"runs stopped by the retry limit {s.RetryLimitPercent:F0}%. " +
+                   $"Income per played day by run: mean {s.IncomeMean:F1}, median {s.IncomeMedian:F1}, p10 {s.IncomeP10:F1}, p90 {s.IncomeP90:F1}. " +
+                   $"Served {s.Served}: satisfied {(s.Served == 0 ? 0f : 100f * s.Satisfied / s.Served):F1}%, " +
+                   $"defects served (a player would redo them) {s.DefectsServed}; left {s.Left} of {s.Served + s.Left} guests " +
+                   $"({(s.Served + s.Left == 0 ? 0f : 100f * s.Left / (s.Served + s.Left)):F1}%). " +
+                   $"Water {s.Water} (one per guest) — ran out of: {water}. " +
+                   $"Cards: level-ups of week-start cards {s.UpsOfWeekStartCards} (L1 observations {s.L1Weeks}), of cards given that week " +
+                   $"{s.UpsOfNewCards}; undone by failed weeks: {s.UpsLostOnRollback} level-ups, {s.CardsLostOnRollback} of {s.CardsGiven} cards given. " +
+                   $"Top hype stretches: {s.Streaks.Count}, ticks median {Percentile(streaks, 0.5f):F0}, p90 {Percentile(streaks, 0.9f):F0}, " +
+                   $"max {(s.Streaks.Count == 0 ? 0 : s.Streaks.Max())}.";
         }
 
         public static string Report(RunDescription run, int runsPerBot = 100, int startSeed = 1)
@@ -593,10 +757,30 @@ namespace BalanceSimulator
                               $"its plus {(allServed == 0 ? 0f : all.Sum(s => s.EquipmentPlus) / allServed):F1} per drink served" +
                               (BotBuysEquipment ? "" : " (bots do not buy equipment)") + ".");
                 sb.AppendLine();
+                sb.AppendLine(SummaryText(Summarize(results))); // plan task 18: played days, income spread, water reasons, cards, streaks
+                sb.AppendLine();
                 sb.AppendLine("Ticks per hype band: " + string.Join(", ",
                     results.SelectMany(r => r.Places).SelectMany(s => s.TicksPerBand)
                         .GroupBy(kv => kv.Key).Select(g => $"{g.Key} {g.Sum(kv => kv.Value)}")));
             }
+
+            // plan task 18: the cost of the hands' mistakes, the same seeds and roads (the road random is apart from the hands)
+            sb.AppendLine();
+            sb.AppendLine("## Руки бота: контроль и новичок");
+            sb.AppendLine();
+            sb.AppendLine($"Fifo, the same {runsPerBot} seeds. Control: the dial on the target, the cup in the centre. Novice (an assumption, " +
+                          $"no playtest measurements yet): the dial off by up to {NoviceGrindSpread}, the cup up to {NoviceSaucerSpread:P0} of the reach.");
+            var (grindBefore, saucerBefore) = (GrindSpread, SaucerSpread);
+            foreach (var (label, grind, saucer) in new[] { ("Control", 0f, 0f), ("Novice", NoviceGrindSpread, NoviceSaucerSpread) })
+            {
+                GrindSpread = grind;
+                SaucerSpread = saucer;
+                var hands = Enumerable.Range(0, runsPerBot).Select(i => RunOne(run, BotStrategy.Fifo, startSeed + i)).ToList();
+                sb.AppendLine();
+                sb.AppendLine($"**{label}.** " + SummaryText(Summarize(hands)));
+            }
+
+            (GrindSpread, SaucerSpread) = (grindBefore, saucerBefore);
 
             sb.AppendLine();
             sb.AppendLine("## Цели баланса");

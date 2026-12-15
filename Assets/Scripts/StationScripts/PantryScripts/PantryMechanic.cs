@@ -157,8 +157,13 @@ namespace StationScripts.PantryScripts
         /// ingredient of the recipe (AddToCup) has a portion.
         /// </summary>
         public static bool CanFinish(PantryStock stock, DrinkInProgress drink) =>
-            HasFor(stock, drink, StationId.TakeCoffee, stock.Jars) && HasFor(stock, drink, StationId.TakeMilk, stock.Milks)
-            && HasCupIngredient(stock, drink);
+            HasCoffee(stock, drink) && HasMilk(stock, drink) && HasCupIngredient(stock, drink);
+
+        /// <summary>A jar with portions for the drink's TakeCoffee (true when done or not in the recipe).</summary>
+        public static bool HasCoffee(PantryStock stock, DrinkInProgress drink) => HasFor(stock, drink, StationId.TakeCoffee, stock.Jars);
+
+        /// <summary>A carton with portions for the drink's TakeMilk (true when done or not in the recipe).</summary>
+        public static bool HasMilk(PantryStock stock, DrinkInProgress drink) => HasFor(stock, drink, StationId.TakeMilk, stock.Milks);
 
         /// <summary>
         /// The recipe's own cup ingredient has a portion for its AddToCup step (true when the step is done or not in the

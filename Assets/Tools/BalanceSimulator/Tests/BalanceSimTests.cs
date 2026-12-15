@@ -17,6 +17,23 @@ namespace BalanceSimulator.Tests
             var b = BalanceSim.RunOne(Load(), BotStrategy.Fifo, 42);
             CollectionAssert.AreEqual(a.Places.Select(p => p.DaysInSuccessfulWeek), b.Places.Select(p => p.DaysInSuccessfulWeek));
             Assert.AreEqual(a.TotalIncome, b.TotalIncome);
+            Assert.AreEqual(BalanceSim.SummaryText(BalanceSim.Summarize(new[] { a })), BalanceSim.SummaryText(BalanceSim.Summarize(new[] { b })),
+                "plan task 18: every new number repeats with the seed");
+        }
+
+        [Test]
+        public void TheHandsMissMore_TheRoadStaysTheSame()
+        {
+            var control = BalanceSim.RunOne(Load(), BotStrategy.Fifo, 42);
+            BalanceSim.GrindSpread = BalanceSim.NoviceGrindSpread;
+            BalanceSim.SaucerSpread = BalanceSim.NoviceSaucerSpread;
+            var novice = BalanceSim.RunOne(Load(), BotStrategy.Fifo, 42);
+            BalanceSim.GrindSpread = 0f;
+            BalanceSim.SaucerSpread = 0f;
+
+            var common = System.Math.Min(control.Places.Count, novice.Places.Count);
+            CollectionAssert.AreEqual(control.Places.Take(common).Select(p => p.PlaceIndex), novice.Places.Take(common).Select(p => p.PlaceIndex),
+                "the road random is apart from the hands");
         }
 
         [Test]

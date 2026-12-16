@@ -42,5 +42,23 @@ namespace BalanceSimulator.Tests
             var result = BalanceSim.RunOne(Load(), BotStrategy.Greedy, 7);
             Assert.IsTrue(result.Completed || result.Stuck);
         }
+
+        // Follow-up audit 2026-12-15 § 25: what a recipe earns per tick, measured, not computed by hand.
+        [Test]
+        public void RecipeRows_EveryServedRecipe_ItsTicksAndNetIncome()
+        {
+            var run = Load();
+            var result = BalanceSim.RunOne(run, BotStrategy.Fifo, 42);
+            var rows = BalanceSim.RecipeRows(run, new[] { result });
+
+            Assert.IsNotEmpty(rows);
+            Assert.AreEqual(result.Places.Sum(p => p.Recipes.Values.Sum(r => r.Served)), rows.Sum(r => r.Served));
+            foreach (var row in rows)
+            {
+                var steps = run.Menu.First(m => m.Name == row.Name).Steps.Count;
+                Assert.GreaterOrEqual(row.Ticks, steps, $"{row.Name}: the order and every step cost a tick at least");
+                Assert.Greater(row.Income, row.Supplies, row.Name);
+            }
+        }
     }
 }

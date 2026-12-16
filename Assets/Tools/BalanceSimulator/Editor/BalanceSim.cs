@@ -60,6 +60,8 @@ namespace BalanceSimulator
         public readonly List<int> IncomePerDay = new();
         public int Served;
         public int Satisfied;
+        public int ActionTicks;  // ticks the actions asked for, the ones after closing time too (follow-up audit § 25)
+        public readonly Dictionary<string, RecipeStat> Recipes = new(); // drinks served as ordered, by recipe
         public int Left;
         public int SentHome;     // still in line at closing time, sent home without a penalty (QueueMechanic.Close)
         public int Water;        // guests served water: an ingredient of their order had run out
@@ -115,6 +117,14 @@ namespace BalanceSimulator
             if (Streak > 0) TopHypeStreaks.Add(Streak);
             Streak = 0;
         }
+    }
+
+    /// <summary>Drinks of a recipe served as ordered: the money of the receipt and the ticks from the order to the serve.</summary>
+    public class RecipeStat
+    {
+        public int Served;
+        public float Income;
+        public int Ticks;
     }
 
     /// <summary>What a water drink ran out of (several at once are one water).</summary>
@@ -322,6 +332,7 @@ namespace BalanceSimulator
                     run.StubStationQuality)];
                 queue.TakeToCounter(day, guest);
                 var drink = new DrinkInProgress(guest.Order, guest.Additive, guest.Milk);
+                var ticksAtOrder = stats.ActionTicks;
                 PassTick(1, hype, queue, clock, place, stats);
                 if (!PantryMechanic.CanFinish(stock, drink))
                 {
@@ -473,6 +484,14 @@ namespace BalanceSimulator
                 var satisfied = serving.Settle(guest, drink, place);
                 var card = RegularsMechanic.Stamp(run, guest, drink, satisfied);
                 runMech.AddToWallet(drink.Receipt.Total);
+                if (drink.IsAsOrdered)
+                {
+                    var recipe = stats.Recipes.TryGetValue(drink.Recipe.Name, out var r) ? r : stats.Recipes[drink.Recipe.Name] = new RecipeStat();
+                    recipe.Served++;
+                    recipe.Income += drink.Receipt.Total;
+                    recipe.Ticks += stats.ActionTicks - ticksAtOrder;
+                }
+
                 day.CustomersServed++;
                 stats.Served++;
                 if (guest.Card != null) stats.RegularsServed++;
@@ -536,6 +555,7 @@ namespace BalanceSimulator
         private static void PassTick(int ticks, HypeMechanic hype, QueueMechanic queue, ActionClock clock,
             PlaceState place, PlaceStats stats)
         {
+            stats.ActionTicks += ticks;
             for (var i = 0; i < ticks && !clock.IsShiftOver; i++) // after closing time the line stands still (the game too)
             {
                 var band = hype.Band(place.Hype).Name;
@@ -788,6 +808,7 @@ namespace BalanceSimulator
             sb.AppendLine($"Fifo, the same {runsPerBot} seeds. Control: the dial on the target, the cup in the centre. Novice (an assumption, " +
                           $"no playtest measurements yet): the dial off by up to {NoviceGrindSpread}, the cup up to {NoviceSaucerSpread:P0} of the reach.");
             var (grindBefore, saucerBefore) = (GrindSpread, SaucerSpread);
+            List<SimRunResult> control = null;
             foreach (var (label, grind, saucer) in new[] { ("Control", 0f, 0f), ("Novice", NoviceGrindSpread, NoviceSaucerSpread) })
             {
                 GrindSpread = grind;
@@ -795,9 +816,22 @@ namespace BalanceSimulator
                 var hands = Enumerable.Range(0, runsPerBot).Select(i => RunOne(run, BotStrategy.Fifo, startSeed + i)).ToList();
                 sb.AppendLine();
                 sb.AppendLine($"**{label}.** " + SummaryText(Summarize(hands)));
+                if (label == "Control") control = hands;
             }
 
             (GrindSpread, SaucerSpread) = (grindBefore, saucerBefore);
+
+            // follow-up audit 2026-12-15 § 25: what a recipe earns per tick of the barista, net of the supplies
+            sb.AppendLine();
+            sb.AppendLine("## Рецепты: доход за ход");
+            sb.AppendLine();
+            sb.AppendLine("Fifo, control hands, drinks served as ordered. Ticks from taking the order to the serve. Supplies: a portion of " +
+                          "coffee, milk and the cup ingredient at the cheapest shop price per portion.");
+            sb.AppendLine();
+            sb.AppendLine("| Recipe | served | income/drink | ticks/drink | supplies/drink | net/tick |");
+            sb.AppendLine("|---|---|---|---|---|---|");
+            foreach (var row in RecipeRows(run, control))
+                sb.AppendLine($"| {row.Name} | {row.Served} | {row.Income:F1} | {row.Ticks:F1} | {row.Supplies:F1} | {row.NetPerTick:F2} |");
 
             sb.AppendLine();
             sb.AppendLine("## Цели баланса");
@@ -847,6 +881,34 @@ namespace BalanceSimulator
         /// Income per day in the final cafe of the path over the first (Docs/Progression.md): the run should get richer.
         /// The final is any cafe of the last act (the map), so it is the last cafe of every completed run.
         /// </summary>
+        /// <summary>Per recipe over the runs: served, income and ticks a drink, supplies a drink, net income a tick.</summary>
+        public static List<(string Name, int Served, float Income, float Ticks, float Supplies, float NetPerTick)> RecipeRows(
+            RunDescription run, IReadOnlyList<SimRunResult> results)
+        {
+            float PerPortion(ShopLotKind kind, int index = -1) => run.Shop.Catalog
+                .Where(l => l.Kind == kind && (index < 0 || l.Index == index) && l.Portions > 0)
+                .Select(l => (float)l.Price / l.Portions).DefaultIfEmpty(0f).Min();
+            var rows = new List<(string, int, float, float, float, float)>();
+            var stats = results.SelectMany(r => r.Places).SelectMany(p => p.Recipes).GroupBy(kv => kv.Key);
+            foreach (var g in stats.OrderBy(g => run.Menu.FindIndex(m => m.Name == g.Key)))
+            {
+                var recipe = run.Menu.First(m => m.Name == g.Key);
+                var served = g.Sum(kv => kv.Value.Served);
+                var income = g.Sum(kv => kv.Value.Income) / served;
+                var ticks = (float)g.Sum(kv => kv.Value.Ticks) / served;
+                var supplies = recipe.Steps.Sum(step => step switch
+                {
+                    StationId.TakeCoffee => PerPortion(ShopLotKind.CoffeeJar),
+                    StationId.TakeMilk => PerPortion(ShopLotKind.MilkCarton),
+                    StationId.AddToCup => PerPortion(ShopLotKind.CupIngredient, recipe.Ingredient),
+                    _ => 0f
+                });
+                rows.Add((g.Key, served, income, ticks, supplies, (income - supplies) / ticks));
+            }
+
+            return rows;
+        }
+
         public static float Progression(List<SimRunResult> results)
         {
             static float Income(IEnumerable<PlaceStats> stats) => (float)stats.SelectMany(s => s.IncomePerDay).DefaultIfEmpty(0).Average();

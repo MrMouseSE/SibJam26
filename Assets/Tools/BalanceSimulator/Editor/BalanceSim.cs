@@ -216,8 +216,9 @@ namespace BalanceSimulator
         {
             var dir = Path.Combine(Directory.GetCurrentDirectory(), "Temp", "BalanceSim");
             Directory.CreateDirectory(dir);
-            var store = new RunSaveStore(Path.Combine(dir, "run.json"));
-            store.Delete();
+            // a file of its own per run: two processes simulating in the same project (the editor and a build of the logic
+            // outside it) shared Temp/BalanceSim/run.json and Windows refused the swap — the report crashed (2026-12-16)
+            var store = new RunSaveStore(Path.Combine(dir, $"run-{System.Guid.NewGuid():N}.json"));
 
             var runMech = new RunMechanic(run, store, new SimSeedSource(seed));
             runMech.LoadOrNew();

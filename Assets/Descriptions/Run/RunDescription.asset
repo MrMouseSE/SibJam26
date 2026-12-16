@@ -736,6 +736,7 @@ MonoBehaviour:
   Tutorial:
     Enabled: 0
     Patience: 999
+    Repeats: 3
     Lessons:
     - Recipe: "\u042D\u0441\u043F\u0440\u0435\u0441\u0441\u043E"
       Milk: 

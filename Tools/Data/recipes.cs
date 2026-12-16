@@ -84,10 +84,6 @@ Find("Доппио").Dose = 22f;
 var americano = Find("Американо");
 americano.Steps = new List<StationId>(espressoSteps);
 americano.Steps.Insert(americano.Steps.IndexOf(StationId.Serve), StationId.AddHotWater);
-// follow-up audit 2026-12-15 § 25, plan task 19 (2026-12-16): at 15 the americano earned 7.4 a tick net of supplies
-// against 14.1 for the espresso and 9.7 for the cappuccino (the other starters), with the top-up tick on top; 30 brings
-// it level with the cappuccino and keeps the quick shots ahead
-americano.BasePrice = 30;
 
 // the three cafes that waited for a new station get a recipe on the steps that exist (owner, 2026-12-16):
 // the mill — a double dose of fresh-ground coffee, a long shot and hot water; the cloud — the raf, steamed milk under

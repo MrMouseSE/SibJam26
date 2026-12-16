@@ -133,7 +133,7 @@ MonoBehaviour:
     Dose: 0
     PourTarget: {x: 0, y: 0}
   - Name: "\u0410\u043C\u0435\u0440\u0438\u043A\u0430\u043D\u043E"
-    BasePrice: 30
+    BasePrice: 15
     Starter: 1
     Weight: 1
     Steps: 010000000200000003000000040000001100000008000000i

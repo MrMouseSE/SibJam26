@@ -50,6 +50,16 @@ namespace PointerScripts
         RunScreenOk,
 
         // a cafe on the city map, ClickTarget.Index — its node (appended: scene ints depend on the order)
-        MapNode
+        MapNode,
+
+        // the slots of the evening shop's base shelf, ShopMechanic.ShelfControl (appended: scene ints depend on the order)
+        ShopShelf0,
+        ShopShelf1,
+        ShopShelf2,
+        ShopShelf3,
+        ShopShelf4,
+        ShopShelf5,
+        ShopShelf6,
+        ShopShelf7
     }
 }

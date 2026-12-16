@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using DifficultyScripts;
 using EquipmentScripts;
@@ -41,7 +42,9 @@ namespace Tests.EditMode
             var a = ShopMechanic.Offer(settings, new EquipmentSettings(), new PlaceDifficulty(), new SeededRandom(7));
             var b = ShopMechanic.Offer(settings, new EquipmentSettings(), new PlaceDifficulty(), new SeededRandom(7));
 
-            Assert.AreEqual(settings.LotsPerEvening, a.Lots.Count);
+            Assert.AreEqual(settings.LotsPerEvening, a.Drawn);
+            Assert.IsTrue(a.Lots.Take(a.Drawn).All(l => !l.Shelf), "the drawn lots are off the shelf");
+            CollectionAssert.AreEqual(settings.Catalog.Where(l => l.Shelf), a.Lots.Skip(a.Drawn), "then the whole shelf, in catalog order");
             CollectionAssert.AreEqual(a.Lots, b.Lots);
             Assert.AreEqual(a.Lots.Count, a.Lots.Distinct().Count());
             Assert.IsTrue(a.Bought.All(x => !x));
@@ -51,11 +54,47 @@ namespace Tests.EditMode
         public void Offer_WholeCatalog_TakesEveryLotOnce()
         {
             var settings = new ShopSettings();
-            settings.LotsPerEvening = settings.Catalog.Count;
+            settings.LotsPerEvening = settings.Catalog.Count(l => !l.Shelf);
 
             var offer = ShopMechanic.Offer(settings, new EquipmentSettings(), new PlaceDifficulty(), new SeededRandom(3));
 
             CollectionAssert.AreEquivalent(settings.Catalog, offer.Lots);
+        }
+
+        [Test]
+        public void ShelfLot_SoldAnyNumberOfTimes_DrawnLotOnce()
+        {
+            var place = NewPlace(200);
+            var jar = new ShopLot { Kind = ShopLotKind.CoffeeJar, Index = 1, Portions = 6, Price = 40, Shelf = true };
+            var cookie = new ShopLot { Kind = ShopLotKind.Cookie, Portions = 6, Price = 15 };
+            var offer = new ShopOffer(new[] { cookie }.ToList(), new[] { jar }.ToList());
+
+            ShopMechanic.Buy(_d, _state, place, offer, 1);
+            ShopMechanic.Buy(_d, _state, place, offer, 1);
+            ShopMechanic.Buy(_d, _state, place, offer, 0);
+
+            CollectionAssert.AreEqual(new[] { 0, 12, 0 }, place.Stock.Jars);
+            Assert.AreEqual(200 - 40 - 40 - 15, place.Wallet);
+            Assert.IsTrue(ShopMechanic.CanBuy(_d, _state, place, offer, 1), "the shelf is never sold out");
+            Assert.IsFalse(ShopMechanic.CanBuy(_d, _state, place, offer, 0));
+        }
+
+        [Test]
+        public void BotChoice_RestocksFromTheShelfUntilEnough()
+        {
+            var place = NewPlace(500);
+            var offer = new ShopOffer(new List<ShopLot>(),
+                new[] { new ShopLot { Kind = ShopLotKind.CoffeeJar, Index = 0, Portions = 6, Price = 40, Shelf = true } }.ToList());
+
+            var bought = 0;
+            for (var c = ShopMechanic.BotChoice(_d, _state, place, offer); c != ShopMechanic.Close; c = ShopMechanic.BotChoice(_d, _state, place, offer))
+            {
+                ShopMechanic.Buy(_d, _state, place, offer, c);
+                bought++;
+            }
+
+            Assert.AreEqual(2, bought, "6, then 12 portions: no longer below BotCoffeeBelow");
+            Assert.GreaterOrEqual(place.Stock.Jars.Sum(), ShopMechanic.BotCoffeeBelow);
         }
 
         [Test]
@@ -122,12 +161,18 @@ namespace Tests.EditMode
         }
 
         [Test]
-        public void LotControl_RoundTripsAndOtherControlsAreNotLots()
+        public void LotIndex_SlotsOfBothRows_EmptySlotsAndOtherControlsAreNotLots()
         {
-            for (var i = 0; i < ShopMechanic.MaxLots; i++)
-                Assert.AreEqual(i, ShopMechanic.LotIndex(ShopMechanic.LotControl(i)));
-            Assert.AreEqual(-1, ShopMechanic.LotIndex(ControlId.ShopClose));
-            Assert.AreEqual(-1, ShopMechanic.LotIndex(ControlId.GrindButton));
+            var lots = Enumerable.Range(0, 4).Select(_ => new ShopLot()).ToList();
+            var shelf = Enumerable.Range(0, 3).Select(_ => new ShopLot { Shelf = true }).ToList();
+            var offer = new ShopOffer(lots, shelf);
+
+            for (var i = 0; i < 4; i++) Assert.AreEqual(i, ShopMechanic.LotIndex(offer, ShopMechanic.LotControl(i)));
+            for (var k = 0; k < 3; k++) Assert.AreEqual(4 + k, ShopMechanic.LotIndex(offer, ShopMechanic.ShelfControl(k)));
+            Assert.AreEqual(-1, ShopMechanic.LotIndex(offer, ShopMechanic.LotControl(4)), "an empty slot");
+            Assert.AreEqual(-1, ShopMechanic.LotIndex(offer, ShopMechanic.ShelfControl(3)));
+            Assert.AreEqual(-1, ShopMechanic.LotIndex(offer, ControlId.ShopClose));
+            Assert.AreEqual(-1, ShopMechanic.LotIndex(offer, ControlId.GrindButton));
         }
     }
 }

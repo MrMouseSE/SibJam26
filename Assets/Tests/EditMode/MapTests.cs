@@ -25,7 +25,9 @@ namespace Tests.EditMode
                 CollectionAssert.AreEquivalent(Enumerable.Range(0, d.Places.Count), map.Select(n => n.Place), at + ": every cafe once");
                 Assert.That(steps, Is.InRange(d.Map.MinPath, d.Map.MaxPath), at);
                 Assert.AreEqual(0, map[0].Place, at);
-                Assert.AreEqual(d.Places.Count - 1, map.Single(n => n.Step == steps - 1).Place, at + ": the final");
+                CollectionAssert.AreEqual(new[] { 17, 18, 19 }, map.Where(n => n.Step == steps - 1).Select(n => n.Place),
+                    at + ": the final is picked among Аэроклуб, Облако, Звездочёт; За кулисами goes a step earlier");
+                Assert.AreEqual(16, map.Single(n => n.Step == steps - 2).Place, at);
                 for (var s = 1; s < steps - 1; s++)
                 {
                     var step = map.Where(n => n.Step == s).ToList();
@@ -90,7 +92,7 @@ namespace Tests.EditMode
             var mech = new RunMechanic(d, store, new Seeds());
             mech.LoadOrNew();
             var steps = MapMechanic.Steps(mech.Run.Map);
-            Assert.AreEqual(4, steps, "3 cafes in the middle take ceil(3/2) = 2 steps at most: 1 + 2 + 1");
+            Assert.AreEqual(3, steps, "the last 3 of the act are the final, the 4th a step before: 1 + 1 + 1");
 
             for (var s = 0; s < steps; s++)
             {
@@ -101,7 +103,7 @@ namespace Tests.EditMode
                 if (!mech.IsRunComplete) mech.Choose(MapMechanic.BotChoice(mech.Run, new SeededRandom(s)));
             }
             Assert.IsTrue(mech.IsRunComplete);
-            Assert.AreEqual(4, mech.Run.PlaceIndex, "the final cafe");
+            Assert.That(mech.Run.PlaceIndex, Is.InRange(2, 4), "a final cafe");
             Assert.AreEqual(steps, mech.Run.Path.Select(n => mech.Run.Map[n].Step).Distinct().Count(), "one cafe a step");
             store.Delete();
             Object.DestroyImmediate(d);

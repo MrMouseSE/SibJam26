@@ -191,6 +191,9 @@ namespace BalanceSimulator
         /// <summary>Of the additives asked for, at most this share may be missing (none left in stock).</summary>
         public const float MaxAdditiveMissingPercent = 10f;
 
+        /// <summary>Income per day in the final cafe at least this many times the first (owner, 2026-12-16; Docs/Progression.md).</summary>
+        public const float MinProgression = 2f;
+
         /// <summary>Level 2 within a week for 60–70% of level 1 cards (Docs/GameDesign.md), with room for the bots' noise.</summary>
         public const float MinLevelUpPercent = 50f;
         public const float MaxLevelUpPercent = 80f;
@@ -739,7 +742,9 @@ namespace BalanceSimulator
                 sb.AppendLine();
                 sb.AppendLine($"Totals: avg cafes on the path {results.Average(r => r.Places.Count):F1}, avg days for the run (bought-out weeks) {results.Average(r => r.TotalDays):F1}, " +
                               $"avg income/day {incomePerDayByBot[bot]:F1}, runs stuck {stuckRuns:F0}%, " +
-                              $"progression: income/day in the last cafe {Progression(results, run.Places.Count):F2}× the first.");
+                              $"progression: income/day in the final cafe {Progression(results):F2}× the first (goal ≥ {MinProgression:0.#}×).");
+                if (Progression(results) < MinProgression)
+                    violations.Add($"{bot}: progression {Progression(results):F2}× — income/day in the final cafe below {MinProgression:0.#}× the first");
                 sb.AppendLine();
                 var levels = results.SelectMany(r => r.FinalLevels).ToList();
                 var all = results.SelectMany(r => r.Places).ToList();
@@ -838,13 +843,15 @@ namespace BalanceSimulator
             return sb.ToString();
         }
 
-        /// <summary>Income per day in the last cafe over the first (Docs/Progression.md): the run should get richer.</summary>
-        public static float Progression(List<SimRunResult> results, int places)
+        /// <summary>
+        /// Income per day in the final cafe of the path over the first (Docs/Progression.md): the run should get richer.
+        /// The final is any cafe of the last act (the map), so it is the last cafe of every completed run.
+        /// </summary>
+        public static float Progression(List<SimRunResult> results)
         {
-            float Income(int p) => (float)results.SelectMany(r => r.Places).Where(s => s.PlaceIndex == p)
-                .SelectMany(s => s.IncomePerDay).DefaultIfEmpty(0).Average();
-            var first = Income(0);
-            return first <= 0f ? 0f : Income(places - 1) / first;
+            static float Income(IEnumerable<PlaceStats> stats) => (float)stats.SelectMany(s => s.IncomePerDay).DefaultIfEmpty(0).Average();
+            var first = Income(results.Select(r => r.Places[0]));
+            return first <= 0f ? 0f : Income(results.Where(r => r.Completed).Select(r => r.Places[^1])) / first;
         }
 
         public static string WriteReport(RunDescription run, int runsPerBot = 100, int startSeed = 1)

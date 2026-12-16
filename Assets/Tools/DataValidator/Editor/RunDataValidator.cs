@@ -127,9 +127,15 @@ namespace DataValidator
                 return;
             }
 
-            var max = System.Math.Min(s.Catalog.Count, ShopMechanic.MaxLots);
+            // cup ingredients are on sale only while their recipe is open (ShopMechanic.OnSale): the draw must not need them
+            var drawable = s.Catalog.Count(l => !l.Shelf && l.Kind != ShopLotKind.CupIngredient);
+            var max = System.Math.Min(drawable, ShopMechanic.MaxLots);
             if (s.LotsPerEvening < 1 || s.LotsPerEvening > max)
-                errors.Add($"Shop.LotsPerEvening must be in [1, {max}] (catalog size, ShopMechanic.MaxLots screen slots)");
+                errors.Add($"Shop.LotsPerEvening must be in [1, {max}] (lots off the shelf always on sale, ShopMechanic.MaxLots screen slots)");
+            if (s.Catalog.Count(l => l.Shelf) > ShopMechanic.MaxShelf)
+                errors.Add($"Shop: more than {ShopMechanic.MaxShelf} lots on the base shelf (ShopMechanic.MaxShelf screen slots)");
+            foreach (var lot in s.Catalog.Where(l => l.Shelf && !ShopMechanic.IsIngredient(l)))
+                errors.Add($"Shop «{lot.Name}»: only ingredients go on the base shelf (it is sold any number of times)");
             for (var i = 0; i < s.Catalog.Count; i++)
             {
                 var lot = s.Catalog[i];
@@ -595,7 +601,7 @@ namespace DataValidator
             if (s.MinPath < 1 || s.MaxPath < s.MinPath) errors.Add("Map: need 1 <= MinPath <= MaxPath");
             if (s.MaxPath > MapScripts.MapSettings.MaxSteps) errors.Add($"Map.MaxPath must be <= {MapScripts.MapSettings.MaxSteps} (columns of the map screen)");
             if (n > MapScripts.MapSettings.MaxSteps * MapScripts.MapSettings.MaxRows) errors.Add("Map: more cafes than nodes on the map screen");
-            for (var i = 1; i < n - 1; i++)
+            for (var i = 1; i < n; i++)
             {
                 if (run.Places[i].Act < 1) errors.Add($"Places[{i}] «{run.Places[i].Name}»: Act must be >= 1");
                 if (i > 1 && run.Places[i].Act < run.Places[i - 1].Act)
@@ -603,7 +609,7 @@ namespace DataValidator
             }
             if (n < 2 || errors.Any(e => e.StartsWith("Map") || e.Contains(": Act "))) return;
 
-            var acts = Enumerable.Range(1, n - 2).GroupBy(i => run.Places[i].Act).Select(g => g.Count()).ToList();
+            var acts = MapScripts.MapMechanic.Acts(run, out _).Select(a => a.Count).ToList();
             var shortest = 2 + acts.Sum(c => (c + 2) / 3);
             var longest = 2 + acts.Sum(c => (c + 1) / 2);
             if (longest < s.MinPath || shortest > s.MaxPath)
@@ -628,8 +634,9 @@ namespace DataValidator
                     problems.Add($"{where}: not every cafe is on the map once");
                 if (steps < run.Map.MinPath || steps > run.Map.MaxPath)
                     problems.Add($"{where}: a path of {steps} cafes, outside {run.Map.MinPath}–{run.Map.MaxPath}");
-                if (map[0].Place != 0 || map[^1].Place != run.Places.Count - 1 || map.Count(x => x.Step == steps - 1) != 1)
-                    problems.Add($"{where}: the map must start at the first cafe and end at the last one");
+                MapScripts.MapMechanic.Acts(run, out var final);
+                if (map[0].Place != 0 || !map.Where(x => x.Step == steps - 1).Select(x => x.Place).SequenceEqual(final))
+                    problems.Add($"{where}: the map must start at the first cafe and end at the final step (the last cafes of the last act)");
                 for (var st = 0; st < steps; st++)
                 {
                     var nodes = Enumerable.Range(0, map.Count).Where(i => map[i].Step == st).ToList();

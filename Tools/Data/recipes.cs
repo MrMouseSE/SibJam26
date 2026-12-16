@@ -85,6 +85,20 @@ var americano = Find("Американо");
 americano.Steps = new List<StationId>(espressoSteps);
 americano.Steps.Insert(americano.Steps.IndexOf(StationId.Serve), StationId.AddHotWater);
 
+// the three cafes that waited for a new station get a recipe on the steps that exist (owner, 2026-12-16):
+// the mill — a double dose of fresh-ground coffee, a long shot and hot water; the cloud — the raf, steamed milk under
+// whipped cream; the stargazer — the network's signature drink: a double dose, honey and the latte art, the dearest one
+var millSteps = new List<StationId>(espressoSteps);
+millSteps.Insert(millSteps.IndexOf(StationId.Serve), StationId.AddHotWater);
+Recipe("Кофе жерновами", 50, millSteps, "Американо");
+Find("Кофе жерновами").Dose = 22f;
+Find("Кофе жерновами").ShotShift = 0.1f;
+Recipe("Раф", 75, With(pourSteps), "Капучино");
+Find("Раф").Ingredient = 5;            // взбитые сливки
+Recipe("Звёздный латте", 90, With(artSteps), "Латте");
+Find("Звёздный латте").Ingredient = 3; // мёд
+Find("Звёздный латте").Dose = 22f;
+
 foreach (var m in run.Menu) m.Starter = m.Name is "Эспрессо" or "Американо" or "Капучино";
 foreach (var m in run.Menu.Where(m => m.Name is "Эспрессо" or "Американо" or "Капучино" or "Макиато" or "Латте")) m.Weight = 1f;
 run.SignatureRecipeWeight = 3f;
@@ -99,7 +113,7 @@ var signature = new Dictionary<string, string>
     { "Перрон", "Кортадо" },              // «в дорогу»: маленький и быстрый
     { "Сдоба", "Мокко" },                 // десертный: какао + молоко
     { "Читальня", "Лунго" },              // долгий напиток «на главу»
-    { "Старая мельница", "" },            // кофе жерновами — свой помол
+    { "Старая мельница", "Кофе жерновами" }, // свой помол: двойная доза, долгий пролив, долив
     { "Урожайный амбар", "Медовый латте" }, // мёд с пасеки
     { "Причал", "Доппио" },               // крепкий «вахтенный»
     { "Шестерёнка", "Большой латте" },    // большие порции
@@ -110,8 +124,8 @@ var signature = new Dictionary<string, string>
     { "Стадион", "Макиато" },             // быстрый напиток для перерыва
     { "За кулисами", "Кон панна" },       // подача как представление: шапка сливок
     { "Аэроклуб", "Эспрессо-тоник" },     // «перед вылетом»: бодрящий холодный
-    { "Облако", "" },                     // пуровер — станция заваривания
-    { "Звездочёт", "" },                  // авторский рецепт сети
+    { "Облако", "Раф" },                  // «облако» взбитых сливок; пуровер — когда будет станция заваривания
+    { "Звездочёт", "Звёздный латте" },    // авторский рецепт сети: самый дорогой
 };
 foreach (var place in run.Places)
 {

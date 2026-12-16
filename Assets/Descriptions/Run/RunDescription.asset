@@ -54,7 +54,7 @@ MonoBehaviour:
   - Name: "\u0421\u0442\u0430\u0440\u0430\u044F \u043C\u0435\u043B\u044C\u043D\u0438\u0446\u0430"
     Sprite: Level08_OldMill
     BuyoutPrice: 979
-    Recipe: 
+    Recipe: "\u041A\u043E\u0444\u0435 \u0436\u0435\u0440\u043D\u043E\u0432\u0430\u043C\u0438"
     Act: 2
   - Name: "\u0423\u0440\u043E\u0436\u0430\u0439\u043D\u044B\u0439 \u0430\u043C\u0431\u0430\u0440"
     Sprite: Level09_HarvestBarn
@@ -109,12 +109,12 @@ MonoBehaviour:
   - Name: "\u041E\u0431\u043B\u0430\u043A\u043E"
     Sprite: Level19_Cloud
     BuyoutPrice: 1661
-    Recipe: 
+    Recipe: "\u0420\u0430\u0444"
     Act: 4
   - Name: "\u0417\u0432\u0435\u0437\u0434\u043E\u0447\u0451\u0442"
     Sprite: Level20_Stargazer
     BuyoutPrice: 1723
-    Recipe: 
+    Recipe: "\u0417\u0432\u0451\u0437\u0434\u043D\u044B\u0439 \u043B\u0430\u0442\u0442\u0435"
     Act: 4
   Map:
     MinPath: 10
@@ -348,6 +348,42 @@ MonoBehaviour:
     ShotShift: 0
     Dose: 0
     PourTarget: {x: 0, y: 0}
+  - Name: "\u041A\u043E\u0444\u0435 \u0436\u0435\u0440\u043D\u043E\u0432\u0430\u043C\u0438"
+    BasePrice: 50
+    Starter: 0
+    Weight: 1
+    Steps: 010000000200000003000000040000001100000008000000i
+    CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
+    CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    Cup: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    Ingredient: 0
+    ShotShift: 0.1
+    Dose: 22
+    PourTarget: {x: 0, y: 0}
+  - Name: "\u0420\u0430\u0444"
+    BasePrice: 75
+    Starter: 0
+    Weight: 1
+    Steps: 010000000200000003000000040000000500000006000000100000000a00000008000000i
+    CupEmpty: {fileID: 21300000, guid: c65d529a022c6bf43953dd18fe893af4, type: 3}
+    CupEspresso: {fileID: 21300000, guid: 8508ed0308356054a9768af7af1a9e20, type: 3}
+    Cup: {fileID: 21300000, guid: 977e4b8fa56c016489b59a4245bed904, type: 3}
+    Ingredient: 5
+    ShotShift: 0
+    Dose: 0
+    PourTarget: {x: 0.7, y: 0.9}
+  - Name: "\u0417\u0432\u0451\u0437\u0434\u043D\u044B\u0439 \u043B\u0430\u0442\u0442\u0435"
+    BasePrice: 90
+    Starter: 0
+    Weight: 1
+    Steps: 010000000200000003000000040000000500000006000000100000000700000008000000i
+    CupEmpty: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
+    CupEspresso: {fileID: 21300000, guid: 4ae8ba19e1ac40e4ab1c1cdceb329f9f, type: 3}
+    Cup: {fileID: 21300000, guid: ed3f280938b95d84a8dafe49c54feb6c, type: 3}
+    Ingredient: 3
+    ShotShift: 0
+    Dose: 22
+    PourTarget: {x: 0.85, y: 0.97}
   SignatureRecipeWeight: 3
   Water:
     Name: "\u0412\u043E\u0434\u0430"
@@ -775,6 +811,7 @@ MonoBehaviour:
       Price: 70
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: 6a3ea637b221e284aaef80b68dbbe739, type: 3}
     - Name: "\u0421\u0440\u0435\u0434\u043D\u044F\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       Kind: 0
@@ -783,6 +820,7 @@ MonoBehaviour:
       Price: 70
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: ff4aea111d0b02d43a3b350b919d815a, type: 3}
     - Name: "\u0422\u0451\u043C\u043D\u0430\u044F \u043E\u0431\u0436\u0430\u0440\u043A\u0430"
       Kind: 0
@@ -791,6 +829,7 @@ MonoBehaviour:
       Price: 70
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: df16a059e0d3ef54aaafc53e4cf8d4f2, type: 3}
     - Name: "\u041A\u043E\u0440\u043E\u0432\u044C\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Kind: 1
@@ -799,6 +838,7 @@ MonoBehaviour:
       Price: 44
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: 77ef691d00e1e1a48a78a4475645b53e, type: 3}
     - Name: "\u041E\u0432\u0441\u044F\u043D\u043E\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Kind: 1
@@ -807,6 +847,7 @@ MonoBehaviour:
       Price: 52
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: 45cff8fd93abacb40b954eec3920ea49, type: 3}
     - Name: "\u041C\u0438\u043D\u0434\u0430\u043B\u044C\u043D\u043E\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Kind: 1
@@ -815,6 +856,7 @@ MonoBehaviour:
       Price: 60
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: e064c31d50e9ac944ae0d324a457654e, type: 3}
     - Name: "\u0411\u0435\u0437\u043B\u0430\u043A\u0442\u043E\u0437\u043D\u043E\u0435 \u043C\u043E\u043B\u043E\u043A\u043E"
       Kind: 1
@@ -823,6 +865,7 @@ MonoBehaviour:
       Price: 52
       PriceStep: 0
       Weight: 1
+      Shelf: 1
       Sprite: {fileID: 21300000, guid: 402c8300e03d61e48ba0c7d2a9a6886d, type: 3}
     - Name: "\u041F\u0435\u0447\u0435\u043D\u044C\u0435"
       Kind: 2
@@ -831,6 +874,7 @@ MonoBehaviour:
       Price: 25
       PriceStep: 0
       Weight: 0.7
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 5fb25f6d9dafcef4ebf494c43222b3c6, type: 3}
     - Name: "\u0428\u043E\u043A\u043E\u043B\u0430\u0434\u043A\u0438"
       Kind: 3
@@ -839,23 +883,8 @@ MonoBehaviour:
       Price: 30
       PriceStep: 0
       Weight: 0.7
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 5c3e41fe853407548a180cefe14f9e1d, type: 3}
-    - Name: "\u041A\u0430\u0440\u0442\u0430 \u0433\u043E\u0441\u0442\u044F"
-      Kind: 4
-      Index: 0
-      Portions: 0
-      Price: 80
-      PriceStep: 40
-      Weight: 1.5
-      Sprite: {fileID: 21300000, guid: e23cc168d8708dc43856841c2da56703, type: 3}
-    - Name: "\u041C\u0435\u0441\u0442\u043E \u0432 \u043A\u0430\u0440\u0442\u043E\u0442\u0435\u043A\u0435"
-      Kind: 5
-      Index: 0
-      Portions: 0
-      Price: 120
-      PriceStep: 60
-      Weight: 0.8
-      Sprite: {fileID: 21300000, guid: 2914b70d54d85cc41a7dd2d01a06e6a4, type: 3}
     - Name: "\u041A\u0430\u0440\u0430\u043C\u0435\u043B\u044C\u043D\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
       Kind: 6
       Index: 0
@@ -863,6 +892,7 @@ MonoBehaviour:
       Price: 30
       PriceStep: 0
       Weight: 0.5
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: c509a4ff3e0e6ff4ba18e65439bc740c, type: 3}
     - Name: "\u0412\u0430\u043D\u0438\u043B\u044C\u043D\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
       Kind: 6
@@ -871,6 +901,7 @@ MonoBehaviour:
       Price: 30
       PriceStep: 0
       Weight: 0.5
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 8100a5c4c2dc7dd4a8f2270ba049a963, type: 3}
     - Name: "\u0421\u0430\u0445\u0430\u0440"
       Kind: 6
@@ -879,6 +910,7 @@ MonoBehaviour:
       Price: 15
       PriceStep: 0
       Weight: 0.5
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 716d6b281534ca6448a70769012a0919, type: 3}
     - Name: "\u041A\u043E\u0440\u0438\u0446\u0430"
       Kind: 6
@@ -887,6 +919,7 @@ MonoBehaviour:
       Price: 20
       PriceStep: 0
       Weight: 0.5
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 9d4aa2b41d4b69f45b8631e8dba0c286, type: 3}
     - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u0431/\u0443 +3"
       Kind: 7
@@ -895,6 +928,7 @@ MonoBehaviour:
       Price: 40
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: c06859ae090fa0e498c00a9a9c75a444, type: 3}
     - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u043D\u043E\u0432\u0430\u044F +5"
       Kind: 7
@@ -903,6 +937,7 @@ MonoBehaviour:
       Price: 80
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 356ae8ea2aba9c848a45839006977bed, type: 3}
     - Name: "\u041A\u043E\u0444\u0435\u043C\u043E\u043B\u043A\u0430 \u043F\u0440\u043E\u0444. +6"
       Kind: 7
@@ -911,6 +946,7 @@ MonoBehaviour:
       Price: 160
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 9aa8db1b11afeba42862fe8e0782eed0, type: 3}
     - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u0431/\u0443 +3"
       Kind: 7
@@ -919,6 +955,7 @@ MonoBehaviour:
       Price: 50
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 806d5329243091a4ca46fbf562d70d6f, type: 3}
     - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u043D\u043E\u0432\u0430\u044F +5"
       Kind: 7
@@ -927,6 +964,7 @@ MonoBehaviour:
       Price: 100
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 9f48b66d2ee787b42bce18d76ba973bb, type: 3}
     - Name: "\u041A\u043E\u0444\u0435\u043C\u0430\u0448\u0438\u043D\u0430 \u043F\u0440\u043E\u0444. +6"
       Kind: 7
@@ -935,6 +973,7 @@ MonoBehaviour:
       Price: 200
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 7a3af00af7c59ac4abd14d3274b51d2d, type: 3}
     - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u0431/\u0443 +3"
       Kind: 7
@@ -943,6 +982,7 @@ MonoBehaviour:
       Price: 30
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: f631892b9e9cacb41820105bc901fc51, type: 3}
     - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u043D\u043E\u0432\u044B\u0439 +5"
       Kind: 7
@@ -951,6 +991,7 @@ MonoBehaviour:
       Price: 60
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: f0f71121e7c305f4c851ac797e713359, type: 3}
     - Name: "\u0422\u0435\u043C\u043F\u0435\u0440 \u043F\u0440\u043E\u0444. +6"
       Kind: 7
@@ -959,6 +1000,7 @@ MonoBehaviour:
       Price: 120
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 63bad9d75eee7c04a822f74c8211267f, type: 3}
     - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u0431/\u0443 +3"
       Kind: 7
@@ -967,6 +1009,7 @@ MonoBehaviour:
       Price: 30
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 088d7dc6042f38448bf75b41a2f47d75, type: 3}
     - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u043D\u043E\u0432\u044B\u0439 +5"
       Kind: 7
@@ -975,6 +1018,7 @@ MonoBehaviour:
       Price: 60
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 531c5947a08cb324093e563818e8942f, type: 3}
     - Name: "\u041F\u0438\u0442\u0447\u0435\u0440 \u043F\u0440\u043E\u0444. +6"
       Kind: 7
@@ -983,6 +1027,7 @@ MonoBehaviour:
       Price: 120
       PriceStep: 0
       Weight: 0.1
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 415e162d151ab114bb1d5005d8fc411d, type: 3}
     - Name: "\u041C\u043E\u0440\u043E\u0436\u0435\u043D\u043E\u0435"
       Kind: 8
@@ -991,6 +1036,7 @@ MonoBehaviour:
       Price: 50
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 2ee1d8dfa1d63ea4ca44e13e1e29c10f, type: 3}
     - Name: "\u041B\u0430\u0432\u0430\u043D\u0434\u043E\u0432\u044B\u0439 \u0441\u0438\u0440\u043E\u043F"
       Kind: 8
@@ -999,6 +1045,7 @@ MonoBehaviour:
       Price: 40
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 3e8eb496345a6704ea4bb72a98ad19a6, type: 3}
     - Name: "\u041A\u0430\u043A\u0430\u043E"
       Kind: 8
@@ -1007,6 +1054,7 @@ MonoBehaviour:
       Price: 35
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 730a8867165791843a252cdcf1e77930, type: 3}
     - Name: "\u041C\u0451\u0434"
       Kind: 8
@@ -1015,6 +1063,7 @@ MonoBehaviour:
       Price: 45
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 8f949df85c0715649958b4c28e085277, type: 3}
     - Name: "\u041C\u0443\u0441\u043A\u0430\u0442\u043D\u044B\u0439 \u043E\u0440\u0435\u0445"
       Kind: 8
@@ -1023,6 +1072,7 @@ MonoBehaviour:
       Price: 30
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: b2f8a984066ba6e4195be3c04a2b045d, type: 3}
     - Name: "\u0412\u0437\u0431\u0438\u0442\u044B\u0435 \u0441\u043B\u0438\u0432\u043A\u0438"
       Kind: 8
@@ -1031,6 +1081,7 @@ MonoBehaviour:
       Price: 45
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 2ee1d8dfa1d63ea4ca44e13e1e29c10f, type: 3}
     - Name: "\u0422\u043E\u043D\u0438\u043A"
       Kind: 8
@@ -1039,6 +1090,7 @@ MonoBehaviour:
       Price: 35
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 2ee1d8dfa1d63ea4ca44e13e1e29c10f, type: 3}
     - Name: "\u0410\u043F\u0435\u043B\u044C\u0441\u0438\u043D\u043E\u0432\u044B\u0439 \u0441\u043E\u043A"
       Kind: 8
@@ -1047,12 +1099,31 @@ MonoBehaviour:
       Price: 35
       PriceStep: 0
       Weight: 0.25
+      Shelf: 0
       Sprite: {fileID: 21300000, guid: 2ee1d8dfa1d63ea4ca44e13e1e29c10f, type: 3}
+    - Name: "\u041A\u0430\u0440\u0442\u0430 \u0433\u043E\u0441\u0442\u044F"
+      Kind: 4
+      Index: 0
+      Portions: 0
+      Price: 80
+      PriceStep: 40
+      Weight: 1.5
+      Shelf: 0
+      Sprite: {fileID: 21300000, guid: e23cc168d8708dc43856841c2da56703, type: 3}
+    - Name: "\u041C\u0435\u0441\u0442\u043E \u0432 \u043A\u0430\u0440\u0442\u043E\u0442\u0435\u043A\u0435"
+      Kind: 5
+      Index: 0
+      Portions: 0
+      Price: 120
+      PriceStep: 60
+      Weight: 0.8
+      Shelf: 0
+      Sprite: {fileID: 21300000, guid: 2914b70d54d85cc41a7dd2d01a06e6a4, type: 3}
     LotsPerEvening: 6
   Regulars:
     VisitChance: 0.8
     ArriveWithin: 0.75
-    OrdersPerLevel: 0200000006000000i
+    OrdersPerLevel: 0600000006000000i
     MaxCap: 8
     GiveCardTicks: 1
     InvitesPerShift: 2
@@ -1275,8 +1346,8 @@ MonoBehaviour:
     Levers:
     - Lever: 0
       Enabled: 1
-      Easy: 1709
-      Hard: 2102
+      Easy: 1604
+      Hard: 2148
       Offset:
         serializedVersion: 2
         m_Curve:
@@ -1284,96 +1355,96 @@ MonoBehaviour:
           time: 1
           value: 0
           inSlope: 0
-          outSlope: 0.15856436
+          outSlope: 0.25803018
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 2
-          value: 0.15856436
-          inSlope: 0.15856436
-          outSlope: 0.2603455
+          value: 0.25803018
+          inSlope: 0.25803018
+          outSlope: 0.09994197
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 3
-          value: 0.41890985
-          inSlope: 0.2603455
-          outSlope: 0.16619796
+          value: 0.35797215
+          inSlope: 0.09994197
+          outSlope: -0.00667572
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 4
-          value: 0.5851078
-          inSlope: 0.16619796
-          outSlope: -0.050087094
+          value: 0.35129642
+          inSlope: -0.00667572
+          outSlope: -0.052631587
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 5
-          value: 0.5350207
-          inSlope: -0.050087094
-          outSlope: -0.052631557
+          value: 0.29866484
+          inSlope: -0.052631587
+          outSlope: 0.006191939
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 6
-          value: 0.48238915
-          inSlope: -0.052631557
-          outSlope: -0.052631557
+          value: 0.30485678
+          inSlope: 0.006191939
+          outSlope: 0.02457434
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 7
-          value: 0.4297576
-          inSlope: -0.052631557
-          outSlope: 0.013526171
+          value: 0.32943112
+          inSlope: 0.02457434
+          outSlope: 0.07236841
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 8
-          value: 0.44328377
-          inSlope: 0.013526171
-          outSlope: 0.1356636
+          value: 0.40179953
+          inSlope: 0.07236841
+          outSlope: 0.083397835
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 9
-          value: 0.57894737
-          inSlope: 0.1356636
-          outSlope: -0.052631557
+          value: 0.48519737
+          inSlope: 0.083397835
+          outSlope: -0.03241101
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 10
-          value: 0.5263158
-          inSlope: -0.052631557
-          outSlope: -0.052631617
+          value: 0.45278636
+          inSlope: -0.03241101
+          outSlope: -0.052631587
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 11
-          value: 0.4736842
-          inSlope: -0.052631617
+          value: 0.40015477
+          inSlope: -0.052631587
           outSlope: -0.052631557
           tangentMode: 69
           weightedMode: 0
@@ -1381,17 +1452,17 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 12
-          value: 0.42105263
+          value: 0.3475232
           inSlope: -0.052631557
-          outSlope: -0.052631557
+          outSlope: -0.0066756606
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
           outWeight: 0
         - serializedVersion: 3
           time: 13
-          value: 0.36842108
-          inSlope: -0.052631557
+          value: 0.34084755
+          inSlope: -0.0066756606
           outSlope: -0.052631617
           tangentMode: 69
           weightedMode: 0
@@ -1399,7 +1470,7 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 14
-          value: 0.31578946
+          value: 0.28821594
           inSlope: -0.052631617
           outSlope: -0.052631557
           tangentMode: 69
@@ -1408,7 +1479,7 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 15
-          value: 0.2631579
+          value: 0.23558438
           inSlope: -0.052631557
           outSlope: -0.052631617
           tangentMode: 69
@@ -1417,7 +1488,7 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 16
-          value: 0.21052629
+          value: 0.18295276
           inSlope: -0.052631617
           outSlope: -0.052631557
           tangentMode: 69
@@ -1426,7 +1497,7 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 17
-          value: 0.15789473
+          value: 0.1303212
           inSlope: -0.052631557
           outSlope: -0.052631557
           tangentMode: 69
@@ -1435,7 +1506,7 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 18
-          value: 0.10526317
+          value: 0.07768965
           inSlope: -0.052631557
           outSlope: -0.052631617
           tangentMode: 69
@@ -1444,9 +1515,9 @@ MonoBehaviour:
           outWeight: 0
         - serializedVersion: 3
           time: 19
-          value: 0.052631557
+          value: 0.025058031
           inSlope: -0.052631617
-          outSlope: -0.052631557
+          outSlope: -0.025058031
           tangentMode: 69
           weightedMode: 0
           inWeight: 0
@@ -1454,7 +1525,7 @@ MonoBehaviour:
         - serializedVersion: 3
           time: 20
           value: 0
-          inSlope: -0.052631557
+          inSlope: -0.025058031
           outSlope: 0
           tangentMode: 69
           weightedMode: 0

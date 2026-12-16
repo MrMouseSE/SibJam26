@@ -24,6 +24,8 @@ var bands = new Dictionary<string, Vector2>
     { "Пряный капучино", new Vector2(0.75f, 0.92f) },
     { "Лавандовый латте", new Vector2(0.8f, 0.95f) },
     { "Медовый латте", new Vector2(0.8f, 0.95f) },
+    { "Раф", new Vector2(0.7f, 0.9f) },
+    { "Звёздный латте", new Vector2(0.85f, 0.97f) },
 };
 
 var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);

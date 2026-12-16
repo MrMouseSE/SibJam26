@@ -22,7 +22,7 @@ namespace RegularsScripts
         public float ArriveWithin = 0.75f;
 
         /// <summary>Orders (stamps) on the card at level 1, 2, ...; the last level (count + 1) has no stamps.</summary>
-        public List<int> OrdersPerLevel = new() { 2, 6 };
+        public List<int> OrdersPerLevel = new() { 6, 6 };
 
         /// <summary>The card file cannot grow beyond this.</summary>
         public int MaxCap = 8;

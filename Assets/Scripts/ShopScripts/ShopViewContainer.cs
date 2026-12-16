@@ -22,6 +22,15 @@ namespace ShopScripts
         /// <summary>World size of the square every lot icon is fitted into.</summary>
         public float IconSize;
 
+        /// <summary>ShopMechanic.MaxShelf slots of the base shelf, clickable by ControlId.ShopShelf0 + index.</summary>
+        public List<ShopSlotView> Shelf;
+
+        public float ShelfStep;
+        public float ShelfIconSize;
+
+        /// <summary>Local y of the tooltip pivot over a shelf slot (its top edge).</summary>
+        public float ShelfTooltipY;
+
         /// <summary>
         /// The tooltip over the hovered lot: its pivot is the bottom edge, the slot's top; ShopViewMechanic unfolds it
         /// upwards by scaling y from 0 to 1.

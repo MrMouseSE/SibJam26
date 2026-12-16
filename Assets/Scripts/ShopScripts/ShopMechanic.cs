@@ -16,8 +16,11 @@ namespace ShopScripts
     /// </summary>
     public static class ShopMechanic
     {
-        /// <summary>Lot slots on the shop screen (CounterSceneBuilder builds this many).</summary>
+        /// <summary>Slots of the drawn lots on the shop screen (CounterSceneBuilder builds this many).</summary>
         public const int MaxLots = 6;
+
+        /// <summary>Slots of the base shelf on the shop screen (CounterSceneBuilder builds this many).</summary>
+        public const int MaxShelf = 8;
 
         /// <summary>The choice "close the shop, open the next shift".</summary>
         public const int Close = -1;
@@ -45,13 +48,13 @@ namespace ShopScripts
         }
 
         /// <summary>
-        /// LotsPerEvening different lots drawn from the catalog by weight (Weight: the cafe's difficulty may change it);
-        /// onSale, if given, keeps only the lots that may be sold tonight (OnSale).
+        /// LotsPerEvening different lots drawn by weight from the catalog off the shelf (Weight: the cafe's difficulty may
+        /// change it), then the whole base shelf; onSale, if given, keeps only the lots that may be sold tonight (OnSale).
         /// </summary>
         public static ShopOffer Offer(ShopSettings settings, EquipmentSettings equipment, PlaceDifficulty difficulty, IRandom random,
             Func<ShopLot, bool> onSale = null)
         {
-            var pool = settings.Catalog.Where(l => onSale == null || onSale(l)).ToList();
+            var pool = settings.Catalog.Where(l => !l.Shelf && (onSale == null || onSale(l))).ToList();
             var lots = new List<ShopLot>();
             for (var n = 0; n < settings.LotsPerEvening; n++)
             {
@@ -73,7 +76,7 @@ namespace ShopScripts
                 lots.Add(pick);
             }
 
-            return new ShopOffer(lots);
+            return new ShopOffer(lots, settings.Catalog.Where(l => l.Shelf && (onSale == null || onSale(l))).ToList());
         }
 
         /// <summary>
@@ -110,7 +113,7 @@ namespace ShopScripts
         public static string NoRoomText(ShopLot lot) => lot.Kind == ShopLotKind.Equipment ? "уже есть" : "нет места";
 
         public static bool CanBuy(RunDescription d, RunState run, PlaceState place, ShopOffer offer, int index) =>
-            !offer.Bought[index] && place.Wallet >= Price(offer.Lots[index], run) && HasRoomFor(d, run, place, offer.Lots[index]);
+            (offer.IsShelf(index) || !offer.Bought[index]) && place.Wallet >= Price(offer.Lots[index], run) && HasRoomFor(d, run, place, offer.Lots[index]);
 
         /// <summary>Pays from the wallet; adds the portions to the stock, a blank card or a card file slot to the run.</summary>
         public static void Buy(RunDescription d, RunState run, PlaceState place, ShopOffer offer, int index)
@@ -118,7 +121,7 @@ namespace ShopScripts
             if (!CanBuy(d, run, place, offer, index)) throw new InvalidOperationException($"Lot {index} cannot be bought");
             var lot = offer.Lots[index];
             place.Wallet -= Price(lot, run);
-            offer.Bought[index] = true;
+            if (!offer.IsShelf(index)) offer.Bought[index] = true;
             var stock = place.Stock;
             switch (lot.Kind)
             {
@@ -145,14 +148,19 @@ namespace ShopScripts
         public static bool IsIngredient(ShopLot lot) =>
             lot.Kind is not (ShopLotKind.GuestCard or ShopLotKind.CardFileSlot or ShopLotKind.Equipment);
 
-        /// <summary>The control of a lot slot on the shop screen.</summary>
-        public static ControlId LotControl(int index) => ControlId.ShopLot0 + index;
+        /// <summary>The control of a slot of the drawn lots on the shop screen.</summary>
+        public static ControlId LotControl(int slot) => ControlId.ShopLot0 + slot;
 
-        /// <summary>Lot index of a clicked control, or -1 when it is not a lot slot.</summary>
-        public static int LotIndex(ControlId control)
+        /// <summary>The control of a slot of the base shelf on the shop screen.</summary>
+        public static ControlId ShelfControl(int slot) => ControlId.ShopShelf0 + slot;
+
+        /// <summary>Tonight's lot index of a clicked control, or -1 when it is not a slot of a lot on sale tonight.</summary>
+        public static int LotIndex(ShopOffer offer, ControlId control)
         {
-            var index = control - ControlId.ShopLot0;
-            return index >= 0 && index < MaxLots ? index : -1;
+            var lot = control - ControlId.ShopLot0;
+            if (lot >= 0 && lot < MaxLots) return lot < offer.Drawn ? lot : -1;
+            var shelf = control - ControlId.ShopShelf0;
+            return shelf >= 0 && shelf < MaxShelf && shelf < offer.ShelfCount ? offer.Drawn + shelf : -1;
         }
 
         /// <summary>

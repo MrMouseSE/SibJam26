@@ -17,8 +17,9 @@ var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);
 var r = run.Regulars ??= new RegularsSettings();
 r.VisitChance = 0.8f;
 r.ArriveWithin = 0.75f;
-// stamps stay on the card between weeks; level 3 needs 6 orders on the level 2 card (owner, 2026-12-08)
-r.OrdersPerLevel = new() { 2, 6 };
+// stamps stay on the card between weeks; every level needs 6 orders on the card (owner, 2026-12-16: with 2 for level 2
+// ~93% of the cards reached it within a week)
+r.OrdersPerLevel = new() { 6, 6 };
 r.MaxCap = 8;
 r.GiveCardTicks = 1;
 // invitations for tomorrow: a lever for level 3, never a sure visit

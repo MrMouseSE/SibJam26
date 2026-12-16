@@ -28,9 +28,9 @@ namespace Tests.EditMode
             _d.Menu.Add(new DrinkRecipe { Name = "Гляссе", BasePrice = 40, Steps = { StationId.Serve } });
             _d.Menu.Add(new DrinkRecipe { Name = "Мокко", BasePrice = 45, Steps = { StationId.Serve } });
             _d.Places.Add(new PlaceInfo { Name = "Первая", BuyoutPrice = 100 });
-            _d.Places.Add(new PlaceInfo { Name = "Пляж", BuyoutPrice = 100, Recipe = "Гляссе" });
-            _d.Places.Add(new PlaceInfo { Name = "Каток", BuyoutPrice = 100, Recipe = "Мокко" });
-            _d.Places.Add(new PlaceInfo { Name = "Второй пляж", BuyoutPrice = 100, Recipe = "Гляссе" });
+            _d.Places.Add(new PlaceInfo { Name = "Пляж", BuyoutPrice = 100, Recipe = "Гляссе", Act = 1 });
+            _d.Places.Add(new PlaceInfo { Name = "Каток", BuyoutPrice = 100, Recipe = "Мокко", Act = 1 });
+            _d.Places.Add(new PlaceInfo { Name = "Второй пляж", BuyoutPrice = 100, Recipe = "Гляссе", Act = 2 });
             _d.Hype.Bands.Add(new HypeBand { Name = "Норма", MinHype = 0f, PayMultiplier = 1f, StartExpectation = 10f });
             _d.Guests.Add(new GuestTypeInfo { Name = "Тест", Patience = 10, Sprites = { "A", "B", "C" } });
             _d.Regulars.Names.Add(new RegularName { Sprite = "A", Name = "Аня" });

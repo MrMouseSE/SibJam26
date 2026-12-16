@@ -10,7 +10,8 @@ namespace MapScripts
     /// The city map (Docs/Progression.md, stage 2): after a buyout the player picks the next cafe among the roads
     /// forward. The map is new every run (the run seed) and goes only forward: the first cafe, then steps of 1–3 cafes
     /// of one act each (acts in order, PlaceInfo.Act; inside an act the cafes keep the order of the city), then the
-    /// final cafe (the last of RunDescription.Places).
+    /// final step: the last cafes of the last act, up to three, the player picks one (owner, 2026-12-16: the final is
+    /// any cafe of act IV; with four cafes in the act the first of them goes a step earlier).
     /// Every cafe is on the map once, a path visits one per step; roads never cross and every cafe is reachable.
     /// </summary>
     public static class MapMechanic
@@ -22,12 +23,11 @@ namespace MapScripts
             var n = d.Places.Count;
             if (n > 1)
             {
-                var acts = Enumerable.Range(1, n - 2).GroupBy(i => d.Places[i].Act).OrderBy(g => g.Key)
-                    .Select(g => g.ToList()).ToList();
+                var acts = Acts(d, out var final);
                 var counts = Counts(acts.Select(a => a.Count).ToArray(), d.Map, random);
                 for (var a = 0; a < acts.Count; a++)
                     steps.AddRange(Split(acts[a], counts[a], random));
-                steps.Add(new List<int> { n - 1 });
+                steps.Add(final);
             }
 
             var map = new List<MapNode>();
@@ -45,6 +45,21 @@ namespace MapScripts
                 Roads(map, ids[s], ids[s + 1], random);
             return map;
         }
+
+        /// <summary>The cafes between the first one and the final step, by act in order; final — the final step.</summary>
+        public static List<List<int>> Acts(RunDescription d, out List<int> final)
+        {
+            var acts = Enumerable.Range(1, d.Places.Count - 1).GroupBy(i => d.Places[i].Act).OrderBy(g => g.Key)
+                .Select(g => g.ToList()).ToList();
+            final = Final(acts[^1]);
+            acts[^1] = acts[^1].Except(final).ToList();
+            if (acts[^1].Count == 0) acts.RemoveAt(acts.Count - 1);
+            return acts;
+        }
+
+        /// <summary>The final step: the last cafes of the last act, up to MaxRows, at least one left for the step before.</summary>
+        public static List<int> Final(List<int> lastAct) =>
+            lastAct.Skip(Mathf.Max(lastAct.Count - MapSettings.MaxRows, lastAct.Count == 1 ? 0 : 1)).ToList();
 
         /// <summary>Steps per act: an act of n cafes takes ceil(n/3)…ceil(n/2) steps (1–3 cafes each), the path length in [Min, Max].</summary>
         public static int[] Counts(int[] actSizes, MapSettings s, IRandom random)

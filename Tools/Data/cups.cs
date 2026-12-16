@@ -35,6 +35,9 @@ var table = new Dictionary<string, (string empty, string espresso)>
     { "Кон панна", ("Cup_Espresso_Empty", "Cup_Espresso_Full") },
     { "Эспрессо-тоник", ("Glass_Latte_Empty", "Glass_Latte_Empty") },
     { "Бамбл", ("Glass_Latte_Empty", "Glass_Latte_Empty") },
+    { "Кофе жерновами", ("Cup_Cappuccino_Empty", "Cup_Cappuccino_Espresso") },
+    { "Раф", ("Cup_Cappuccino_Empty", "Cup_Cappuccino_Espresso") },
+    { "Звёздный латте", ("Glass_Latte_Empty", "Glass_Latte_Empty") },
 };
 
 var run = AssetDatabase.LoadAssetAtPath<RunDescription>(RunPath);

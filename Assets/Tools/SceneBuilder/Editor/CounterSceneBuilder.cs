@@ -1448,13 +1448,15 @@ namespace SceneBuilder
         }
 
         /// <summary>
-        /// The evening panel over the whole counter: day report, wallet, ShopMechanic.MaxLots lot slots on price tags and
-        /// "Открыть смену". Placeholder art: rectangles and the shop items' own sprites (Docs/MissingAssets.md).
+        /// The evening panel over the whole counter: day report, wallet, ShopMechanic.MaxLots slots of the drawn lots on price
+        /// tags, the base shelf of ShopMechanic.MaxShelf small slots (coffee and milk, every evening) and "Открыть смену".
+        /// Placeholder art: rectangles and the shop items' own sprites (Docs/MissingAssets.md).
         /// </summary>
         private static ShopViewContainer BuildShopView(Transform ct)
         {
             const int order = 60;
-            const float slotW = 3.1f, slotH = 4.8f, step = 3.5f, iconSize = 1.8f;
+            const float slotW = 3.1f, slotH = 4.8f, step = 3.5f, iconSize = 1.8f, slotY = 0.45f;
+            const float shelfW = 2.4f, shelfH = 1.9f, shelfStep = 2.6f, shelfIcon = 1.1f, shelfY = -3.8f;
             var go = new GameObject("ShopView");
             go.transform.SetParent(ct, false);
             var view = go.AddComponent<ShopViewContainer>();
@@ -1467,9 +1469,9 @@ namespace SceneBuilder
             Rect("Backing", rt, Vector3.zero, new Vector2(80f, 50f), new Color(0.06f, 0.04f, 0.03f, 0.985f), order);
             Text("Title", rt, new Vector3(0f, 5.5f, -0.01f), new Vector2(16f, 1f), "Вечер · магазин", 6f,
                 TextAlignmentOptions.Center, new Color(1f, 0.92f, 0.7f), order + 1);
-            var report = Text("Report", rt, new Vector3(0f, 4.15f, -0.01f), new Vector2(16f, 1.6f), "", 3.4f,
+            var report = Text("Report", rt, new Vector3(0f, 4.35f, -0.01f), new Vector2(16f, 1.6f), "", 3.4f,
                 TextAlignmentOptions.Center, Color.white, order + 1);
-            var wallet = Text("Wallet", rt, new Vector3(0f, 2.75f, -0.01f), new Vector2(12f, 0.8f), "", 4.2f,
+            var wallet = Text("Wallet", rt, new Vector3(0f, 3.2f, -0.01f), new Vector2(12f, 0.8f), "", 4.2f,
                 TextAlignmentOptions.Center, new Color(1f, 0.92f, 0.7f), order + 1);
 
             var priceTag = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Content/Textures/Sprites/Items/Paper/PriceTag.png");
@@ -1479,7 +1481,7 @@ namespace SceneBuilder
             {
                 var slotGo = new GameObject($"Lot_{i}");
                 slotGo.transform.SetParent(rt, false);
-                slotGo.transform.localPosition = new Vector3((i - (ShopMechanic.MaxLots - 1) / 2f) * step, -0.45f, -0.01f);
+                slotGo.transform.localPosition = new Vector3((i - (ShopMechanic.MaxLots - 1) / 2f) * step, slotY, -0.01f);
                 var target = slotGo.AddComponent<ClickTarget>();
                 target.Kind = ClickTargetKind.Control;
                 target.Control = ShopMechanic.LotControl(i);
@@ -1502,9 +1504,37 @@ namespace SceneBuilder
                 slots.Add(slot);
             }
 
+            // the base shelf: small slots, icon on the left, name and price on the right
+            Text("ShelfTitle", rt, new Vector3(0f, shelfY + shelfH / 2f + 0.4f, -0.01f), new Vector2(12f, 0.6f),
+                "Полка основы — каждый вечер, сколько угодно", 3f, TextAlignmentOptions.Center, new Color(1f, 0.92f, 0.7f), order + 1);
+            var shelf = new List<ShopSlotView>();
+            for (var k = 0; k < ShopMechanic.MaxShelf; k++)
+            {
+                var slotGo = new GameObject($"Shelf_{k}");
+                slotGo.transform.SetParent(rt, false);
+                slotGo.transform.localPosition = new Vector3((k - (ShopMechanic.MaxShelf - 1) / 2f) * shelfStep, shelfY, -0.01f);
+                var target = slotGo.AddComponent<ClickTarget>();
+                target.Kind = ClickTargetKind.Control;
+                target.Control = ShopMechanic.ShelfControl(k);
+                var col = slotGo.AddComponent<BoxCollider>();
+                col.size = new Vector3(shelfW, shelfH, 0.2f);
+                var slot = slotGo.AddComponent<ShopSlotView>();
+                slot.Collider = col;
+                slot.Back = Rect("Back", slotGo.transform, Vector3.zero, new Vector2(shelfW, shelfH), new Color(0.95f, 0.9f, 0.8f), order + 1);
+                var anchor = new GameObject("IconAnchor");
+                anchor.transform.SetParent(slotGo.transform, false);
+                anchor.transform.localPosition = new Vector3(-0.6f, 0f, -0.01f);
+                slot.Icon = SpriteObject("Icon", anchor.transform, Vector3.zero, _placeholder, 1f, order + 2);
+                slot.Name = Text("Name", slotGo.transform, new Vector3(0.45f, 0.35f, -0.01f), new Vector2(1.45f, 1.0f), "",
+                    2.6f, TextAlignmentOptions.Center, new Color(0.15f, 0.1f, 0.05f), order + 2);
+                slot.Price = Text("Price", slotGo.transform, new Vector3(0.45f, -0.5f, -0.01f), new Vector2(1.4f, 0.6f), "",
+                    3.4f, TextAlignmentOptions.Center, new Color(0.15f, 0.1f, 0.05f), order + 2);
+                shelf.Add(slot);
+            }
+
             var close = new GameObject("OpenShift");
             close.transform.SetParent(rt, false);
-            close.transform.localPosition = new Vector3(0f, -3.9f, -0.01f);
+            close.transform.localPosition = new Vector3(0f, -5.6f, -0.01f);
             var closeTarget = close.AddComponent<ClickTarget>();
             closeTarget.Kind = ClickTargetKind.Control;
             closeTarget.Control = ControlId.ShopClose;
@@ -1520,13 +1550,17 @@ namespace SceneBuilder
             view.Slots = slots;
             view.SlotStep = step;
             view.IconSize = iconSize;
+            view.Shelf = shelf;
+            view.ShelfStep = shelfStep;
+            view.ShelfIconSize = shelfIcon;
+            view.ShelfTooltipY = shelfY + shelfH / 2f + 0.05f;
 
             // the tooltip over the hovered lot: the pivot sits on the slot's top edge, the paper grows upwards from it
             // (ShopViewMechanic.Tick scales y); no collider, so the slot under it stays hovered
             const float tipW = 6.6f, tipH = 3.1f;
             var tip = new GameObject("Tooltip");
             tip.transform.SetParent(rt, false);
-            tip.transform.localPosition = new Vector3(0f, -0.45f + slotH / 2f + 0.05f, -0.05f);
+            tip.transform.localPosition = new Vector3(0f, slotY + slotH / 2f + 0.05f, -0.05f);
             Rect("Edge", tip.transform, new Vector3(0f, tipH / 2f, 0f), new Vector2(tipW + 0.12f, tipH + 0.12f),
                 new Color(0.35f, 0.22f, 0.12f), order + 5);
             Rect("Paper", tip.transform, new Vector3(0f, tipH / 2f, -0.01f), new Vector2(tipW, tipH),

@@ -56,31 +56,36 @@ namespace ShopScripts
             c.Wallet.text = $"Касса {place.Wallet} / выкуп {place.BuyoutPrice} · картотека {run.Cards.Count + run.BlankCards}/{run.RegularsCap}" +
                             (run.BlankCards > 0 ? $", бланков {run.BlankCards}" : "");
             for (var i = 0; i < c.Slots.Count; i++)
-            {
-                var slot = c.Slots[i];
-                var has = i < offer.Lots.Count;
-                slot.gameObject.SetActive(has);
-                if (!has) continue;
-                var pos = slot.transform.localPosition;
-                slot.transform.localPosition = new Vector3((i - (offer.Lots.Count - 1) / 2f) * c.SlotStep, pos.y, pos.z);
-                var lot = offer.Lots[i];
-                var sold = offer.Bought[i];
-                slot.Icon.sprite = lot.Sprite;
-                // fit into the IconSize square, centered on the icon's parent anchor
-                var b = lot.Sprite.bounds;
-                var scale = Mathf.Min(c.IconSize / b.size.x, c.IconSize / b.size.y);
-                slot.Icon.transform.localScale = new Vector3(scale, scale, 1f);
-                slot.Icon.transform.localPosition = -b.center * scale;
-                slot.Icon.color = sold ? SlotSold : Color.white;
-                slot.Back.color = sold ? SlotSold : SlotBack;
-                var price = ShopMechanic.Price(lot, run);
-                var room = ShopMechanic.HasRoomFor(_run, run, place, lot);
-                slot.Name.text = lot.Portions > 0 ? $"{lot.Name} ×{lot.Portions}" : lot.Name;
-                slot.Price.text = sold ? "куплено" : room ? price.ToString() : ShopMechanic.NoRoomText(lot);
-                slot.Price.color = sold || room && place.Wallet >= price ? PriceOk : PriceTooDear;
-            }
+                DrawSlot(c.Slots[i], i, offer.Drawn, i, c.SlotStep, c.IconSize);
+            for (var k = 0; k < c.Shelf.Count; k++)
+                DrawSlot(c.Shelf[k], k, offer.ShelfCount, offer.Drawn + k, c.ShelfStep, c.ShelfIconSize);
 
             if (_tooltipLot != -1) ShowTooltipText();
+        }
+
+        /// <summary>One slot of a row (the drawn lots or the shelf): laid out centered, the lot's icon, name and price.</summary>
+        private void DrawSlot(ShopSlotView slot, int slotIndex, int rowCount, int lotIndex, float step, float iconSize)
+        {
+            var has = slotIndex < rowCount;
+            slot.gameObject.SetActive(has);
+            if (!has) return;
+            var pos = slot.transform.localPosition;
+            slot.transform.localPosition = new Vector3((slotIndex - (rowCount - 1) / 2f) * step, pos.y, pos.z);
+            var lot = _offer.Lots[lotIndex];
+            var sold = _offer.Bought[lotIndex];
+            slot.Icon.sprite = lot.Sprite;
+            // fit into the iconSize square, centered on the icon's parent anchor
+            var b = lot.Sprite.bounds;
+            var scale = Mathf.Min(iconSize / b.size.x, iconSize / b.size.y);
+            slot.Icon.transform.localScale = new Vector3(scale, scale, 1f);
+            slot.Icon.transform.localPosition = -b.center * scale;
+            slot.Icon.color = sold ? SlotSold : Color.white;
+            slot.Back.color = sold ? SlotSold : SlotBack;
+            var price = ShopMechanic.Price(lot, _state);
+            var room = ShopMechanic.HasRoomFor(_run, _state, _place, lot);
+            slot.Name.text = lot.Portions > 0 ? $"{lot.Name} ×{lot.Portions}" : lot.Name;
+            slot.Price.text = sold ? "куплено" : room ? price.ToString() : ShopMechanic.NoRoomText(lot);
+            slot.Price.color = sold || room && _place.Wallet >= price ? PriceOk : PriceTooDear;
         }
 
         public void Close()
@@ -105,8 +110,10 @@ namespace ShopScripts
                 _tooltipLot = hovered;
                 _unfold = 0f;
                 ShowTooltipText();
-                var slot = c.Slots[hovered].transform.localPosition;
-                c.Tooltip.localPosition = new Vector3(Mathf.Clamp(slot.x, -c.TooltipMaxX, c.TooltipMaxX), c.TooltipY, c.Tooltip.localPosition.z);
+                var shelf = _offer.IsShelf(hovered);
+                var slot = (shelf ? c.Shelf[hovered - _offer.Drawn] : c.Slots[hovered]).transform.localPosition;
+                c.Tooltip.localPosition = new Vector3(Mathf.Clamp(slot.x, -c.TooltipMaxX, c.TooltipMaxX),
+                    shelf ? c.ShelfTooltipY : c.TooltipY, c.Tooltip.localPosition.z);
             }
             else if (hovered == -1)
             {
@@ -132,8 +139,7 @@ namespace ShopScripts
         {
             var target = _pointer.HoveredTarget();
             if (target == null || target.Kind != ClickTargetKind.Control) return -1;
-            var index = ShopMechanic.LotIndex(target.Control);
-            return index >= 0 && index < _offer.Lots.Count ? index : -1;
+            return ShopMechanic.LotIndex(_offer, target.Control);
         }
 
         private void ShowTooltipText() =>

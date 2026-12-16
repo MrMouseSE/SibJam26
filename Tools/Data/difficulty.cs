@@ -28,8 +28,10 @@ Lever(DifficultyLever.MiniGameWindows, 0.1f, -0.1f);       // zones wider at fir
 Lever(DifficultyLever.TopTierEquipmentWeight, 0.15f, 0.05f); // pro equipment rarer in the shop later
 
 // refitted 2026-12-15 on the city map: a path of 10–12 cafes opens ~half the recipes (menu 3 → ~10), the bot earns
-// ~500 → ~600 a day; cafes off a run's path have no data and keep their price (DifficultyPreview.FitBuyout)
-float[] fitted = { 1709, 1792, 1915, 2001, 2002, 2002, 2002, 2028, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102, 2102 };
+// ~500 → ~600 a day; cafes off a run's path have no data and keep their price (DifficultyPreview.FitBuyout);
+// refitted 2026-12-16 after the owner's decisions: regulars level up every 6 orders, the base shelf of the shop, the
+// final picked among the last cafes of act IV, recipes for the mill, the cloud and the stargazer
+float[] fitted = { 1604, 1773, 1856, 1881, 1881, 1913, 1955, 2023, 2097, 2108, 2108, 2108, 2133, 2133, 2133, 2133, 2133, 2133, 2133, 2148 };
 DifficultyCurve.DifficultyPreview.SetBuyout(run, fitted.Take(last).ToArray());
 
 EditorUtility.SetDirty(run);

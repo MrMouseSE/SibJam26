@@ -28,8 +28,8 @@ namespace ShopScripts
                 var target = _pointer.Clicked;
                 if (target == null || target.Kind != ClickTargetKind.Control) continue;
                 if (target.Control == ControlId.ShopClose) return ShopMechanic.Close;
-                var index = ShopMechanic.LotIndex(target.Control);
-                if (index >= 0 && index < offer.Lots.Count && ShopMechanic.CanBuy(_run, run, place, offer, index)) return index;
+                var index = ShopMechanic.LotIndex(offer, target.Control);
+                if (index >= 0 && ShopMechanic.CanBuy(_run, run, place, offer, index)) return index;
             }
         }
     }

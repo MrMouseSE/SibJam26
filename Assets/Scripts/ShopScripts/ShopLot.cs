@@ -45,8 +45,14 @@ namespace ShopScripts
         /// <summary>Price grows by this for every card (GuestCard) or slot (CardFileSlot) bought over the run.</summary>
         public int PriceStep;
 
-        /// <summary>Chance weight in the evening offer.</summary>
+        /// <summary>Chance weight in the evening offer (not for a lot of the base shelf: it is always there).</summary>
         public float Weight = 1f;
+
+        /// <summary>
+        /// On the base shelf (owner, 2026-12-16): coffee and milk, every evening, any number of times; the drawn lots of the
+        /// evening are the rest of the catalog.
+        /// </summary>
+        public bool Shelf;
 
         public Sprite Sprite;
     }

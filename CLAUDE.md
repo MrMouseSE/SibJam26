@@ -108,7 +108,9 @@ Editor-тулы (`Assets/Tools`): `SceneBuilder` (сцена стойки), `Dat
 `SibJam26/Dependency Graph/Open`: члены `GameContext`, станции и статические механики — зависимости конструктора,
 вызовы чистой логики, методы потока и раннера, подключение в сцене, «ни с чем не связаны»; меню
 `.../Write Architecture.md` пишет `Docs/Architecture.md`, тест `ArchitectureDoc_IsCurrent` падает, если файл устарел:
-**после правки `GameContext`, потока или контейнеров сцены — перегенерировать**). Тесты тула — в
+**после правки `GameContext`, потока или контейнеров сцены — перегенерировать**), `PlaytestHand` (приёмка Play Mode жестами игрока: `Hand.Run(сценарий)` шагает по кадру и действует только через
+`PointerMechanic.Inject*`, мини-игры доигрывает по шкалам экрана; сценарии задачи 20 плана аудита и запуск с защитой
+сохранения игрока — `Assets/Tools/PlaytestHand/Scenarios~/README.md`). Тесты тула — в
 `Assets/Tools/<Tool>/Tests` со своей сборкой; прогон — по сборкам: `SibJam26.Tests.EditMode`,
 `SibJam26.DataValidator.Tests`, `SibJam26.BalanceSimulator.Tests`, `SibJam26.DependencyGraph.Tests`, `SibJam26.DifficultyCurve.Tests`. Смена симулятора `BalanceSim.Shift`
 повторяет `CoffeeGameFlow.Shift`/`ServeGuest`, `BalanceSim.Evening` — `CoffeeGameFlow.Evening`: правишь одно — правь другое.

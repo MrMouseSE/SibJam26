@@ -22,6 +22,7 @@
   <Project Path="Assets/Tools/DependencyGraph/Tests/SibJam26.DependencyGraph.Tests.gen.csproj" />
   <Project Path="Assets/Tools/DifficultyCurve/Editor/SibJam26.DifficultyCurve.gen.csproj" />
   <Project Path="Assets/Tools/DifficultyCurve/Tests/SibJam26.DifficultyCurve.Tests.gen.csproj" />
+  <Project Path="Assets/Tools/PlaytestHand/Editor/SibJam26.PlaytestHand.gen.csproj" />
   <Project Path="Assets/Tools/SceneBuilder/Editor/SibJam26.SceneBuilder.gen.csproj" />
   <Project Path="Assets/Tools/StateDebugger/Editor/SibJam26.StateDebugger.gen.csproj" />
   <Project Path="Main.EntryPoint.csproj" />
